@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar HORIZON v1.0.0 · Dashboard Interactivo M&amp;S 2026-II</title>
+  <style>
+    :root {
+      --navy: #0D2B45;
+      --navy-2: #163E63;
+      --cyan: #00A896;
+      --cyan-soft: #E6F7F5;
+      --c1s: #2A7DB8;
+      --c1n: #B5801E;
+      --c2s: #7C6BB0;
+      --c2n: #C2566B;
+      --ok: #1B7A58;
+      --ok-bg: #E7F6EF;
+      --warn-bg: #FEF6E6;
+      --err-bg: #FDECEF;
+      --bg: #F3F6FA;
+      --surface: #FFFFFF;
+      --surface-2: #F8FAFC;
+      --text: #102A43;
+      --muted: #486581;
+      --border: #D9E2EC;
+      --shadow: 0 6px 20px rgba(13, 43, 69, 0.07);
+      --radius: 14px;
+    }
+    [data-theme="dark"] {
+      --bg: #081726;
+      --surface: #0F243A;
+      --surface-2: #142E49;
+      --text: #EBF4FA;
+      --muted: #9FB3C8;
+      --border: #24415E;
+      --cyan-soft: rgba(0, 168, 150, 0.16);
+      --ok-bg: rgba(27, 122, 88, 0.22);
+      --warn-bg: rgba(181, 128, 30, 0.22);
+      --err-bg: rgba(194, 86, 107, 0.22);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.48;
+      transition: background 0.2s, color 0.2s;
+    }
+    .topbar {
+      background: linear-gradient(120deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #FFFFFF;
+      padding: 16px 24px;
+      border-bottom: 3px solid var(--cyan);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      margin: 0;
+    }
+    .brand-sub {
+      font-size: 0.82rem;
+      color: #B8D4E8;
+      margin: 2px 0 0;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .b-ver { background: rgba(255,255,255,0.14); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.25); }
+    .b-trl { background: #1E4E79; color: #D9F2FF; }
+    .b-ok  { background: var(--cyan); color: #FFFFFF; }
+    .btn-theme {
+      background: rgba(255,255,255,0.12);
+      color: #FFFFFF;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+    .btn-theme:hover { background: rgba(255,255,255,0.22); }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 20px 44px;
+      display: grid;
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mod-tag {
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+    [data-theme="dark"] .mod-tag { background: var(--cyan); color: #06212C; }
+
+    /* Executive 3-second Hero */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+    @media (max-width: 980px) { .hero-grid { grid-template-columns: 1fr; } }
+
+    .decision-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 640px) { .decision-grid { grid-template-columns: 1fr; } }
+    .dec-box {
+      border-radius: 12px;
+      padding: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+    }
+    .dec-box.danger { border-color: var(--c2n); background: var(--err-bg); }
+    .dec-box.safe   { border-color: var(--ok); background: var(--ok-bg); }
+    .dec-box.warn   { border-color: var(--c1n); background: var(--warn-bg); }
+    .dec-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .dec-verdict { font-size: 1.18rem; font-weight: 900; margin: 4px 0; }
+    .dec-detail { font-size: 0.83rem; color: var(--text); }
+
+    /* Main interactive workspace */
+    .work-grid {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) { .work-grid { grid-template-columns: 1fr; } }
+
+    .ctrl-group { margin-bottom: 13px; }
+    .ctrl-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .ctrl-val { color: var(--cyan); font-weight: 800; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .btn {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--cyan); background: var(--cyan-soft); }
+    .btn.primary { background: var(--navy); color: #FFFFFF; border-color: var(--navy); }
+    .btn.primary:hover { background: var(--navy-2); }
+
+    .charts-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) { .charts-2col { grid-template-columns: 1fr; } }
+    canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      display: block;
+    }
+
+    /* Metrics M7 */
+    .metrics-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 820px) { .metrics-4 { grid-template-columns: repeat(2, 1fr); } }
+    .metric-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+    }
+    .metric-num { font-size: 1.38rem; font-weight: 900; color: var(--cyan); }
+    .metric-name { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .metric-note { font-size: 0.78rem; color: var(--text); margin-top: 4px; }
+
+    /* Tables & Tabs */
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--navy); color: #FFFFFF; border-color: var(--navy); }
+    [data-theme="dark"] .tab.active { background: var(--cyan); color: #06212C; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface-2); font-weight: 800; color: var(--muted); font-size: 0.76rem; text-transform: uppercase; }
+
+    /* TRL Bar M8 */
+    .trl-bar {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .trl-step {
+      text-align: center;
+      padding: 9px 4px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .trl-step.done { background: var(--cyan-soft); border-color: var(--cyan); color: var(--ok); }
+    .trl-step.current { background: var(--navy); color: #FFFFFF; border-color: var(--cyan); box-shadow: 0 0 0 2px var(--cyan); }
+    .trl-step.next { background: var(--warn-bg); border-color: var(--c1n); color: var(--c1n); }
+
+    .mono {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.8rem;
+      background: var(--surface-2);
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .footer-note {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 10px 0 4px;
+    }
+    .pill-color {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+  <!-- M1 · CABECERA DE IDENTIDAD Y PROPÓSITO -->
+  <header class="topbar">
+    <div class="brand">
+      <svg width="46" height="46" viewBox="0 0 64 64" aria-label="Logo HORIZON">
+        <rect width="64" height="64" rx="14" fill="#091E32" stroke="#00A896" stroke-width="2"/>
+        <ellipse cx="32" cy="30" rx="22" ry="11" fill="none" stroke="#00A896" stroke-width="2.2" stroke-dasharray="4 3"/>
+        <line x1="10" y1="30" x2="54" y2="30" stroke="#FFFFFF" stroke-width="2.2"/>
+        <rect x="8" y="30" width="4" height="22" rx="1.5" fill="#FFFFFF"/>
+        <rect x="52" y="30" width="4" height="22" rx="1.5" fill="#FFFFFF"/>
+        <polygon points="27,52 32,33 37,52" fill="#00A896"/>
+      </svg>
+      <div>
+        <h1 class="brand-title">Radar HORIZON <span style="font-weight:400;opacity:0.85;">· P3 Dashboard</span></h1>
+        <p class="brand-sub">Holgura Operativa de Radioenlaces Inalámbricos con Zonas de Fresnel y Obstrucción No suave · Para ingenieros RF y operadores costeros</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge b-ver">HORIZON-Core v1.0.0</span>
+      <span class="badge b-trl">TRL 4 · Laboratorio</span>
+      <span class="badge b-ok">✓ Verificado ×2 (6/6 PASS)</span>
+      <button class="btn-theme" id="btnTheme" title="Cambiar tema claro/oscuro">☾ Modo Oscuro</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VISOR FÍSICO ANIMADO + TARJETA EJECUTIVA DE 3 SEGUNDOS -->
+    <section class="hero-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title"><span class="mod-tag">VISOR 26 GHz</span> Escena física en vivo: Antenas + Primera Zona de Fresnel + Obstáculo</h2>
+          <span id="fresnelBadge" class="badge b-trl">F₁ = 0,759 m · 0,6 F₁ = 0,456 m</span>
+        </div>
+        <canvas id="sceneCanvas" width="760" height="245"></canvas>
+        <p style="font-size:0.8rem;color:var(--muted);margin:8px 0 0;">
+          El obstáculo oscila con holgura nominal <strong id="lblB">0,439 m</strong> y amplitud <strong id="lblA">0,60 m</strong> frente a la línea de vista (LoS). La elipse punteada muestra la Primera Zona de Fresnel (ITU-R P.526-15).
+        </p>
+      </div>
+
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div class="card-head">
+            <h2 class="card-title"><span class="mod-tag">DECISIÓN EN 3 s</span> ¿Subir el mástil o conservarlo?</h2>
+          </div>
+          <p style="font-size:0.84rem;color:var(--muted);margin:0 0 8px;">
+            Contraste inmediato entre la norma estática clásica y el análisis dinámico de <strong>HORIZON</strong> para el escenario actual.
+          </p>
+          <div class="decision-grid">
+            <div class="dec-box danger" id="boxItur">
+              <div class="dec-label">Estándar estático (ITU-R P.526-15)</div>
+              <div class="dec-verdict" id="verdictItur">SUBIR MÁSTIL</div>
+              <div class="dec-detail" id="detailItur">Exige 0,6 F₁ libre todo el tiempo. Ignora la inercia del filtro receptor.</div>
+            </div>
+            <div class="dec-box safe" id="boxHorizon">
+              <div class="dec-label">HORIZON v1.0.0 (Dinámica + APC)</div>
+              <div class="dec-verdict" id="verdictHorizon">CONSERVAR MÁSTIL</div>
+              <div class="dec-detail" id="detailHorizon">Margen filtrado sostenido ≥ 0 dB. Evita obra civil innecesaria.</div>
+            </div>
+          </div>
+        </div>
+        <div id="savingBanner" style="margin-top:12px;padding:11px 14px;border-radius:10px;background:var(--cyan-soft);border:1px solid var(--cyan);font-size:0.85rem;font-weight:700;">
+          Impacto operativo: Con el filtro de v0 ahorras 16,1 cm de mástil (0,439 m vs 0,60 m) y con el APC de v1 rescatas enlaces incluso con bloqueos más profundos sin tocar la torre.
+        </div>
+      </div>
+    </section>
+
+    <!-- M2 CONTROLES + M3 GRÁFICAS EN VIVO -->
+    <section class="work-grid">
+      <!-- M2 PANEL DE CONTROL -->
+      <aside class="card">
+        <div class="card-head">
+          <h2 class="card-title"><span class="mod-tag">M2</span> Panel de Control</h2>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Holgura nominal b</span><span class="ctrl-val" id="valB">0,439 m</span></div>
+          <input type="range" id="slB" min="-0.35" max="0.80" step="0.001" value="0.439" />
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Amplitud del obstáculo a</span><span class="ctrl-val" id="valA">0,60 m</span></div>
+          <input type="range" id="slA" min="0.10" max="0.90" step="0.01" value="0.60" />
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Frecuencia portadora f</span><span class="ctrl-val" id="valF">26,0 GHz</span></div>
+          <input type="range" id="slF" min="3.5" max="40.0" step="0.5" value="26.0" />
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Distancia entre antenas d</span><span class="ctrl-val" id="valD">200 m</span></div>
+          <input type="range" id="slD" min="50" max="1000" step="10" value="200" />
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Ganancia normalizada APC (K / Eₛ)</span><span class="ctrl-val" id="valK">1,20</span></div>
+          <input type="range" id="slK" min="0.30" max="3.00" step="0.05" value="1.20" />
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-row"><span>Techo de amplificador pₘₐₓ</span><span class="ctrl-val" id="valPmax">8,0 dB</span></div>
+          <input type="range" id="slPmax" min="2.0" max="14.0" step="0.5" value="8.0" />
+        </div>
+
+        <div style="font-size:0.78rem;font-weight:800;color:var(--muted);text-transform:uppercase;margin-top:12px;">Escenarios precargados (1 clic)</div>
+        <div class="presets">
+          <button class="btn" onclick="applyPreset('star')">★ Estrella (b=0,439)</button>
+          <button class="btn" onclick="applyPreset('apc')">⚡ Rescate APC (0,25)</button>
+          <button class="btn" onclick="applyPreset('flip')">⚠ Alerta Flip (K=2,4)</button>
+          <button class="btn" onclick="applyPreset('sat')">🔴 Saturación (-0,10)</button>
+        </div>
+        <button class="btn primary" style="width:100%;" onclick="applyPreset('lit')">↺ Restaurar valores de literatura (26 GHz)</button>
+      </aside>
+
+      <!-- M3 GRÁFICAS INTERACTIVAS EN VIVO -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title"><span class="mod-tag">M3</span> Simulación Dinámica en Vivo (v0, v1 y ITU-R P.526-15)</h2>
+          <span style="font-size:0.76rem;color:var(--muted);">Integrador exacto por eventos sobre h(t)=0 · tol ≤ 10⁻¹⁴ s · T = 4 s</span>
+        </div>
+        <div class="charts-2col">
+          <div>
+            <div style="font-size:0.83rem;font-weight:700;margin-bottom:6px;">1. Margen en un ciclo M(t): Estático ITU-R vs Filtrado HORIZON v0</div>
+            <canvas id="timeCanvas" width="460" height="270"></canvas>
+          </div>
+          <div>
+            <div style="font-size:0.83rem;font-weight:700;margin-bottom:6px;">2. Lazo cerrado APC ciclo a ciclo (HORIZON v1): Potencia pₖ y Margen Mₖ</div>
+            <canvas id="apcCanvas" width="460" height="270"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- M7 PANEL DE 4 MÉTRICAS DE DESEMPEÑO -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title"><span class="mod-tag">M7</span> Desempeño y Verificación ×2 del Modelo</h2>
+        <span style="font-size:0.78rem;color:var(--ok);font-weight:700;">Fuente: tests/verificacion_x2_report.json (6/6 PASS)</span>
+      </div>
+      <div class="metrics-4">
+        <div class="metric-card">
+          <div class="metric-name">Precisión analítico vs numérico</div>
+          <div class="metric-num">0,0077 dB</div>
+          <div class="metric-note">Error paso h vs h/2 = 0,00000 dB y error en Flip K/Eₛ = 0,00.</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-name">Tiempo de cómputo</div>
+          <div class="metric-num">0,037 ms</div>
+          <div class="metric-note">Mediana por simulación completa en Python estándar (tiempo real).</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-name">Robustez contra artefactos</div>
+          <div class="metric-num">100 % (6/6)</div>
+          <div class="metric-note">Dispersión 3 CI = 1,08×10⁻⁷ dB · Ida/vuelta = 2,22×10⁻⁵ dB.</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-name">Utilidad operativa (en vivo)</div>
+          <div class="metric-num" id="m7Utility">CAMBIA DECISIÓN</div>
+          <div class="metric-note" id="m7UtilityNote">HORIZON evita subir el mástil donde ITU-R estático exige obra civil.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- M4 ATLAS EMBEBIDO + M5 COMPARADOR DE VERSIONES -->
+    <section class="charts-2col">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title"><span class="mod-tag">M4</span> Atlas Embebido · Mapa Codimensión 2 (b vs K/Eₛ)</h2>
+          <span style="font-size:0.76rem;color:var(--muted);">IDs: A6_v1 · A7_v1 · A8_v1 · A9_v1</span>
+        </div>
+        <canvas id="atlasCanvas" width="540" height="310"></canvas>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:0.76rem;color:var(--muted);">
+          <span><span class="pill-color" style="background:#2A7DB8;"></span>Codim 1 suave (Flip)</span>
+          <span><span class="pill-color" style="background:#B5801E;"></span>Codim 1 no suave (Borde)</span>
+          <span><span class="pill-color" style="background:#7C6BB0;"></span>Zona Flip P2</span>
+          <span><span class="pill-color" style="background:#C2566B;"></span>Saturación / Caída</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title"><span class="mod-tag">M5 + M0</span> Registro Modular y Comparador de Versiones</h2>
+        </div>
+        <div class="tabs">
+          <button class="tab active" onclick="selectModelTab('v1', this)">v1.0.0 (APC + Fresnel)</button>
+          <button class="tab" onclick="selectModelTab('v0', this)">v0.1.0 (Semilla)</button>
+          <button class="tab" onclick="selectModelTab('itur', this)">lit-ITUR-P526</button>
+        </div>
+        <div id="modelInfoBox" class="mono"></div>
+        <table style="margin-top:12px;">
+          <thead>
+            <tr><th>Versión</th><th>Qué añade</th><th>Frontera / Bifurcación</th><th>Decisión actual</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>lit-ITUR-P526</strong></td><td>Difracción estática 26 GHz</td><td>Despeje 0,6 F₁</td><td id="tblItur">—</td></tr>
+            <tr><td><strong>v0.1.0</strong></td><td>Filtro receptor τ = 0,25 s</td><td>Contacto b=0,60 vs servicio b=0,439</td><td id="tblV0">—</td></tr>
+            <tr><td><strong>v1.0.0</strong></td><td>Control adaptativo APC</td><td>Flip K/Eₛ = 2,0 y Borde pₘₐₓ</td><td id="tblV1">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- M6 CONTRASTE CON LITERATURA Y DATOS REALES + M8 ROADMAP TRL -->
+    <section class="charts-2col">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title"><span class="mod-tag">M6</span> Contraste con Literatura y Datos Reales (26 GHz)</h2>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Fuente verificada</th><th>Parámetro / Métrica</th><th>Resultado en HORIZON</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>ITU-R P.526-15 (2019)</strong><br><span style="font-size:0.76rem;color:var(--muted);">Difracción filo de cuchillo</span></td>
+              <td>26 GHz, d = 200 m<br>F₁ y pérdida en roce</td>
+              <td>F₁ = <strong>0,759 m</strong> · 0,6 F₁ = <strong>0,456 m</strong> · J(0) = <strong>6,03 dB</strong></td>
+            </tr>
+            <tr>
+              <td><strong>KU Leuven 26 GHz Dataset</strong><br><span style="font-size:0.76rem;color:var(--muted);">Zare et al. (2023) · DOI 10.48804/UBHZKF</span></td>
+              <td>Split honesto:<br>Ajuste reps 1–3 · Prueba reps 4–5</td>
+              <td>RMSE fuera de muestra: <strong>1,839 dB</strong> y <strong>1,716 dB</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Biomimesis (Murciélagos)</strong><br><span style="font-size:0.76rem;color:var(--muted);">Jakobsen (2013) · Cohen (2022)</span></td>
+              <td>Ajuste en lazo cerrado ante bloqueo</td>
+              <td>Inspiró el controlador APC v1 · Ruptura: antenas fijas 26 GHz vs vuelo ultrasónico</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title"><span class="mod-tag">M8</span> Roadmap Tecnológico (TRL 4 → TRL 6)</h2>
+          <span class="badge b-trl">Actual: TRL 4</span>
+        </div>
+        <div class="trl-bar">
+          <div class="trl-step done">TRL 1</div>
+          <div class="trl-step done">TRL 2</div>
+          <div class="trl-step done">TRL 3</div>
+          <div class="trl-step current">TRL 4</div>
+          <div class="trl-step next">TRL 5</div>
+          <div class="trl-step next">TRL 6</div>
+          <div class="trl-step">TRL 7</div>
+          <div class="trl-step">TRL 8</div>
+          <div class="trl-step">TRL 9</div>
+        </div>
+        <ul style="margin:8px 0 0;padding-left:18px;font-size:0.84rem;">
+          <li><strong>Hoy · TRL 4 (Validado en laboratorio):</strong> Núcleo modular `v0`/`v1`/`lit-ITUR-P526` verificado ×2 (6/6 PASS), Atlas A01–A09 y contraste honesto con mediciones reales a 26 GHz.</li>
+          <li><strong>Hito 1 · TRL 5 (v2.0.0 · 3 meses):</strong> Acoplar modelo de pérdida de paquetes (PER) y atenuación por lluvia tropical (ITU-R P.838) al lazo APC.</li>
+          <li><strong>Hito 2 · TRL 6 (v3.0.0 · 6 meses):</strong> Validación en enlace piloto costero de 26 GHz con el grupo GIDEAM (Universidad del Magdalena) e integración con la red convolucional de la tesis.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- M9 CIENCIA ABIERTA Y CRÉDITOS -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title"><span class="mod-tag">M9</span> Ciencia Abierta, Cita y Soberanía Cognitiva</h2>
+        <button class="btn primary" onclick="copyCitation()">📋 Copiar cita (CITATION.cff)</button>
+      </div>
+      <div class="charts-2col">
+        <div>
+          <p style="font-size:0.84rem;margin:0 0 8px;">
+            <strong>Autor:</strong> Rafael Andrés Galván Rodríguez (E18 · Tríada T1 · Grupo GIDEAM · Maestría en Ingeniería, Universidad del Magdalena).<br>
+            <strong>Licencia dual:</strong> Código bajo <code>MIT</code> · Figuras, Atlas y textos bajo <code>CC BY 4.0</code> · Plan de archivo con DOI en Zenodo (`p4_ciencia_abierta/guia_zenodo_doi.md`).
+          </p>
+          <p style="font-size:0.82rem;color:var(--muted);margin:0;">
+            <strong>Declaración de uso de IA:</strong> La IA asistió en arquitectura, generación de código y pruebas bajo verificación humana. Todas las ecuaciones físicas, fronteras de bifurcación y contrastes con ITU-R P.526-15 y KU Leuven 26 GHz fueron auditados mediante la suite <code>Verificado ×2</code>.
+          </p>
+        </div>
+        <div class="mono" id="citationText">Galván Rodríguez, R. A. (2026). HORIZON: Holgura Operativa de Radioenlaces Inalámbricos con Zonas de Fresnel y Obstrucción No suave (v1.0.0). Modelado y Simulación 2.0 · PROTOPIA, Universidad del Magdalena. Licencia MIT / CC BY 4.0.</div>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      <strong>HORIZON v1.0.0</strong> · <em>Un paquete M&amp;S 2026-II · PROTOPIA</em> · Maestría en Ingeniería · Universidad del Magdalena
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // M0 · ESPEJO EXACTO DEL REGISTRO DE MODELOS (p1_modelo/models/*.py)
+    // =========================================================================
+    const C_LIGHT = 299792458.0;
+    const MODEL_DOCS = {
+      v1: `ID: v1 | Semver: 1.0.0 | Nombre: HORIZON-Core v1.0.0 (26 GHz Fresnel + Control Adaptativo APC)
+Ecuación del lazo discreto:
+  p_{k+1} = sat_{[p_min, p_max]}( p_k + K * tanh((m_r - (M_v0 + p_k)) / E_s) )
+Fronteras analíticas verificadas ×2:
+  1) Bifurcación Flip (duplicación de período): F'(0) = 1 - K/E_s = -1  =>  (K/E_s)_crit = 2,00
+  2) Colisión con borde no suave (saturación): p* = m_r - M_v0 > p_max`,
+      v0: `ID: v0 | Semver: 0.1.0 | Nombre: HORIZON-Core v0.1.0 (Modelo Semilla)
+Ecuación diferencial por tramos (guarda h(t) = b + a*cos(2πt/T) = 0):
+  tau * dx/dt = u(h(t)) - x,   u = 1 si h >= 0,  u = 10^(-DeltaL/10) si h < 0
+  M(t) = M0 + 10*log10(x(t)) - Aa
+Resultado clave: con a = 0,60 m, el contacto ocurre en b = 0,60 m pero el servicio resiste hasta b = 0,439 m (16,1 cm ahorrados).`,
+      itur: `ID: lit-ITUR-P526 | Estándar: ITU-R P.526-15 (2019)
+Ecuaciones de difracción filo de cuchillo (estático):
+  F1 = sqrt(lambda * d1 * d2 / (d1 + d2)),   v = -sqrt(2) * h / F1
+  J(v) = 6,9 + 20*log10(sqrt((v - 0,1)^2 + 1) + v - 0,1)  [dB]
+Criterio conservador clásico: exige despeje h_min >= 0,6 * F1 en el peor instante.`
+    };
+
+    function fresnelRadius(fGhz, dM) {
+      const lam = C_LIGHT / (fGhz * 1e9);
+      return Math.sqrt(lam * (dM / 2) * (dM / 2) / dM);
+    }
+
+    function kedLossDb(hM, fGhz, dM) {
+      const f1 = fresnelRadius(fGhz, dM);
+      const v = -Math.SQRT2 * hM / f1;
+      if (v <= -0.78) return 0.0;
+      const val = Math.sqrt((v - 0.1) ** 2 + 1.0) + v - 0.1;
+      return Math.max(0.0, 6.9 + 20.0 * Math.log10(val));
+    }
+
+    function analyticV0(b, a, T = 4.0, tau = 0.25, DeltaL = 20.0, M0 = 15.0) {
+      const r = Math.pow(10, -DeltaL / 10);
+      let xMin = 1.0, blk = 0.0;
+      if (b >= a) { xMin = 1.0; blk = 0.0; }
+      else if (b <= -a) { xMin = r; blk = 100.0; }
+      else {
+        const theta = Math.acos(-b / a);
+        const tVis = T * theta / Math.PI;
+        const tBlk = T - tVis;
+        const ev = Math.exp(-tVis / tau);
+        const eb = Math.exp(-tBlk / tau);
+        const xMax = (1 - ev + r * ev * (1 - eb)) / (1 - ev * eb);
+        xMin = r + (xMax - r) * eb;
+        blk = 100.0 * tBlk / T;
+      }
+      const mMin = M0 + 10.0 * Math.log10(Math.max(xMin, 1e-15));
+      return { xMin, mMin, blk };
+    }
+
+    function simulateV0Series(b, a, T = 4.0, tau = 0.25, DeltaL = 20.0, M0 = 15.0, n = 220) {
+      const r = Math.pow(10, -DeltaL / 10);
+      const dt = T / n;
+      const hFn = t => b + a * Math.cos(2 * Math.PI * t / T);
+      const adv = (ta, tb, xa, blk) => {
+        const u = blk ? r : 1.0;
+        return u + (xa - u) * Math.exp(-(tb - ta) / tau);
+      };
+      const step = (t0, t1, x0) => {
+        const h0 = hFn(t0), h1 = hFn(t1);
+        if ((h0 >= 0 && h1 >= 0) || (h0 < 0 && h1 < 0)) return adv(t0, t1, x0, h0 < 0);
+        let lo = t0, hi = t1, hlo = h0;
+        for (let k = 0; k < 30; k++) {
+          const mid = 0.5 * (lo + hi), hm = hFn(mid);
+          if ((hlo < 0) === (hm < 0)) { lo = mid; hlo = hm; } else { hi = mid; }
+        }
+        const tev = 0.5 * (lo + hi);
+        return adv(tev, t1, adv(t0, tev, x0, h0 < 0), h1 < 0);
+      };
+      let x = 1.0, t = 0.0;
+      for (let i = 0; i < 2 * n; i++) { x = step(t, t + dt, x); t += dt; }
+      const ts = [], hs = [], ms = [];
+      t = 0.0;
+      for (let i = 0; i <= n; i++) {
+        ts.push(t); hs.push(hFn(t));
+        ms.push(M0 + 10.0 * Math.log10(Math.max(x, 1e-15)));
+        if (i < n) { x = step(t, t + dt, x); t += dt; }
+      }
+      return { ts, hs, ms };
+    }
+
+    function simulateV1(b, a, Kratio, pMax, mr = 3.0, nIter = 45) {
+      const { mMin: mBase } = analyticV0(b, a);
+      const Es = 1.0, K = Kratio * Es, pMin = 0.0;
+      const pReq = mr - mBase;
+      const ps = [0.5], ms = [mBase + 0.5];
+      for (let k = 0; k < nIter; k++) {
+        const pk = ps[ps.length - 1];
+        const ek = mr - (mBase + pk);
+        let pn = pk + K * Math.tanh(ek / Es);
+        pn = Math.min(Math.max(pn, pMin), pMax);
+        ps.push(pn); ms.push(mBase + pn);
+      }
+      const tailP = ps.slice(-12), tailM = ms.slice(-12);
+      const ampOsc = Math.max(...tailP) - Math.min(...tailP);
+      const mSteadyMin = Math.min(...tailM);
+      const saturated = pReq > pMax + 1e-9;
+      const flipActive = Kratio > 2.0 && !saturated && pReq > 0.0 && ampOsc > 1e-3;
+      let regime = "RESCATADO POR APC";
+      if (saturated && mSteadyMin < 0) regime = "SATURADO (Caída)";
+      else if (saturated) regime = "SATURADO EN BORDE";
+      else if (flipActive) regime = "INESTABLE FLIP (P2)";
+      else if (mBase >= 0) regime = "ESTABLE SIN REFUERZO";
+      return { ps, ms, mBase, mSteadyMin, pReq, ampOsc, saturated, flipActive, regime };
+    }
+
+    // =========================================================================
+    // STATE & UI BINDING
+    // =========================================================================
+    const state = { b: 0.439, a: 0.60, f: 26.0, d: 200, k: 1.20, pMax: 8.0, animPhase: 0 };
+    const fmt = (v, d = 2) => v.toFixed(d).replace(".", ",");
+
+    function readSliders() {
+      state.b = parseFloat(document.getElementById("slB").value);
+      state.a = parseFloat(document.getElementById("slA").value);
+      state.f = parseFloat(document.getElementById("slF").value);
+      state.d = parseFloat(document.getElementById("slD").value);
+      state.k = parseFloat(document.getElementById("slK").value);
+      state.pMax = parseFloat(document.getElementById("slPmax").value);
+      document.getElementById("valB").textContent = fmt(state.b, 3) + " m";
+      document.getElementById("valA").textContent = fmt(state.a, 2) + " m";
+      document.getElementById("valF").textContent = fmt(state.f, 1) + " GHz";
+      document.getElementById("valD").textContent = state.d.toFixed(0) + " m";
+      document.getElementById("valK").textContent = fmt(state.k, 2);
+      document.getElementById("valPmax").textContent = fmt(state.pMax, 1) + " dB";
+      document.getElementById("lblB").textContent = fmt(state.b, 3) + " m";
+      document.getElementById("lblA").textContent = fmt(state.a, 2) + " m";
+      updateAll();
+    }
+
+    function applyPreset(name) {
+      const presets = {
+        star: { b: 0.439, a: 0.60, f: 26.0, d: 200, k: 1.20, pMax: 8.0 },
+        apc:  { b: 0.250, a: 0.60, f: 26.0, d: 200, k: 1.20, pMax: 8.0 },
+        flip: { b: 0.250, a: 0.60, f: 26.0, d: 200, k: 2.40, pMax: 8.0 },
+        sat:  { b: -0.10, a: 0.60, f: 26.0, d: 200, k: 1.20, pMax: 8.0 },
+        lit:  { b: 0.439, a: 0.60, f: 26.0, d: 200, k: 1.20, pMax: 8.0 }
+      };
+      const p = presets[name];
+      document.getElementById("slB").value = p.b;
+      document.getElementById("slA").value = p.a;
+      document.getElementById("slF").value = p.f;
+      document.getElementById("slD").value = p.d;
+      document.getElementById("slK").value = p.k;
+      document.getElementById("slPmax").value = p.pMax;
+      readSliders();
+    }
+
+    function selectModelTab(id, el) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      el.classList.add("active");
+      document.getElementById("modelInfoBox").textContent = MODEL_DOCS[id];
+    }
+
+    function copyCitation() {
+      const txt = document.getElementById("citationText").textContent;
+      navigator.clipboard?.writeText(txt);
+      alert("Cita de HORIZON v1.0.0 copiada al portapapeles.");
+    }
+
+    document.getElementById("btnTheme").addEventListener("click", () => {
+      const html = document.documentElement;
+      const dark = html.getAttribute("data-theme") === "dark";
+      html.setAttribute("data-theme", dark ? "light" : "dark");
+      document.getElementById("btnTheme").textContent = dark ? "☾ Modo Oscuro" : "☀ Modo Claro";
+      updateAll();
+    });
+
+    ["slB", "slA", "slF", "slD", "slK", "slPmax"].forEach(id => {
+      document.getElementById(id).addEventListener("input", readSliders);
+    });
+
+    // =========================================================================
+    // RENDERERS (M3 Time, M3 APC, M4 Atlas 2D, Executive Decision, Scene Canvas)
+    // =========================================================================
+    function themeColors() {
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      return {
+        bg: dark ? "#142E49" : "#F8FAFC",
+        grid: dark ? "#24415E" : "#DCE4EC",
+        text: dark ? "#EBF4FA" : "#102A43",
+        muted: dark ? "#9FB3C8" : "#486581"
+      };
+    }
+
+    function updateAll() {
+      const f1 = fresnelRadius(state.f, state.d);
+      const req60 = 0.6 * f1;
+      document.getElementById("fresnelBadge").textContent = `F₁ = ${fmt(f1, 3)} m · 0,6 F₁ = ${fmt(req60, 3)} m`;
+
+      const hMin = state.b - state.a;
+      const iturOk = hMin >= req60;
+      const iturMmin = 15.0 - kedLossDb(hMin, state.f, state.d);
+      const v0 = analyticV0(state.b, state.a);
+      const v1 = simulateV1(state.b, state.a, state.k, state.pMax);
+
+      // Executive cards
+      const boxItur = document.getElementById("boxItur");
+      boxItur.className = "dec-box " + (iturOk ? "safe" : "danger");
+      document.getElementById("verdictItur").textContent = iturOk ? "CONSERVAR MÁSTIL" : "SUBIR MÁSTIL";
+      document.getElementById("detailItur").textContent = iturOk
+        ? `Despeje mínimo (${fmt(hMin, 2)} m) ≥ 0,6 F₁ (${fmt(req60, 2)} m).`
+        : `h_min = ${fmt(hMin, 2)} m viola 0,6 F₁ (${fmt(req60, 2)} m). Peor margen estático: ${fmt(iturMmin, 1)} dB.`;
+
+      const boxH = document.getElementById("boxHorizon");
+      let hClass = "safe", hVerdict = "CONSERVAR MÁSTIL", hDet = "";
+      if (v1.regime.startsWith("SATURADO (Caída)")) {
+        hClass = "danger"; hVerdict = "SUBIR MÁSTIL (SATURADO)";
+        hDet = `Requiere p* = ${fmt(v1.pReq, 1)} dB > p_max (${fmt(state.pMax, 1)} dB). Margen cae a ${fmt(v1.mSteadyMin, 1)} dB.`;
+      } else if (v1.flipActive) {
+        hClass = "warn"; hVerdict = "ALERTA FLIP · BAJAR K/Eₛ";
+        hDet = `K/Eₛ = ${fmt(state.k, 2)} > 2,00 induce oscilación período 2 (±${fmt(v1.ampOsc / 2, 2)} dB).`;
+      } else if (v0.mMin >= 0) {
+        hClass = "safe"; hVerdict = "CONSERVAR MÁSTIL";
+        hDet = `El filtro v0 ya sostiene M_min = ${fmt(v0.mMin, 2)} dB ≥ 0 dB sin refuerzo de potencia.`;
+      } else {
+        hClass = "safe"; hVerdict = "RESCATADO POR APC";
+        hDet = `v0 caía a ${fmt(v0.mMin, 1)} dB, pero APC v1 inyecta ${fmt(v1.ps[v1.ps.length - 1], 1)} dB y sostiene ${fmt(v1.mSteadyMin, 1)} dB.`;
+      }
+      boxH.className = "dec-box " + hClass;
+      document.getElementById("verdictHorizon").textContent = hVerdict;
+      document.getElementById("detailHorizon").textContent = hDet;
+
+      // Table M5
+      document.getElementById("tblItur").textContent = iturOk ? "Conservar" : "Subir mástil";
+      document.getElementById("tblV0").textContent = v0.mMin >= 0 ? `Conservar (${fmt(v0.mMin, 1)} dB)` : `Caída (${fmt(v0.mMin, 1)} dB)`;
+      document.getElementById("tblV1").textContent = v1.regime;
+
+      // M7 Utility
+      const changesDecision = (!iturOk) && (hClass === "safe");
+      document.getElementById("m7Utility").textContent = changesDecision ? "CAMBIA DECISIÓN" : (hClass === "warn" ? "PREVIENE FLIP" : "COINCIDEN");
+      document.getElementById("m7UtilityNote").textContent = changesDecision
+        ? "HORIZON evita subir el mástil donde ITU-R estático exige obra civil."
+        : (hClass === "warn" ? "Detecta inestabilidad del controlador antes de desplegarlo en campo." : "Ambos coinciden en la acción estructural para este punto.");
+
+      drawTimeChart();
+      drawApcChart(v1);
+      drawAtlas2D();
+    }
+
+    function drawTimeChart() {
+      const c = document.getElementById("timeCanvas"), ctx = c.getContext("2d");
+      const tc = themeColors();
+      const W = c.width, H = c.height, pad = { l: 48, r: 16, t: 18, b: 32 };
+      ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+
+      const sim = simulateV0Series(state.b, state.a);
+      const iturM = sim.hs.map(h => 15.0 - kedLossDb(h, state.f, state.d));
+      const yMin = -8, yMax = 17;
+      const mx = t => pad.l + (t / 4.0) * (W - pad.l - pad.r);
+      const my = m => H - pad.b - ((Math.max(yMin, Math.min(yMax, m)) - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
+
+      ctx.strokeStyle = tc.grid; ctx.lineWidth = 1;
+      for (const mv of [-5, 0, 5, 10, 15]) {
+        const y = my(mv);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillStyle = tc.muted; ctx.font = "11px Segoe UI"; ctx.textAlign = "right";
+        ctx.fillText(mv + " dB", pad.l - 6, y + 4);
+      }
+      // Zero service threshold
+      ctx.strokeStyle = "#C2566B"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(pad.l, my(0)); ctx.lineTo(W - pad.r, my(0)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // ITU-R static curve
+      ctx.strokeStyle = "#C2566B"; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      sim.ts.forEach((t, i) => { const x = mx(t), y = my(iturM[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.stroke(); ctx.setLineDash([]);
+
+      // HORIZON v0 filtered curve
+      ctx.strokeStyle = "#2A7DB8"; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      sim.ts.forEach((t, i) => { const x = mx(t), y = my(sim.ms[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.stroke();
+
+      ctx.fillStyle = tc.text; ctx.font = "11px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText("Tiempo en un ciclo de obstrucción t (s)", (pad.l + W - pad.r) / 2, H - 8);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#2A7DB8"; ctx.fillText("— HORIZON v0 (filtrado)", pad.l + 8, pad.t + 12);
+      ctx.fillStyle = "#C2566B"; ctx.fillText("--- ITU-R P.526 (estático)", pad.l + 158, pad.t + 12);
+    }
+
+    function drawApcChart(v1) {
+      const c = document.getElementById("apcCanvas"), ctx = c.getContext("2d");
+      const tc = themeColors();
+      const W = c.width, H = c.height, pad = { l: 48, r: 16, t: 18, b: 32 };
+      ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+
+      const yMin = -4, yMax = Math.max(12, state.pMax + 3);
+      const mx = k => pad.l + (k / (v1.ps.length - 1)) * (W - pad.l - pad.r);
+      const my = v => H - pad.b - ((Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
+
+      ctx.strokeStyle = tc.grid; ctx.lineWidth = 1;
+      for (let v = -2; v <= yMax; v += 4) {
+        const y = my(v);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillStyle = tc.muted; ctx.font = "11px Segoe UI"; ctx.textAlign = "right";
+        ctx.fillText(v + " dB", pad.l - 6, y + 4);
+      }
+      // p_max ceiling
+      ctx.strokeStyle = "#B5801E"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(pad.l, my(state.pMax)); ctx.lineTo(W - pad.r, my(state.pMax)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Power p_k
+      ctx.strokeStyle = "#B5801E"; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      v1.ps.forEach((p, k) => { const x = mx(k), y = my(p); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.stroke();
+
+      // Margin M_k
+      ctx.strokeStyle = "#00A896"; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      v1.ms.forEach((m, k) => { const x = mx(k), y = my(m); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.stroke();
+
+      ctx.fillStyle = tc.text; ctx.font = "11px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText("Ciclo discreto del controlador APC (k)", (pad.l + W - pad.r) / 2, H - 8);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#B5801E"; ctx.fillText("— Potencia APC pₖ (dB)", pad.l + 8, pad.t + 12);
+      ctx.fillStyle = "#00A896"; ctx.fillText("— Margen Mₖ (dB)", pad.l + 158, pad.t + 12);
+    }
+
+    function drawAtlas2D() {
+      const c = document.getElementById("atlasCanvas"), ctx = c.getContext("2d");
+      const tc = themeColors();
+      const W = c.width, H = c.height, pad = { l: 50, r: 16, t: 16, b: 34 };
+      const bMin = -0.35, bMax = 0.80, kMin = 0.30, kMax = 3.00;
+      const mx = b => pad.l + (b - bMin) / (bMax - bMin) * (W - pad.l - pad.r);
+      const my = k => H - pad.b - (k - kMin) / (kMax - kMin) * (H - pad.t - pad.b);
+
+      ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+      const nb = 56, nk = 34;
+      const cw = (W - pad.l - pad.r) / nb, ch = (H - pad.t - pad.b) / nk;
+
+      for (let ib = 0; ib < nb; ib++) {
+        const b = bMin + (ib + 0.5) * (bMax - bMin) / nb;
+        const { mMin: mBase } = analyticV0(b, state.a);
+        const pReq = 3.0 - mBase;
+        for (let ik = 0; ik < nk; ik++) {
+          const k = kMin + (ik + 0.5) * (kMax - kMin) / nk;
+          let col = "#DCECF7";
+          if (pReq > state.pMax) col = "#F8DDE3";
+          else if (mBase >= 0) col = "#D6EFE8";
+          else if (k > 2.0) col = "#EAE4F5";
+          ctx.fillStyle = col;
+          ctx.fillRect(pad.l + ib * cw, H - pad.b - (ik + 1) * ch, cw + 0.8, ch + 0.8);
+        }
+      }
+
+      // Flip line K/Es = 2.0
+      ctx.strokeStyle = "#7C6BB0"; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, my(2.0)); ctx.lineTo(W - pad.r, my(2.0)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Frame & labels
+      ctx.strokeStyle = tc.text; ctx.lineWidth = 1.2;
+      ctx.strokeRect(pad.l, pad.t, W - pad.l - pad.r, H - pad.t - pad.b);
+
+      ctx.fillStyle = "#102A43"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText("SATURADO", mx(-0.18), my(1.15));
+      ctx.fillText("RESCATADO APC", mx(0.24), my(1.15));
+      ctx.fillText("FLIP (P2)", mx(0.24), my(2.55));
+      ctx.fillText("ESTABLE", mx(0.62), my(1.55));
+
+      // Live operating crosshair
+      const px = mx(state.b), py = my(state.k);
+      ctx.strokeStyle = "#0D2B45"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(px - 10, py); ctx.lineTo(px + 10, py); ctx.moveTo(px, py - 10); ctx.lineTo(px, py + 10); ctx.stroke();
+      ctx.fillStyle = "#00A896"; ctx.beginPath(); ctx.arc(px, py, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.stroke();
+
+      ctx.fillStyle = tc.muted; ctx.font = "11px Segoe UI";
+      ctx.fillText("Holgura nominal b (m)", (pad.l + W - pad.r) / 2, H - 8);
+      ctx.save(); ctx.translate(15, (pad.t + H - pad.b) / 2); ctx.rotate(-Math.PI / 2);
+      ctx.fillText("Ganancia K / Eₛ", 0, 0); ctx.restore();
+    }
+
+    function drawAnimatedScene() {
+      const c = document.getElementById("sceneCanvas"), ctx = c.getContext("2d");
+      const tc = themeColors();
+      const W = c.width, H = c.height;
+      ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, W, H);
+
+      const txX = 85, rxX = W - 85, losY = 92, groundY = H - 26;
+      // Ground
+      ctx.fillStyle = "#1B4965"; ctx.fillRect(0, groundY, W, H - groundY);
+
+      // Fresnel Zone F1 ellipse
+      const f1 = fresnelRadius(state.f, state.d);
+      const scalePxPerM = 58;
+      const rxF1 = (rxX - txX) / 2, ryF1 = Math.min(72, Math.max(16, f1 * scalePxPerM));
+      ctx.save();
+      ctx.fillStyle = "rgba(0, 168, 150, 0.14)";
+      ctx.strokeStyle = "#00A896"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.ellipse(W / 2, losY, rxF1, ryF1, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // LoS Beam
+      const hNow = state.b + state.a * Math.cos(state.animPhase);
+      const blocked = hNow < 0;
+      ctx.strokeStyle = blocked ? "#C2566B" : "#2A7DB8";
+      ctx.lineWidth = blocked ? 3 : 2.5;
+      ctx.beginPath(); ctx.moveTo(txX, losY); ctx.lineTo(rxX, losY); ctx.stroke();
+
+      // Towers
+      [txX, rxX].forEach((x, idx) => {
+        ctx.fillStyle = "#0D2B45";
+        ctx.fillRect(x - 6, losY, 12, groundY - losY);
+        ctx.fillStyle = "#00A896";
+        ctx.beginPath(); ctx.arc(x, losY, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = tc.text; ctx.font = "bold 12px Segoe UI"; ctx.textAlign = "center";
+        ctx.fillText(idx === 0 ? "Antena TX (26 GHz)" : "Antena RX (Filtro τ=0,25 s)", x, losY - 18);
+      });
+
+      // Moving obstacle
+      const obsTopY = Math.max(24, Math.min(groundY - 12, losY + hNow * scalePxPerM));
+      ctx.fillStyle = blocked ? "#C2566B" : "#B5801E";
+      ctx.fillRect(W / 2 - 30, obsTopY, 60, groundY - obsTopY);
+      ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText("Obstáculo", W / 2, Math.min(groundY - 8, obsTopY + 18));
+
+      // Live status badge
+      ctx.fillStyle = blocked ? "#C2566B" : "#1B7A58";
+      ctx.fillRect(W / 2 - 96, 12, 192, 24);
+      ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 11.5px Segoe UI";
+      ctx.fillText(blocked ? `BLOQUEO: h(t) = ${fmt(hNow, 2)} m` : `DESPEJE: h(t) = +${fmt(hNow, 2)} m`, W / 2, 28);
+
+      state.animPhase = (state.animPhase + 0.035) % (Math.PI * 2);
+      requestAnimationFrame(drawAnimatedScene);
+    }
+
+    // Init
+    document.getElementById("modelInfoBox").textContent = MODEL_DOCS.v1;
+    readSliders();
+    drawAnimatedScene();
+  </script>
+</body>
+</html>

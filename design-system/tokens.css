@@ -1,0 +1,23 @@
+:root {
+  --marca-primario: #0D2B45;
+  --marca-secundario: #008073;
+  --marca-acento: #D98A16;
+  --marca-neutro-claro: #F4F7FA;
+  --marca-neutro-oscuro: #091826;
+  --atlas-c1s: #2A7DB8;
+  --atlas-c1n: #B5801E;
+  --atlas-c2s: #7C6BB0;
+  --atlas-c2n: #C2566B;
+  --bg: #F4F7FA;
+  --surface: #FFFFFF;
+  --text: #0D2B45;
+  --text-muted: #42586D;
+  --border: #CBD6E2;
+}
+[data-theme="dark"] {
+  --bg: #091826;
+  --surface: #0F2438;
+  --text: #F0F5FA;
+  --text-muted: #A4BACF;
+  --border: #1F3B57;
+}

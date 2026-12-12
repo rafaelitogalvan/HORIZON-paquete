@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "Si utilizas el paquete HORIZON, sus modelos o su Dashboard en investigación o docencia, por favor cítalo así."
+title: "HORIZON: Holgura Operativa de Radioenlaces Inalámbricos con Zonas de Fresnel y Obstrucción No suave"
+version: "1.0.0"
+date-released: "2026-12-12"
+authors:
+  - family-names: "Galván Rodríguez"
+    given-names: "Rafael Andrés"
+    affiliation: "Universidad del Magdalena · Maestría en Ingeniería · Grupo GIDEAM"
+license: "MIT"
+keywords:
+  - "radioenlaces"
+  - "26 GHz"
+  - "zonas de Fresnel"
+  - "sistemas no suaves"
+  - "control adaptativo de potencia"
+  - "bifurcación flip"
+  - "PROTOPIA"
+abstract: "Paquete técnico-científico de modelado y simulación (M&S 2.0) que cuantifica la holgura operativa segura de un radioenlace fijo a 26 GHz ante obstrucción intermitente, comparando el criterio estático ITU-R P.526-15 frente al filtro dinámico del receptor (v0) y control adaptativo de potencia con saturación (v1)."
