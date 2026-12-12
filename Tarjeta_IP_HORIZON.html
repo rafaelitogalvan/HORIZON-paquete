@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tarjeta de Identidad y Propósito · HORIZON (E18)</title>
+  <style>
+    @page { size: letter portrait; margin: 14mm 15mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Inter, Arial, sans-serif;
+      color: #102A43;
+      background: #FFFFFF;
+      font-size: 11.2px;
+      line-height: 1.42;
+    }
+    .header {
+      background: linear-gradient(120deg, #0D2B45 0%, #163E63 100%);
+      color: #FFFFFF;
+      padding: 16px 20px;
+      border-radius: 12px;
+      border-bottom: 4px solid #00A896;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .brand-left { display: flex; align-items: center; gap: 14px; }
+    .h1 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: 0.7px; }
+    .sub { margin: 2px 0 0; font-size: 10.5px; color: #B8D4E8; }
+    .meta-right { text-align: right; font-size: 10px; color: #D9E8F5; }
+    .pill {
+      display: inline-block;
+      background: #00A896;
+      color: #FFFFFF;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 9.5px;
+      margin-bottom: 4px;
+    }
+    .prop-box {
+      background: #E6F7F5;
+      border-left: 5px solid #00A896;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .prop-title { font-size: 9.5px; font-weight: 800; text-transform: uppercase; color: #0D2B45; letter-spacing: 0.5px; }
+    .prop-text { font-size: 12.2px; font-weight: 700; color: #0D2B45; margin-top: 3px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .card {
+      border: 1px solid #D9E2EC;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #F8FAFC;
+    }
+    .sec-title {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: #0D2B45;
+      border-bottom: 1.5px solid #D9E2EC;
+      padding-bottom: 4px;
+      margin: 0 0 7px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 10.2px; }
+    th, td { padding: 5px 7px; border-bottom: 1px solid #D9E2EC; text-align: left; }
+    th { background: #EBF2F7; color: #0D2B45; font-weight: 800; font-size: 9.5px; text-transform: uppercase; }
+    .winner { background: #E7F6EF; font-weight: 800; color: #1B7A58; }
+    .vs-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .vs-bad { background: #FDECEF; border: 1.2px solid #C2566B; border-radius: 8px; padding: 8px 10px; }
+    .vs-good { background: #E7F6EF; border: 1.2px solid #1B7A58; border-radius: 8px; padding: 8px 10px; }
+    .swatch-row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+    .swatch {
+      display: flex; align-items: center; gap: 5px; font-size: 9.5px;
+      background: #FFFFFF; border: 1px solid #D9E2EC; padding: 3px 7px; border-radius: 6px;
+    }
+    .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .footer {
+      margin-top: 10px;
+      padding-top: 7px;
+      border-top: 1.5px solid #D9E2EC;
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: #486581;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand-left">
+      <svg width="52" height="52" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="14" fill="#091E32" stroke="#00A896" stroke-width="2"/>
+        <ellipse cx="32" cy="30" rx="22" ry="11" fill="none" stroke="#00A896" stroke-width="2.2" stroke-dasharray="4 3"/>
+        <line x1="10" y1="30" x2="54" y2="30" stroke="#FFFFFF" stroke-width="2.2"/>
+        <rect x="8" y="30" width="4" height="22" rx="1.5" fill="#FFFFFF"/>
+        <rect x="52" y="30" width="4" height="22" rx="1.5" fill="#FFFFFF"/>
+        <polygon points="27,52 32,33 37,52" fill="#00A896"/>
+      </svg>
+      <div>
+        <div class="h1">HORIZON · Tarjeta de Identidad y Propósito</div>
+        <div class="sub"><strong>ES:</strong> Holgura Operativa de Radioenlaces Inalámbricos con Zonas de Fresnel y Obstrucción No suave</div>
+        <div class="sub"><strong>EN:</strong> Height &amp; Obstruction Radio-link Optimization with Zones of Fresnel and Non-smooth dynamics</div>
+      </div>
+    </div>
+    <div class="meta-right">
+      <div class="pill">v1.0.0 · TRL 4 · VERIFICADO ×2</div><br>
+      <strong>Rafael Andrés Galván Rodríguez</strong><br>
+      Código E18 · Tríada T1 · Grupo GIDEAM<br>
+      Maestría en Ingeniería · Unimagdalena
+    </div>
+  </div>
+
+  <!-- DECLARACIÓN DE PROPÓSITO (FÓRMULA OFICIAL ≤ 35 PALABRAS) -->
+  <div class="prop-box">
+    <div class="prop-title">Declaración de Identidad y Propósito (Fórmula oficial · 35 palabras)</div>
+    <div class="prop-text">
+      «Para operadores de redes costeras que deciden elevar mástiles, HORIZON simula holguras dinámicas en 26 GHz. A diferencia de ITU-R P.526-15, modela filtro y control adaptativo. Lo sabremos evitando obras y superando Verificado ×2.»
+    </div>
+  </div>
+
+  <!-- TABLA DE IDENTIDAD + POR QUÉ VENCE AL ESTÁNDAR ESTÁTICO -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="sec-title">1. Arquitectura del Paquete (4 Pilares VSM)</div>
+      <table>
+        <thead><tr><th>Pilar</th><th>Nombre comercial</th><th>Entregable verificado</th></tr></thead>
+        <tbody>
+          <tr><td><strong>P1 · Modelo</strong></td><td><code>HORIZON-Core v1.0.0</code></td><td><code>v0</code> + <code>v1</code> (APC) + <code>lit-ITUR-P526</code> (6/6 PASS)</td></tr>
+          <tr><td><strong>P2 · Atlas</strong></td><td><code>Atlas HORIZON · A01–A09</code></td><td>4 láminas <code>v0</code> + 4 SVGs reproducibles <code>v1</code></td></tr>
+          <tr><td><strong>P3 · Dashboard</strong></td><td><code>Radar HORIZON</code></td><td>HTML+JS autónomo con módulos <code>M0–M9</code></td></tr>
+          <tr><td><strong>P4 · Ciencia</strong></td><td><code>HORIZON Open</code></td><td>Ponencia COLCOM, plan IEEE AWPL, MIT/CC BY</td></tr>
+        </tbody>
+      </table>
+      <div class="swatch-row">
+        <span class="swatch"><span class="dot" style="background:#0D2B45;"></span>Navy #0D2B45</span>
+        <span class="swatch"><span class="dot" style="background:#00A896;"></span>Cyan #00A896</span>
+        <span class="swatch"><span class="dot" style="background:#2A7DB8;"></span>c1s #2A7DB8</span>
+        <span class="swatch"><span class="dot" style="background:#B5801E;"></span>c1n #B5801E</span>
+        <span class="swatch"><span class="dot" style="background:#7C6BB0;"></span>c2s #7C6BB0</span>
+        <span class="swatch"><span class="dot" style="background:#C2566B;"></span>c2n #C2566B</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">2. Valor en 3 Segundos: ¿Por qué no basta la norma clásica?</div>
+      <p style="margin:0 0 6px;">Las calculadoras clásicas de radioenlaces solo evalúan una foto estática. <strong>HORIZON</strong> modela la dinámica temporal del receptor y el control de potencia:</p>
+      <div class="vs-box">
+        <div class="vs-bad">
+          <strong style="color:#C2566B;">ITU-R P.526-15 Estático</strong><br>
+          Exige 0,6 F₁ libre todo el tiempo.<br>
+          En b = 0,439 m ordena: <strong>SUBIR MÁSTIL</strong> (sobrecosto civil).
+        </div>
+        <div class="vs-good">
+          <strong style="color:#1B7A58;">HORIZON v0 + v1 (APC)</strong><br>
+          Demuestra <strong>16,1 cm ahorrados</strong> en v0 y rescata bloqueos mayores en v1 advirtiendo el <strong>Flip en K/Eₛ = 2,0</strong>.
+        </div>
+      </div>
+      <p style="margin:7px 0 0;font-size:10px;color:#486581;">
+        <strong>Respaldo empírico:</strong> Contrastado con datos reales KU Leuven 26 GHz (Zare et al. 2023, DOI 10.48804/UBHZKF · RMSE fuera de muestra = 1,839 y 1,716 dB).
+      </p>
+    </div>
+  </div>
+
+  <!-- MAPA DE EMPATÍA + TARJETA BIOMIMÉTICA -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="sec-title">3. Mapa de Empatía Completo · Jefe de Red Costera (Caribe)</div>
+      <table>
+        <tbody>
+          <tr><td style="width:24%;"><strong>Piensa / Siente</strong></td><td>Desconfía de subir torres por un camión ocasional. Siente presión por evitar caídas y sobrecostos civiles <em>[supuesto]</em>.</td></tr>
+          <tr><td><strong>Dice / Hace</strong></td><td>Pide despeje conservador «por si acaso» y revisa hojas estáticas sin tiempo para simular dinámicas <em>[supuesto]</em>.</td></tr>
+          <tr><td><strong>Le duele</strong></td><td>Sobredimensionar mástiles o subir la ganancia APC a ciegas y provocar oscilaciones del enlace.</td></tr>
+          <tr><td><strong>Gana</strong></td><td>Veredicto en 3 s (conservar vs elevar), ahorro medible (16,1 cm en v0) y mapa auditable Verificado ×2.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">4. Espiral Biomimética · Identidad Biocultural Caribe</div>
+      <p style="margin:0 0 4px;"><strong>Función natural:</strong> ¿Cómo sostiene la naturaleza una señal precisa ante obstáculos móviles en entornos costeros?</p>
+      <p style="margin:0 0 4px;"><strong>Organismo:</strong> Murciélagos ecolocalizadores (<em>Noctilio leporinus</em> en costas del Caribe · Jakobsen et al., 2013, <em>Front. Physiol.</em> · Cohen et al., 2022, <em>BMC Biology</em>): ajustan intensidad del eco en lazo cerrado.</p>
+      <p style="margin:0 0 4px;"><strong>Principio transferido:</strong> Control Adaptativo de Potencia (APC v1) + filtro amortiguador v0 como símil intuitivo para no técnicos.</p>
+      <p style="margin:0;color:#486581;"><strong>Ruptura:</strong> El murciélago vuela con ultrasonido, las torres 26 GHz son fijas y sufren saturación <code>p_max</code> y bifurcación <em>flip</em>.</p>
+    </div>
+  </div>
+
+  <!-- MATRIZ DE NAMING (100 PUNTOS) -->
+  <div class="card">
+    <div class="sec-title">5. Matriz de Selección de Nombre Comercial (100 puntos · Design Thinking)</div>
+    <table>
+      <thead>
+        <tr><th>Candidato</th><th>Claridad técnica (25)</th><th>Memorabilidad (20)</th><th>Identidad RF / Fresnel (25)</th><th>Proyección internacional (15)</th><th>Diferenciación (15)</th><th>Total / 100</th></tr>
+      </thead>
+      <tbody>
+        <tr class="winner"><td><strong>HORIZON (Elegido)</strong></td><td>24</td><td>20</td><td>24</td><td>15</td><td>14</td><td><strong>97 / 100</strong></td></tr>
+        <tr><td>FresnelGuard</td><td>22</td><td>15</td><td>23</td><td>12</td><td>11</td><td>83 / 100</td></tr>
+        <tr><td>LinkShield 26</td><td>19</td><td>16</td><td>18</td><td>13</td><td>10</td><td>76 / 100</td></tr>
+        <tr><td>ClearWave RF</td><td>18</td><td>15</td><td>17</td><td>12</td><td>9</td><td>71 / 100</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <span><strong>HORIZON v1.0.0</strong> · Un paquete M&amp;S 2026-II · PROTOPIA</span>
+    <span>Licencia dual: MIT (código) · CC BY 4.0 (figuras y textos) · 12 dic 2026</span>
+  </div>
+</body>
+</html>
