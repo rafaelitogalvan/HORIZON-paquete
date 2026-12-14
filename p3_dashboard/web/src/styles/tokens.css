@@ -568,6 +568,59 @@ html, body, #root {
   color: var(--hz-brand);
 }
 
+/* Barra de línea de tiempo física global */
+.hz-timeline-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 12px;
+  background: var(--hz-bg-surface);
+  border-top: 1px solid var(--hz-border);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.hz-timeline-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.hz-timeline-slider {
+  flex: 1;
+  min-width: 110px;
+  accent-color: var(--hz-brand);
+  cursor: pointer;
+}
+
+.hz-timeline-events {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.hz-event-chip {
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--hz-border-strong);
+  border-radius: 999px;
+  background: var(--hz-bg-subtle);
+  color: var(--hz-text-secondary);
+  font-family: var(--hz-font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hz-event-chip:hover {
+  background: var(--hz-brand-soft);
+  border-color: var(--hz-brand);
+  color: var(--hz-brand);
+}
+
 /* Barra inferior de estado discreta */
 .hz-statusbar {
   display: flex;

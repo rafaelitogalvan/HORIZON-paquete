@@ -1,26 +1,20 @@
 import React, { useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
 import type { Data, Shape } from 'plotly.js-dist-min';
 import { PlotFrame } from '../components/PlotFrame';
 import { ScientificPlot } from '../components/ScientificPlot';
 import { fmt } from '../lib/format';
+import {
+  SERIES_META,
+  computeMarkerReadout,
+  findExtremaAndCrossings,
+  type ActiveSeriesId,
+} from '../lib/markers';
 import { MATLAB_COLORS, matlabLayout } from '../lib/matlabTheme';
+import { interpSeries } from '../lib/simClock';
+import { useClockStore } from '../store/useClockStore';
 import { useHorizonStore } from '../store/useHorizonStore';
 import type { LensMode } from '../types/horizon';
-
-function interp(xs: number[], ys: number[], xq: number): number {
-  if (!xs.length) return 0;
-  if (xq <= xs[0]) return ys[0];
-  if (xq >= xs[xs.length - 1]) return ys[xs.length - 1];
-  let lo = 0;
-  let hi = xs.length - 1;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (xs[mid] <= xq) lo = mid;
-    else hi = mid;
-  }
-  const alpha = (xq - xs[lo]) / Math.max(xs[hi] - xs[lo], 1e-12);
-  return ys[lo] + alpha * (ys[hi] - ys[lo]);
-}
 
 export const TemporalResponsePanel: React.FC = () => {
   const simData = useHorizonStore((s) => s.simData);
@@ -30,31 +24,88 @@ export const TemporalResponsePanel: React.FC = () => {
   const marker1T = useHorizonStore((s) => s.marker1T);
   const marker2T = useHorizonStore((s) => s.marker2T);
   const setMarkers = useHorizonStore((s) => s.setMarkers);
+
+  const cursorT = useClockStore((s) => s.cursorT);
+  const jumpToEvent = useClockStore((s) => s.jumpToEvent);
+
   const [channel, setChannel] = useState<'margin' | 'power'>('margin');
+  const [activeSeries, setActiveSeries] = useState<ActiveSeriesId>('M');
+  const [showFinder, setShowFinder] = useState(false);
+  const [searchThreshold, setSearchThreshold] = useState<number>(0.0);
 
   const pw = simData?.v0_lenses.piecewise;
   const sm = simData?.v0_lenses.smooth;
   const ln = simData?.v0_lenses.linear;
   const it = simData?.v0_lenses.itur;
 
-  const active = lens === 'smooth' ? sm : lens === 'linear' ? ln : pw;
-  const m1y = active ? interp(active.t, active.M, marker1T) : 0;
-  const m2y = active ? interp(active.t, active.M, marker2T) : 0;
+  const activeLens = lens === 'smooth' ? sm : lens === 'linear' ? ln : pw;
 
+  const seriesY = useMemo(() => {
+    if (!activeLens) return [] as number[];
+    if (activeSeries === 'x') return activeLens.x;
+    if (activeSeries === 'u') return activeLens.u;
+    if (activeSeries === 'h') return activeLens.h;
+    return activeLens.M;
+  }, [activeLens, activeSeries]);
+
+  const v1 = activeLens ? interpSeries(activeLens.t, seriesY, marker1T) : 0;
+  const v2 = activeLens ? interpSeries(activeLens.t, seriesY, marker2T) : 0;
+  const readout = computeMarkerReadout(activeSeries, marker1T, v1, marker2T, v2);
+
+  const searchResults = useMemo(() => {
+    if (!showFinder || !activeLens) return null;
+    return findExtremaAndCrossings(activeLens.t, seriesY, searchThreshold);
+  }, [showFinder, activeLens, seriesY, searchThreshold]);
+
+  // Shapes: index 0 = M1 (editable), index 1 = M2 (editable), index 2 = cursorT (no editable), resto = cruces de guarda
   const { data, layout } = useMemo(() => {
-    if (!pw || !sm || !ln || !it || !active) {
+    if (!pw || !sm || !ln || !it || !activeLens) {
       return { data: [] as Data[], layout: matlabLayout('Tiempo t [s]', 'Margen [dB]') };
     }
 
+    const baseShapes: Partial<Shape>[] = [
+      {
+        type: 'line',
+        x0: marker1T,
+        x1: marker1T,
+        y0: 0,
+        y1: 1,
+        yref: 'paper',
+        editable: true,
+        line: { color: MATLAB_COLORS.green, width: 1.5, dash: 'dash' },
+      },
+      {
+        type: 'line',
+        x0: marker2T,
+        x1: marker2T,
+        y0: 0,
+        y1: 1,
+        yref: 'paper',
+        editable: true,
+        line: { color: MATLAB_COLORS.orange, width: 1.5, dash: 'dash' },
+      },
+      {
+        type: 'line',
+        x0: cursorT,
+        x1: cursorT,
+        y0: 0,
+        y1: 1,
+        yref: 'paper',
+        editable: false,
+        line: { color: MATLAB_COLORS.navy, width: 1.4 },
+      },
+    ];
+
     if (channel === 'power') {
       const traces: Data[] = [
-        { x: active.t, y: active.u, name: 'Entrada u(t)', mode: 'lines', line: { color: MATLAB_COLORS.slate, width: 1.3, dash: 'dot' } },
-        { x: active.t, y: active.x, name: 'Potencia filtrada x(t)', mode: 'lines', line: { color: MATLAB_COLORS.green, width: 2 } },
-        { x: active.t, y: active.h, name: 'Despeje h(t) [m]', xaxis: 'x2', yaxis: 'y2', mode: 'lines', line: { color: MATLAB_COLORS.blue, width: 1.7 } },
+        { x: activeLens.t, y: activeLens.u, name: 'Entrada u(t)', mode: 'lines', line: { color: MATLAB_COLORS.slate, width: 1.3, dash: 'dot' } },
+        { x: activeLens.t, y: activeLens.x, name: 'Potencia filtrada x(t)', mode: 'lines', line: { color: MATLAB_COLORS.green, width: 2 } },
+        { x: activeLens.t, y: activeLens.h, name: 'Despeje h(t) [m]', xaxis: 'x2', yaxis: 'y2', mode: 'lines', line: { color: MATLAB_COLORS.blue, width: 1.7 } },
       ];
       return {
         data: traces,
         layout: matlabLayout('Tiempo t [s]', 'Potencia [–]', undefined, {
+          shapes: baseShapes,
           grid: { rows: 2, columns: 1, pattern: 'independent' },
           yaxis: { domain: [0.42, 1.0], title: { text: 'Potencia normalizada [u, x]', standoff: 6 }, automargin: true },
           xaxis: { matches: 'x2', showticklabels: false, title: { text: '' } },
@@ -77,44 +128,56 @@ export const TemporalResponsePanel: React.FC = () => {
     traces.push({ x: it.t, y: it.M, name: 'ITU-R P.526-15', mode: 'lines', line: { color: MATLAB_COLORS.orange, width: 1.3, dash: 'dashdot' } });
     traces.push({ x: [0, params.T], y: [0, 0], name: 'Umbral 0 dB', mode: 'lines', line: { color: MATLAB_COLORS.crimson, width: 1.1, dash: 'dot' } });
     traces.push({
-      x: [active.t_M_min, marker1T, marker2T],
-      y: [active.M_min, m1y, m2y],
-      text: ['Mₘᵢₙ', 'M1', 'M2'],
+      x: [activeLens.t_M_min],
+      y: [activeLens.M_min],
+      text: ['Mₘᵢₙ'],
       textposition: 'top center',
       mode: 'markers+text',
-      name: 'Marcadores',
-      marker: {
-        size: [8, 9, 9],
-        symbol: ['diamond', 'triangle-up', 'triangle-down'],
-        color: [MATLAB_COLORS.crimson, MATLAB_COLORS.green, MATLAB_COLORS.orange],
-      },
+      name: 'Mínimo del ciclo',
+      marker: { size: 8, symbol: 'diamond', color: MATLAB_COLORS.crimson },
     });
 
-    const shapes: Partial<Shape>[] = pw.guard_crossings.map(([tc]) => ({
+    const guardShapes: Partial<Shape>[] = pw.guard_crossings.map(([tc]) => ({
       type: 'line',
       x0: tc,
       x1: tc,
       y0: 0,
       y1: 1,
       yref: 'paper',
-      line: { color: '#94a3b8', width: 1, dash: 'dash' },
+      editable: false,
+      line: { color: '#cbd5e1', width: 1, dash: 'dot' },
     }));
 
     return {
       data: traces,
-      layout: matlabLayout('Tiempo t [s]', 'Margen de enlace M(t) [dB]', undefined, { shapes }),
+      layout: matlabLayout('Tiempo t [s]', 'Margen de enlace M(t) [dB]', undefined, {
+        shapes: [...baseShapes, ...guardShapes],
+      }),
     };
-  }, [pw, sm, ln, it, active, channel, lens, params.T, marker1T, marker2T, m1y, m2y]);
+  }, [pw, sm, ln, it, activeLens, channel, lens, params.T, marker1T, marker2T, cursorT]);
+
+  const handleRelayout = (ev: Record<string, unknown>) => {
+    const s0 = ev['shapes[0].x0'];
+    const s1 = ev['shapes[1].x0'];
+    if (typeof s0 === 'number' && Number.isFinite(s0)) {
+      const clamped = Math.max(0, Math.min(params.T, s0));
+      if (Math.abs(clamped - marker1T) > 1e-6) setMarkers(Number(clamped.toFixed(4)), marker2T);
+    }
+    if (typeof s1 === 'number' && Number.isFinite(s1)) {
+      const clamped = Math.max(0, Math.min(params.T, s1));
+      if (Math.abs(clamped - marker2T) > 1e-6) setMarkers(marker1T, Number(clamped.toFixed(4)));
+    }
+  };
 
   const frameTitle =
     channel === 'power'
       ? 'Potencia lineal normalizada u(t), x(t) y despeje h(t)'
-      : 'Respuesta temporal filtrada y cruces de guarda';
+      : 'Respuesta temporal filtrada, cursores sincronizados y marcadores arrastrables';
 
   return (
     <div className="hz-panel">
       <div className="hz-panel-toolbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
           <select
             className="hz-select"
             value={lens}
@@ -129,16 +192,45 @@ export const TemporalResponsePanel: React.FC = () => {
           <button
             type="button"
             className={`hz-btn ${channel === 'margin' ? 'hz-btn-primary' : ''}`}
-            onClick={() => setChannel('margin')}
+            onClick={() => {
+              setChannel('margin');
+              setActiveSeries('M');
+            }}
           >
             Margen M(t)
           </button>
           <button
             type="button"
             className={`hz-btn ${channel === 'power' ? 'hz-btn-primary' : ''}`}
-            onClick={() => setChannel('power')}
+            onClick={() => {
+              setChannel('power');
+              if (activeSeries === 'M') setActiveSeries('x');
+            }}
           >
             Potencia u(t), x(t)
+          </button>
+
+          <select
+            className="hz-select"
+            value={activeSeries}
+            onChange={(e) => setActiveSeries(e.target.value as ActiveSeriesId)}
+            aria-label="Serie activa de marcadores"
+            title="Serie inspeccionada por los marcadores M1 y M2"
+          >
+            <option value="M">Serie M1/M2: M(t) [dB]</option>
+            <option value="x">Serie M1/M2: x(t) [–]</option>
+            <option value="u">Serie M1/M2: u(t) [–]</option>
+            <option value="h">Serie M1/M2: h(t) [m]</option>
+          </select>
+
+          <button
+            type="button"
+            className={`hz-btn ${showFinder ? 'hz-btn-primary' : ''}`}
+            onClick={() => setShowFinder((v) => !v)}
+            title="Localizar máximos, mínimos y cruces de umbral"
+          >
+            <Search size={12} />
+            Buscar
           </button>
         </div>
 
@@ -169,15 +261,61 @@ export const TemporalResponsePanel: React.FC = () => {
               onChange={(e) => setMarkers(marker1T, parseFloat(e.target.value) || 0)}
             />
           </label>
-          <span style={{ fontSize: 11.5, color: '#475569' }}>
-            Δt = {fmt(marker2T - marker1T, 2)} s · ΔM = {fmt(m2y - m1y, 2)} dB
-          </span>
+          <span style={{ fontSize: 11.5, color: '#475569' }}>{readout.summary}</span>
         </div>
       </div>
 
+      {showFinder && searchResults && (
+        <div className="hz-metrics-bar" style={{ gap: 8 }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <span>Umbral ({SERIES_META[activeSeries].unit}):</span>
+            <input
+              type="number"
+              className="hz-num-input"
+              style={{ width: 58 }}
+              value={searchThreshold}
+              step={0.1}
+              onChange={(e) => setSearchThreshold(parseFloat(e.target.value) || 0)}
+            />
+          </label>
+          <button
+            type="button"
+            className="hz-event-chip"
+            onClick={() => setMarkers(Number(searchResults.max.t.toFixed(4)), marker2T)}
+          >
+            Máx: {fmt(searchResults.max.value, 3)} en {fmt(searchResults.max.t, 3)} s
+          </button>
+          <button
+            type="button"
+            className="hz-event-chip"
+            onClick={() => setMarkers(Number(searchResults.min.t.toFixed(4)), marker2T)}
+          >
+            Mín: {fmt(searchResults.min.value, 3)} en {fmt(searchResults.min.t, 3)} s
+          </button>
+          {searchResults.crossings.slice(0, 4).map((c, idx) => (
+            <button
+              key={idx}
+              type="button"
+              className="hz-event-chip"
+              onClick={() => setMarkers(Number(c.t.toFixed(4)), marker2T)}
+            >
+              {c.label}: {fmt(c.t, 3)} s
+            </button>
+          ))}
+        </div>
+      )}
+
       <div style={{ flex: 1, minHeight: 0 }}>
         <PlotFrame title={frameTitle} filename="HORIZON_respuesta_temporal">
-          <ScientificPlot data={data} layout={layout} />
+          <ScientificPlot
+            data={data}
+            layout={layout}
+            config={{ edits: { shapePosition: true } }}
+            onRelayout={handleRelayout}
+            onPointClick={(tClick) => {
+              if (tClick >= 0 && tClick <= params.T) jumpToEvent(tClick);
+            }}
+          />
         </PlotFrame>
       </div>
     </div>

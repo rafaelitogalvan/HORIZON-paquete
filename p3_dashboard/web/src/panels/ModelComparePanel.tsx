@@ -5,6 +5,7 @@ import { ScientificPlot } from '../components/ScientificPlot';
 import { fmt, fmtExp } from '../lib/format';
 import { modelLabel } from '../lib/labels';
 import { MATLAB_COLORS, matlabLayout } from '../lib/matlabTheme';
+import { useClockStore } from '../store/useClockStore';
 import { useHorizonStore } from '../store/useHorizonStore';
 
 export const ModelComparePanel: React.FC = () => {
@@ -13,6 +14,8 @@ export const ModelComparePanel: React.FC = () => {
   const modelB = useHorizonStore((s) => s.modelB);
   const setCompareModels = useHorizonStore((s) => s.setCompareModels);
   const compareData = useHorizonStore((s) => s.compareData);
+  const cursorT = useClockStore((s) => s.cursorT);
+  const jumpToEvent = useClockStore((s) => s.jumpToEvent);
 
   const { overlayData, overlayLayout } = useMemo(() => {
     if (!compareData) {
@@ -51,6 +54,18 @@ export const ModelComparePanel: React.FC = () => {
     return {
       overlayData: traces,
       overlayLayout: matlabLayout('Tiempo t [s]', 'Margen M(t) [dB]', undefined, {
+        shapes: [
+          {
+            type: 'line',
+            x0: cursorT,
+            x1: cursorT,
+            y0: 0,
+            y1: 1,
+            yref: 'paper',
+            editable: false,
+            line: { color: MATLAB_COLORS.navy, width: 1.4 },
+          },
+        ],
         grid: { rows: 2, columns: 1, pattern: 'independent' },
         yaxis: { domain: [0.38, 1.0], title: { text: 'Margen M(t) [dB]', standoff: 6 }, automargin: true },
         xaxis: { matches: 'x2', showticklabels: false, title: { text: '' } },
@@ -78,7 +93,7 @@ export const ModelComparePanel: React.FC = () => {
         },
       }),
     };
-  }, [compareData]);
+  }, [compareData, cursorT]);
 
   return (
     <div className="hz-panel">
@@ -135,7 +150,13 @@ export const ModelComparePanel: React.FC = () => {
           title="Comparación de modelos y gráfica de residuos en unidades físicas equivalentes"
           filename="HORIZON_comparacion_modelos"
         >
-          <ScientificPlot data={overlayData} layout={overlayLayout} />
+          <ScientificPlot
+            data={overlayData}
+            layout={overlayLayout}
+            onPointClick={(tClick) => {
+              if (Number.isFinite(tClick) && tClick >= 0) jumpToEvent(tClick);
+            }}
+          />
         </PlotFrame>
       </div>
     </div>

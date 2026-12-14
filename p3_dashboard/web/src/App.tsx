@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef } from 'react';
 import {
   DockviewReact,
   themeLight,
@@ -9,9 +9,10 @@ import {
 
 import { TopBar } from './components/TopBar';
 import { ParameterSidebar } from './components/ParameterSidebar';
+import { TimelineBar } from './components/TimelineBar';
 import { PanelApiProvider } from './lib/PanelApiContext';
 import { fmt } from './lib/format';
-import { RadioLinkPanel } from './panels/RadioLinkPanel';
+import { startSimClock } from './lib/simClock';
 import { FunctionalDiagramPanel } from './panels/FunctionalDiagramPanel';
 import { TemporalResponsePanel } from './panels/TemporalResponsePanel';
 import { ApcLoopPanel } from './panels/ApcLoopPanel';
@@ -25,6 +26,20 @@ import { PerformanceRadarPanel } from './panels/PerformanceRadarPanel';
 import { useHorizonStore } from './store/useHorizonStore';
 import type { LayoutPresetId } from './types/horizon';
 
+const RadioLink3DPanelLazy = lazy(() => import('./panels/RadioLink3DPanel'));
+
+const RadioLinkHost: React.FC = () => (
+  <Suspense
+    fallback={
+      <div className="hz-panel" style={{ alignItems: 'center', justifyContent: 'center', color: '#475569' }}>
+        Cargando visor RF 3D…
+      </div>
+    }
+  >
+    <RadioLink3DPanelLazy />
+  </Suspense>
+);
+
 const STORAGE_KEY = 'horizon_dockview_layout_v2';
 
 function wrapPanel(Comp: React.FC): React.FC<IDockviewPanelProps> {
@@ -36,7 +51,7 @@ function wrapPanel(Comp: React.FC): React.FC<IDockviewPanelProps> {
 }
 
 const PANEL_COMPONENTS: Record<string, React.FC<IDockviewPanelProps>> = {
-  radio_link: wrapPanel(RadioLinkPanel),
+  radio_link: wrapPanel(RadioLinkHost),
   functional_diagram: wrapPanel(FunctionalDiagramPanel),
   temporal_response: wrapPanel(TemporalResponsePanel),
   apc_loop: wrapPanel(ApcLoopPanel),
@@ -176,6 +191,8 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     void fetchInitial();
+    const stop = startSimClock();
+    return stop;
   }, [fetchInitial]);
 
   useEffect(() => {
@@ -259,6 +276,8 @@ export const App: React.FC = () => {
         </main>
         {sidebarOpen && <ParameterSidebar />}
       </div>
+
+      <TimelineBar />
 
       <footer className="hz-statusbar">
         <div className="hz-status-group">

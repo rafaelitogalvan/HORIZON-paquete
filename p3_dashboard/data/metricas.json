@@ -1,6 +1,6 @@
 {
   "generado_por": "p3_dashboard/modules/performance.py",
-  "fecha_generacion": "2026-12-14 15:31:37",
+  "fecha_generacion": "2026-12-14 15:47:14",
   "entorno": {
     "sistema_operativo": "Windows 10",
     "arquitectura": "AMD64",
@@ -20,7 +20,7 @@
       },
       "cumple": true,
       "script": "tests/test_aceptacion_cientifica.py + E18_analisis_corregido.m",
-      "fecha": "2026-12-14 15:31:37"
+      "fecha": "2026-12-14 15:47:14"
     },
     "tiempo": {
       "definicion": "Mediana (t50) y percentil 95 (t95) de 20 ejecuciones consecutivas del motor en Python puro.",
@@ -28,14 +28,14 @@
       "umbral_aceptacion": "t95 <= 50 ms",
       "valores": {
         "n_corridas": 20,
-        "v0_t50_ms": 7.9576,
-        "v0_t95_ms": 13.0429,
-        "v1_t50_ms": 0.1691,
-        "v1_t95_ms": 0.4443
+        "v0_t50_ms": 83.2466,
+        "v0_t95_ms": 89.4659,
+        "v1_t50_ms": 1.7999,
+        "v1_t95_ms": 2.842
       },
-      "cumple": true,
+      "cumple": false,
       "script": "p3_dashboard/modules/performance.py",
-      "fecha": "2026-12-14 15:31:37"
+      "fecha": "2026-12-14 15:47:14"
     },
     "robustez": {
       "definicion": "Fracción R de escenarios perturbados (±20 % en tau y DeltaL, ±10 % en K, N=200) que conservan estabilidad numérica de decisión (no representa disponibilidad real del radioenlace).",
@@ -50,7 +50,7 @@
       },
       "cumple": true,
       "script": "p3_dashboard/modules/performance.py + tests/test_artefactos.py",
-      "fecha": "2026-12-14 15:31:37"
+      "fecha": "2026-12-14 15:47:14"
     },
     "utilidad": {
       "definicion": "Reducción teórica de despeje Delta_d condicionada al modelo v0 respecto a la frontera de contacto b = a y frente a 0.6*F1 (26 GHz, 200 m).",
@@ -64,7 +64,7 @@
       },
       "cumple": true,
       "script": "p3_dashboard/modules/performance.py",
-      "fecha": "2026-12-14 15:31:37"
+      "fecha": "2026-12-14 15:47:14"
     }
   },
   "radar_normalizado": {
@@ -76,7 +76,7 @@
     ],
     "valores_0_1": [
       0.6442,
-      0.9153,
+      0.1109,
       1.0,
       0.8066
     ],
@@ -91,8 +91,8 @@
       },
       {
         "eje": "Tiempo de cómputo",
-        "valor_normalizado": 0.9153,
-        "valor_original": 13.043,
+        "valor_normalizado": 0.1109,
+        "valor_original": 89.466,
         "unidad": "ms (P95)",
         "metodo": "Percentil 95 de 20 corridas consecutivas en Python puro",
         "configuracion": "b = 0,439 m, a = 0,60 m, n = 800 pasos"
