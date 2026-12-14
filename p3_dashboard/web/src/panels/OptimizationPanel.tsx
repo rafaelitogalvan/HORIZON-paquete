@@ -131,7 +131,7 @@ export const OptimizationPanel: React.FC = () => {
           </label>
           {(advisorConstraints.geometry_mode === 'tx' || advisorConstraints.geometry_mode === 'rx') && (
             <label>
-              s_obs [m]
+              Posición obstáculo [m]
               <input
                 type="number"
                 className="hz-num-input"
@@ -142,17 +142,19 @@ export const OptimizationPanel: React.FC = () => {
               />
             </label>
           )}
-          <label>
-            Costo/m
-            <input
-              type="number"
-              className="hz-num-input"
-              style={{ width: 74, marginLeft: 4 }}
-              placeholder="Sin estimar"
-              value={advisorConstraints.cost_per_m}
-              onChange={(e) => setAdvisorConstraint('cost_per_m', e.target.value)}
-            />
-          </label>
+          {advisorConstraints.geometry_mode !== 'despeje' && (
+            <label>
+              Costo/m
+              <input
+                type="number"
+                className="hz-num-input"
+                style={{ width: 84, marginLeft: 4 }}
+                placeholder="Opcional"
+                value={advisorConstraints.cost_per_m}
+                onChange={(e) => setAdvisorConstraint('cost_per_m', e.target.value)}
+              />
+            </label>
+          )}
           <button type="button" className="hz-btn hz-btn-primary" onClick={() => void runAdvisor()}>
             Optimizar
           </button>

@@ -31,7 +31,7 @@ export const NonlinearPhasePanel: React.FC = () => {
 
     const cw = simData.cobweb;
     return {
-      title: `Diagrama de telaraña APC (K/Eₛ = ${fmt(params.K / params.Es, 2)} · λ_int = ${fmt(1 - params.K / params.Es, 2)})`,
+      title: `Diagrama de telaraña APC (K/Eₛ = ${fmt(params.K / params.Es, 2)} · λ interior = ${fmt(1 - params.K / params.Es, 2)})`,
       data: [
         { x: cw.p_grid, y: cw.p_grid, name: 'Identidad pₖ₊₁ = pₖ', mode: 'lines', line: { color: MATLAB_COLORS.slate, dash: 'dash', width: 1.2 } },
         { x: cw.p_grid, y: cw.F_grid, name: 'Mapa discreto F(pₖ)', mode: 'lines', line: { color: MATLAB_COLORS.navy, width: 2 } },

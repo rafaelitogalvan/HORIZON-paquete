@@ -108,7 +108,7 @@ export const RadioLink3DPanel: React.FC = () => {
           </label>
 
           <label style={{ fontSize: 11.5 }}>
-            H_vis:
+            Altura LoS:
             <input
               type="number"
               className="hz-num-input"

@@ -222,9 +222,11 @@ export const ExperimentalContrastPanel: React.FC = () => {
             <option value={5}>Repetición 5 (Prueba)</option>
           </select>
 
-          {Object.entries(expParams).map(([k, v]) => (
+          {Object.entries(expParams).map(([k, v]) => {
+            const sym = k === 'sigma' ? 'σ' : k === 'tau' ? 'τ' : k === 'DeltaL' ? 'ΔL' : k;
+            return (
             <label key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11.5 }}>
-              <span>{k}:</span>
+              <span>{sym}:</span>
               <input
                 type="number"
                 className="hz-num-input"
@@ -239,7 +241,8 @@ export const ExperimentalContrastPanel: React.FC = () => {
                 }}
               />
             </label>
-          ))}
+            );
+          })}
 
           <button type="button" className="hz-btn hz-btn-primary" disabled={busy} onClick={() => void handleCalibrate()}>
             <Sliders size={12} />

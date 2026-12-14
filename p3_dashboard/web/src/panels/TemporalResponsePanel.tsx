@@ -131,7 +131,7 @@ export const TemporalResponsePanel: React.FC = () => {
       x: [activeLens.t_M_min],
       y: [activeLens.M_min],
       text: ['Mₘᵢₙ'],
-      textposition: 'top center',
+      textposition: 'bottom right',
       mode: 'markers+text',
       name: 'Mínimo del ciclo',
       marker: { size: 8, symbol: 'diamond', color: MATLAB_COLORS.crimson },
@@ -150,7 +150,7 @@ export const TemporalResponsePanel: React.FC = () => {
 
     return {
       data: traces,
-      layout: matlabLayout('Tiempo t [s]', 'Margen de enlace M(t) [dB]', undefined, {
+      layout: matlabLayout('Tiempo t [s]', 'Margen M(t) [dB]', undefined, {
         shapes: [...baseShapes, ...guardShapes],
       }),
     };

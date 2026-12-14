@@ -1,0 +1,150 @@
+{
+  "timestamp": "2026-12-14T21:12:13.715Z",
+  "url": "http://127.0.0.1:8765/",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "viewports": {
+    "1920x1080": {
+      "radioenlace": {
+        "overflowX": false,
+        "foundForbidden": [],
+        "visiblePlots": 1,
+        "inactiveTabBg": "rgb(238, 242, 246)",
+        "probs": [],
+        "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1920_radioenlace.png"
+      },
+      "simulacion": {
+        "overflowX": false,
+        "foundForbidden": [],
+        "visiblePlots": 3,
+        "inactiveTabBg": "rgb(238, 242, 246)",
+        "probs": [],
+        "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1920_simulacion.png"
+      },
+      "dinamica": {
+        "overflowX": false,
+        "foundForbidden": [],
+        "visiblePlots": 2,
+        "inactiveTabBg": "rgb(238, 242, 246)",
+        "probs": [],
+        "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1920_dinamica.png"
+      },
+      "atlas": {
+        "overflowX": false,
+        "foundForbidden": [],
+        "visiblePlots": 2,
+        "inactiveTabBg": "rgb(238, 242, 246)",
+        "probs": [],
+        "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1920_atlas.png"
+      },
+      "optimizacion": {
+        "overflowX": false,
+        "foundForbidden": [],
+        "visiblePlots": 1,
+        "inactiveTabBg": "rgb(238, 242, 246)",
+        "probs": [],
+        "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1920_optimizacion.png"
+      },
+      "radar": {
+        "overflowX": false,
+        "foundForbidden": [],
+        "visiblePlots": 2,
+        "inactiveTabBg": "rgb(238, 242, 246)",
+        "probs": [],
+        "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1920_radar.png"
+      }
+    },
+    "1366x768": {
+      "radioenlace": {
+        "overflowX": false,
+        "foundForbidden": [],
+        "visiblePlots": 1,
+        "inactiveTabBg": "rgb(238, 242, 246)",
+        "probs": [],
+        "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1366_radioenlace.png"
+      },
+      "simulacion": {
+        "overflowX": false,
+        "foundForbidden": [],
+        "visiblePlots": 3,
+        "inactiveTabBg": "rgb(238, 242, 246)",
+        "probs": [],
+        "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1366_simulacion.png"
+      },
+      "dinamica": {
+        "overflowX": false,
+        "foundForbidden": [],
+        "visiblePlots": 2,
+        "inactiveTabBg": "rgb(238, 242, 246)",
+        "probs": [],
+        "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1366_dinamica.png"
+      },
+      "atlas": {
+        "overflowX": false,
+        "foundForbidden": [],
+        "visiblePlots": 2,
+        "inactiveTabBg": "rgb(238, 242, 246)",
+        "probs": [],
+        "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1366_atlas.png"
+      },
+      "optimizacion": {
+        "overflowX": false,
+        "foundForbidden": [],
+        "visiblePlots": 1,
+        "inactiveTabBg": "rgb(238, 242, 246)",
+        "probs": [],
+        "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1366_optimizacion.png"
+      }
+    },
+    "390x844": {
+      "overflowX": false,
+      "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_390_mobile_radioenlace.png"
+    }
+  },
+  "latency_b_change_ms": 854,
+  "viewer3d": {
+    "hasCanvas": true,
+    "cameras": {
+      "Isométrica": true,
+      "Longitudinal": true,
+      "Detalle obstáculo": true
+    },
+    "fpsObserved": "2 FPS",
+    "debugAfterPlay": {
+      "tSim": 1.1199999999999999,
+      "hMotor": 0.3265763768899489,
+      "obstacleTopPhys": 7.673423623110051,
+      "blocked": false,
+      "fresnelIntrusion": true,
+      "serviceLoss": false
+    },
+    "geometrySyncErrorM": 0,
+    "geometrySyncOk": true,
+    "atT2s": {
+      "debug": {
+        "tSim": 2,
+        "hMotor": -0.16099999999999998,
+        "obstacleTopPhys": 8.161,
+        "blocked": true,
+        "fresnelIntrusion": true,
+        "serviceLoss": false
+      },
+      "hasBloqueoText": true
+    }
+  },
+  "experimental26ghz": {
+    "overflowX": false,
+    "foundForbidden": [],
+    "visiblePlots": 3,
+    "inactiveTabBg": "rgb(238, 242, 246)",
+    "probs": [],
+    "hasRep4Rmse184": true,
+    "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_1920_contraste_26ghz.png"
+  },
+  "csvExport": {
+    "ok": true,
+    "suggestedFilename": "HORIZON_serie_temporal.csv"
+  },
+  "status": "PASS",
+  "failures": []
+}
