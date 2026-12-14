@@ -29,6 +29,7 @@ from p1_modelo.models.v0 import (
 from p1_modelo.models.v1 import simulate_v1, cobweb_apc_v1
 from p1_modelo.models.lit_itur_p526 import fresnel_radius, ked_loss_db, simulate_itur
 from p3_dashboard.modules.m5_versiones import list_registered_models, compare_versions
+from p3_dashboard.modules.performance import compute_metrics
 from p3_dashboard.modules.advanced_analysis import (
     three_lenses_v0,
     continuation_sweep_b,
@@ -252,30 +253,92 @@ def run_advisor(req: AdvisorRequest) -> Dict[str, Any]:
     return res
 
 
-@app.get("/api/performance")
-def get_performance() -> Dict[str, Any]:
-    """Expone únicamente los datos numéricos de desempeño calculados para el Radar de desempeño normalizado."""
-    m_path = DATA_DIR / "metricas.json"
-    if not m_path.exists():
-        return {"available": False}
-    raw = json.loads(m_path.read_text(encoding="utf-8"))
+def _format_performance_payload(raw: Dict[str, Any], procedencia: str) -> Dict[str, Any]:
+    radar_raw = raw.get("radar_normalizado", {})
+    ejes = [
+        "Error (contraste 26 GHz)",
+        "Tiempo de cómputo",
+        "Robustez numérica",
+        "Utilidad (Δ despeje)",
+    ]
+    valores = radar_raw.get("valores_0_1", [0, 0, 0, 0])
+    rmse_val = raw["metricas"]["error"]["valores"]["rmse_kuleuven_prueba_dB"]
+    t95_val = max(
+        raw["metricas"]["tiempo"]["valores"]["v0_t95_ms"],
+        raw["metricas"]["tiempo"]["valores"]["v1_t95_ms"],
+    )
+    r_val = raw["metricas"]["robustez"]["valores"]["R"]
+    dd_val = raw["metricas"]["utilidad"]["valores"]["delta_d_vs_contacto_cm"]
+    detalles = radar_raw.get("detalles") or [
+        {
+            "eje": ejes[0],
+            "valor_normalizado": valores[0],
+            "valor_original": rmse_val,
+            "unidad": "dB (RMSE)",
+            "metodo": "1 − min(RMSE_prueba / 5 dB, 1) sobre repeticiones 4 y 5 a 26 GHz",
+            "configuracion": "Calibración reps 1–3, prueba reps 4–5 (modelo gaussiano)",
+        },
+        {
+            "eje": ejes[1],
+            "valor_normalizado": valores[1],
+            "valor_original": t95_val,
+            "unidad": "ms (P95)",
+            "metodo": "Percentil 95 de 20 corridas consecutivas en Python puro",
+            "configuracion": "b = 0,439 m, a = 0,60 m, n = 800 pasos",
+        },
+        {
+            "eje": ejes[2],
+            "valor_normalizado": valores[2],
+            "valor_original": r_val,
+            "unidad": "fracción R (adimensional)",
+            "metodo": "Muestreo estratificado N = 200 (±20 % en τ y ΔL, ±10 % en K)",
+            "configuracion": "b = 0,20 m, K = 3 dB, Eₛ = 2 dB, pₘₐₓ = 12 dB",
+        },
+        {
+            "eje": ejes[3],
+            "valor_normalizado": valores[3],
+            "valor_original": dd_val,
+            "unidad": "cm",
+            "metodo": "(a − b_crítico) · 100 normalizado frente a 20 cm de referencia",
+            "configuracion": "a = 0,60 m, T = 4 s, τ = 0,25 s, ΔL = 20 dB, M₀ = 15 dB",
+        },
+    ]
     return {
         "available": True,
+        "procedencia": procedencia,
         "fecha_generacion": raw.get("fecha_generacion"),
         "entorno": raw.get("entorno"),
         "radar": {
-            "ejes": ["Error", "Tiempo", "Robustez", "Utilidad"],
-            "valores": raw.get("radar_normalizado", {}).get("valores_0_1", [0, 0, 0, 0]),
+            "ejes": ejes,
+            "valores": valores,
+            "detalles": detalles,
         },
         "resumen": {
             "v0_t50_ms": raw["metricas"]["tiempo"]["valores"]["v0_t50_ms"],
             "v0_t95_ms": raw["metricas"]["tiempo"]["valores"]["v0_t95_ms"],
             "v1_t50_ms": raw["metricas"]["tiempo"]["valores"]["v1_t50_ms"],
-            "robustez_R": raw["metricas"]["robustez"]["valores"]["R"],
-            "delta_d_cm": raw["metricas"]["utilidad"]["valores"]["delta_d_vs_contacto_cm"],
-            "rmse_26ghz_dB": raw["metricas"]["error"]["valores"]["rmse_kuleuven_prueba_dB"],
+            "robustez_R": r_val,
+            "delta_d_cm": dd_val,
+            "rmse_26ghz_dB": rmse_val,
         },
     }
+
+
+@app.get("/api/performance")
+def get_performance() -> Dict[str, Any]:
+    """Expone las métricas históricas almacenadas para el Radar de desempeño normalizado."""
+    m_path = DATA_DIR / "metricas.json"
+    if not m_path.exists():
+        return {"available": False}
+    raw = json.loads(m_path.read_text(encoding="utf-8"))
+    return _format_performance_payload(raw, procedencia="histórico")
+
+
+@app.post("/api/performance/recompute")
+def recompute_performance() -> Dict[str, Any]:
+    """Recalcula las métricas de desempeño en vivo sobre HORIZON-Core."""
+    raw = compute_metrics()
+    return _format_performance_payload(raw, procedencia="recalculado")
 
 
 @app.websocket("/ws/sweep")

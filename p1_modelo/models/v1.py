@@ -156,6 +156,18 @@ def simulate_v1(p: Dict[str, float], n_iter: int = 200, p0: float = 0.5) -> Dict
         regime = "RESCATADO POR APC (punto fijo estable en margen objetivo)"
         regime_code = "RESCATADO_APC"
 
+    servicio_sin_apc = M_base >= 0.0
+    if flip_active and period == 2:
+        estado_operativo = "Oscilación de período dos"
+    elif saturated_upper and outage:
+        estado_operativo = "Controlador saturado con pérdida de servicio"
+    elif saturated_upper and (not outage):
+        estado_operativo = "Margen objetivo no alcanzado"
+    elif M_base >= mr:
+        estado_operativo = "Servicio disponible sin refuerzo"
+    else:
+        estado_operativo = "Margen objetivo alcanzado mediante APC"
+
     return {
         "k": ks,
         "p_tx": ps,
@@ -184,6 +196,8 @@ def simulate_v1(p: Dict[str, float], n_iter: int = 200, p0: float = 0.5) -> Dict
         "flip_active": flip_active,
         "regime": regime,
         "regime_code": regime_code,
+        "servicio_sin_apc": servicio_sin_apc,
+        "estado_operativo": estado_operativo,
     }
 
 def cobweb_apc_v1(p: Dict[str, float], n_steps: int = 30, p0: float = 0.5) -> Dict[str, Any]:

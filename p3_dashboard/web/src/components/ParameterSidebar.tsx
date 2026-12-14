@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import * as Slider from '@radix-ui/react-slider';
 import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useHorizonStore } from '../store/useHorizonStore';
-import type { SimulationParams } from '../types/horizon';
+import type { SimulationParams, WorkspaceSpace } from '../types/horizon';
 
 interface ParamDef {
   key: keyof SimulationParams;
@@ -48,9 +48,29 @@ const BLOCK_GROUP_FILTER: Record<string, ParamDef['group'][]> = {
   decision: ['geom', 'apc'],
 };
 
+const SPACE_OPEN_GROUPS: Record<WorkspaceSpace, Record<ParamDef['group'], boolean>> = {
+  radioenlace: { geom: true, rf: true, filter: false, apc: false },
+  simulacion: { geom: true, filter: true, rf: false, apc: false },
+  dinamica: { apc: true, geom: true, filter: false, rf: false },
+  atlas: { apc: true, geom: true, filter: false, rf: false },
+  optimizacion: { apc: true, geom: false, filter: false, rf: false },
+};
+
 export const ParameterSidebar: React.FC = () => {
-  const { params, setParam, resetParams, selectedBlock } = useHorizonStore();
-  const [filterByBlock, setFilterByBlock] = React.useState(false);
+  const params = useHorizonStore((s) => s.params);
+  const setParam = useHorizonStore((s) => s.setParam);
+  const resetParams = useHorizonStore((s) => s.resetParams);
+  const selectedBlock = useHorizonStore((s) => s.selectedBlock);
+  const activeSpace = useHorizonStore((s) => s.activeSpace);
+
+  const [filterByBlock, setFilterByBlock] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<ParamDef['group'], boolean>>(
+    SPACE_OPEN_GROUPS[activeSpace]
+  );
+
+  useEffect(() => {
+    setOpenGroups(SPACE_OPEN_GROUPS[activeSpace]);
+  }, [activeSpace]);
 
   const visibleGroups: ParamDef['group'][] = filterByBlock
     ? BLOCK_GROUP_FILTER[selectedBlock] ?? ['geom', 'filter', 'apc', 'rf']
@@ -87,52 +107,62 @@ export const ParameterSidebar: React.FC = () => {
 
       <div className="hz-sidebar-scroll">
         {visibleGroups.map((grp) => (
-          <div key={grp}>
-            <div className="hz-section-title">{GROUP_LABELS[grp]}</div>
-            {PARAM_DEFS.filter((d) => d.group === grp).map((def) => {
-              const val = params[def.key];
-              return (
-                <div className="hz-param" key={def.key}>
-                  <div className="hz-param-top">
-                    <label className="hz-param-label" htmlFor={`param-${def.key}`}>
-                      {def.label}
-                    </label>
-                    <span className="hz-param-input-group">
-                      <input
-                        id={`param-${def.key}`}
-                        type="number"
-                        className="hz-num-input"
-                        value={val}
-                        min={def.min}
-                        max={def.max}
-                        step={def.step}
-                        onChange={(e) => {
-                          const next = parseFloat(e.target.value);
-                          if (Number.isFinite(next)) setParam(def.key, next);
-                        }}
-                      />
-                      <span className="hz-unit">{def.unit}</span>
-                    </span>
+          <details
+            key={grp}
+            className="hz-param-group"
+            open={filterByBlock || openGroups[grp]}
+            onToggle={(e) => {
+              const isOpen = (e.currentTarget as HTMLDetailsElement).open;
+              setOpenGroups((prev) => ({ ...prev, [grp]: isOpen }));
+            }}
+          >
+            <summary className="hz-param-summary">{GROUP_LABELS[grp]}</summary>
+            <div style={{ paddingTop: 4 }}>
+              {PARAM_DEFS.filter((d) => d.group === grp).map((def) => {
+                const val = params[def.key];
+                return (
+                  <div className="hz-param" key={def.key}>
+                    <div className="hz-param-top">
+                      <label className="hz-param-label" htmlFor={`param-${def.key}`}>
+                        {def.label}
+                      </label>
+                      <span className="hz-param-input-group">
+                        <input
+                          id={`param-${def.key}`}
+                          type="number"
+                          className="hz-num-input"
+                          value={val}
+                          min={def.min}
+                          max={def.max}
+                          step={def.step}
+                          onChange={(e) => {
+                            const next = parseFloat(e.target.value);
+                            if (Number.isFinite(next)) setParam(def.key, next);
+                          }}
+                        />
+                        <span className="hz-unit">{def.unit}</span>
+                      </span>
+                    </div>
+                    <Slider.Root
+                      className="hz-slider-root"
+                      value={[val]}
+                      min={def.min}
+                      max={def.max}
+                      step={def.step}
+                      onValueChange={([v]) => {
+                        if (v !== undefined) setParam(def.key, v);
+                      }}
+                    >
+                      <Slider.Track className="hz-slider-track">
+                        <Slider.Range className="hz-slider-range" />
+                      </Slider.Track>
+                      <Slider.Thumb className="hz-slider-thumb" aria-label={def.label} />
+                    </Slider.Root>
                   </div>
-                  <Slider.Root
-                    className="hz-slider-root"
-                    value={[val]}
-                    min={def.min}
-                    max={def.max}
-                    step={def.step}
-                    onValueChange={([v]) => {
-                      if (v !== undefined) setParam(def.key, v);
-                    }}
-                  >
-                    <Slider.Track className="hz-slider-track">
-                      <Slider.Range className="hz-slider-range" />
-                    </Slider.Track>
-                    <Slider.Thumb className="hz-slider-thumb" aria-label={def.label} />
-                  </Slider.Root>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          </details>
         ))}
       </div>
     </aside>

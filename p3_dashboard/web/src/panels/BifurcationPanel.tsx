@@ -1,12 +1,16 @@
 import React, { useEffect, useMemo } from 'react';
 import { RefreshCw } from 'lucide-react';
 import type { Data } from 'plotly.js-dist-min';
+import { PlotFrame } from '../components/PlotFrame';
 import { ScientificPlot } from '../components/ScientificPlot';
 import { MATLAB_COLORS, matlabLayout } from '../lib/matlabTheme';
 import { useHorizonStore } from '../store/useHorizonStore';
 
 export const BifurcationPanel: React.FC = () => {
-  const { atlasData, runAtlas, params, patchParams } = useHorizonStore();
+  const atlasData = useHorizonStore((s) => s.atlasData);
+  const runAtlas = useHorizonStore((s) => s.runAtlas);
+  const params = useHorizonStore((s) => s.params);
+  const patchParams = useHorizonStore((s) => s.patchParams);
 
   useEffect(() => {
     if (!atlasData) void runAtlas();
@@ -14,16 +18,58 @@ export const BifurcationPanel: React.FC = () => {
 
   const { data, layout } = useMemo(() => {
     const bf = atlasData?.bifurcation;
-    if (!bf) return { data: [] as Data[], layout: matlabLayout('K / Eₛ', 'Refuerzo p_k [dB]') };
+    if (!bf) return { data: [] as Data[], layout: matlabLayout('K / Eₛ', 'Refuerzo pₖ [dB]') };
     return {
       data: [
-        { x: bf.ratio, y: bf.p_upper, name: 'Rama superior p_k [dB]', mode: 'lines', line: { color: MATLAB_COLORS.purple, width: 2 } },
-        { x: bf.ratio, y: bf.p_lower, name: 'Rama inferior p_k [dB]', mode: 'lines', line: { color: MATLAB_COLORS.crimson, width: 2 } },
-        { x: bf.ratio, y: bf.lyapunov, name: 'Exponente de Lyapunov', yaxis: 'y2', mode: 'lines', line: { color: MATLAB_COLORS.green, width: 1.3, dash: 'dot' } },
+        { x: bf.ratio, y: bf.p_upper, name: 'Rama superior pₖ [dB]', mode: 'lines', line: { color: MATLAB_COLORS.purple, width: 2 } },
+        { x: bf.ratio, y: bf.p_lower, name: 'Rama inferior pₖ [dB]', mode: 'lines', line: { color: MATLAB_COLORS.crimson, width: 2 } },
         { x: [2.0, 2.0], y: [0, bf.p_max], name: 'Umbral flip K/Eₛ = 2', mode: 'lines', line: { color: MATLAB_COLORS.orange, width: 1.4, dash: 'dash' } },
+        {
+          x: bf.ratio,
+          y: bf.lyapunov,
+          name: 'Exponente de Lyapunov',
+          xaxis: 'x2',
+          yaxis: 'y2',
+          mode: 'lines',
+          line: { color: MATLAB_COLORS.green, width: 1.5 },
+        },
+        {
+          x: [bf.ratio[0], bf.ratio[bf.ratio.length - 1]],
+          y: [0, 0],
+          name: 'Estabilidad (λ = 0)',
+          xaxis: 'x2',
+          yaxis: 'y2',
+          mode: 'lines',
+          showlegend: false,
+          line: { color: MATLAB_COLORS.slate, width: 1, dash: 'dot' },
+        },
       ] as Data[],
-      layout: matlabLayout('Razón de ganancia K / Eₛ', 'Refuerzo estacionario p_k [dB]', 'Bifurcación flip del lazo APC y exponente de Lyapunov discreto', {
-        yaxis2: { title: { text: 'Lyapunov' }, overlaying: 'y', side: 'right', showgrid: false },
+      layout: matlabLayout('Razón de ganancia K / Eₛ', 'Refuerzo estacionario pₖ [dB]', undefined, {
+        grid: { rows: 2, columns: 1, pattern: 'independent' },
+        yaxis: { domain: [0.38, 1.0], title: { text: 'Refuerzo pₖ [dB]', standoff: 6 }, automargin: true },
+        xaxis: { matches: 'x2', showticklabels: false, title: { text: '' } },
+        xaxis2: {
+          domain: [0, 1],
+          anchor: 'y2',
+          title: { text: 'Razón de ganancia K / Eₛ', standoff: 6 },
+          automargin: true,
+          showgrid: true,
+          gridcolor: '#e5eaf0',
+          showline: true,
+          linecolor: '#64748b',
+          mirror: true,
+        },
+        yaxis2: {
+          domain: [0.0, 0.30],
+          anchor: 'x2',
+          title: { text: 'Lyapunov λ', standoff: 6 },
+          automargin: true,
+          showgrid: true,
+          gridcolor: '#e5eaf0',
+          showline: true,
+          linecolor: '#64748b',
+          mirror: true,
+        },
       }),
     };
   }, [atlasData]);
@@ -39,15 +85,20 @@ export const BifurcationPanel: React.FC = () => {
           Recalcular
         </button>
       </div>
-      <div className="hz-panel-body" style={{ padding: 4 }}>
-        <ScientificPlot
-          data={data}
-          layout={layout}
-          onPointClick={(ratioX) => {
-            const newK = Number((ratioX * params.Es).toFixed(3));
-            if (newK >= 0.2 && newK <= 7.0) patchParams({ K: newK });
-          }}
-        />
+      <div style={{ flex: 1, minHeight: 0 }}>
+        <PlotFrame
+          title="Bifurcación flip del lazo APC y exponente de Lyapunov discreto"
+          filename="HORIZON_bifurcacion_flip"
+        >
+          <ScientificPlot
+            data={data}
+            layout={layout}
+            onPointClick={(ratioX) => {
+              const newK = Number((ratioX * params.Es).toFixed(3));
+              if (newK >= 0.2 && newK <= 7.0) patchParams({ K: newK });
+            }}
+          />
+        </PlotFrame>
       </div>
     </div>
   );

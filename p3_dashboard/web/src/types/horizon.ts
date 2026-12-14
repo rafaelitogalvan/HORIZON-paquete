@@ -101,6 +101,8 @@ export interface V1Output {
   flip_active: boolean;
   regime: string;
   regime_code: string;
+  servicio_sin_apc?: boolean;
+  estado_operativo?: string;
 }
 
 export interface LinkProfile {
@@ -236,7 +238,7 @@ export interface AdvisorResponse {
     K_Es: number;
     M_min_dB: number | null;
     osc_dB: number;
-    costo_estimado: number | string;
+    costo_estimado: number | string | null;
     nota: string;
   }[];
   pareto: {
@@ -252,10 +254,24 @@ export interface AdvisorResponse {
   compute_ms: number;
 }
 
+export interface PerformanceRadarDetail {
+  eje: string;
+  valor_normalizado: number;
+  valor_original: number;
+  unidad: string;
+  metodo: string;
+  configuracion: string;
+}
+
 export interface PerformanceResponse {
   available: boolean;
+  procedencia?: 'histórico' | 'recalculado';
   fecha_generacion?: string;
-  radar?: { ejes: string[]; valores: number[] };
+  radar?: {
+    ejes: string[];
+    valores: number[];
+    detalles?: PerformanceRadarDetail[];
+  };
   resumen?: {
     v0_t50_ms: number;
     v0_t95_ms: number;

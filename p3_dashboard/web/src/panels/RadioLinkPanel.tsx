@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo } from 'react';
 import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
 import type { Data } from 'plotly.js-dist-min';
+import { PlotFrame } from '../components/PlotFrame';
 import { ScientificPlot } from '../components/ScientificPlot';
+import { fmt } from '../lib/format';
 import { MATLAB_COLORS, matlabLayout } from '../lib/matlabTheme';
 import { useHorizonStore } from '../store/useHorizonStore';
 
 function interp(xs: number[], ys: number[], xq: number): number {
   if (!xs.length) return 0;
   if (xq <= xs[0]) return ys[0];
-  if (xq >= xs[xs.length - 1]) return ys[ys.length - 1];
+  if (xq >= xs[xs.length - 1]) return ys[xs.length - 1];
   let lo = 0;
   let hi = xs.length - 1;
   while (hi - lo > 1) {
@@ -21,18 +23,15 @@ function interp(xs: number[], ys: number[], xq: number): number {
 }
 
 export const RadioLinkPanel: React.FC = () => {
-  const {
-    params,
-    simData,
-    tSim,
-    clockRunning,
-    clockSpeed,
-    setTSim,
-    setClockRunning,
-    setClockSpeed,
-  } = useHorizonStore();
+  const params = useHorizonStore((s) => s.params);
+  const simData = useHorizonStore((s) => s.simData);
+  const tSim = useHorizonStore((s) => s.tSim);
+  const clockRunning = useHorizonStore((s) => s.clockRunning);
+  const clockSpeed = useHorizonStore((s) => s.clockSpeed);
+  const setTSim = useHorizonStore((s) => s.setTSim);
+  const setClockRunning = useHorizonStore((s) => s.setClockRunning);
+  const setClockSpeed = useHorizonStore((s) => s.setClockSpeed);
 
-  // Reloj físico simulado desacoplado del paso numérico
   useEffect(() => {
     if (!clockRunning) return;
     let rafId = 0;
@@ -55,7 +54,7 @@ export const RadioLinkPanel: React.FC = () => {
   const lp = simData?.link_profile;
   const pw = simData?.v0_lenses.piecewise;
 
-  const hNow = params.b + params.a * Math.cos((2 * Math.PI * tSim) / params.T);
+  const hNow = pw ? interp(pw.t, pw.h, tSim) : params.b + params.a;
   const blockedNow = hNow < 0;
   const mNow = pw ? interp(pw.t, pw.M, tSim) : 0;
 
@@ -65,7 +64,7 @@ export const RadioLinkPanel: React.FC = () => {
     }
     const ySpan = Math.max(2.4, lp.F1_mid_m * 3.0, Math.abs(params.b) + params.a + 0.8);
     const exag = Math.max(1, Math.round(lp.d_m / (2 * ySpan)));
-    const obsTopY = -hNow; // Convención: LoS en y = 0; h > 0 => obstáculo por debajo de LoS; h < 0 => cruza por encima
+    const obsTopY = -hNow;
     const obsBaseY = -ySpan;
     const obsHalfW = Math.max(lp.d_m * 0.018, 2.0);
     const ox = lp.obstacle_x_m;
@@ -124,7 +123,7 @@ export const RadioLinkPanel: React.FC = () => {
     const layout = matlabLayout(
       'Distancia a lo largo del enlace [m]',
       'Elevación relativa a la LoS [m]',
-      `Perfil geométrico del radioenlace (${lp.f_ghz} GHz · d = ${lp.d_m} m · F₁ = ${lp.F1_mid_m.toFixed(3)} m)`,
+      undefined,
       {
         yaxis: { range: [-ySpan, ySpan] },
         xaxis: { range: [-lp.d_m * 0.04, lp.d_m * 1.04] },
@@ -134,6 +133,10 @@ export const RadioLinkPanel: React.FC = () => {
 
     return { plotData: traces, plotLayout: layout, exaggeration: exag };
   }, [lp, hNow, blockedNow, params.b, params.a]);
+
+  const title = lp
+    ? `Perfil longitudinal del radioenlace (${fmt(lp.f_ghz, 1)} GHz · d = ${fmt(lp.d_m, 0)} m · F₁ = ${fmt(lp.F1_mid_m, 3)} m)`
+    : 'Perfil longitudinal del radioenlace';
 
   return (
     <div className="hz-panel">
@@ -181,18 +184,18 @@ export const RadioLinkPanel: React.FC = () => {
         </div>
 
         <span className="tabular" style={{ fontSize: 11.5, color: '#475569' }}>
-          Exageración vertical: {exaggeration}:1 · λ = {lp ? lp.lambda_mm.toFixed(2) : '--'} mm
+          Exageración vertical: {exaggeration}:1 · λ = {lp ? fmt(lp.lambda_mm, 2) : '—'} mm
         </span>
       </div>
 
       <div className="hz-metrics-bar">
         <span className="hz-metric-item">
           <span className="hz-metric-label">t</span>
-          <span className="hz-metric-val">{tSim.toFixed(3)} s</span>
+          <span className="hz-metric-val">{fmt(tSim, 3)} s</span>
         </span>
         <span className="hz-metric-item">
           <span className="hz-metric-label">Despeje h(t)</span>
-          <span className="hz-metric-val">{hNow.toFixed(3)} m</span>
+          <span className="hz-metric-val">{fmt(hNow, 3)} m</span>
         </span>
         <span className="hz-metric-item">
           <span className="hz-metric-label">Condición</span>
@@ -205,16 +208,18 @@ export const RadioLinkPanel: React.FC = () => {
         </span>
         <span className="hz-metric-item">
           <span className="hz-metric-label">Margen M(t)</span>
-          <span className="hz-metric-val">{mNow.toFixed(2)} dB</span>
+          <span className="hz-metric-val">{fmt(mNow, 2)} dB</span>
         </span>
         <span className="hz-metric-item">
           <span className="hz-metric-label">Mₘᵢₙ ciclo</span>
-          <span className="hz-metric-val">{pw ? pw.M_min.toFixed(3) : '--'} dB</span>
+          <span className="hz-metric-val">{pw ? `${fmt(pw.M_min, 3)} dB` : '—'}</span>
         </span>
       </div>
 
-      <div className="hz-panel-body" style={{ padding: 4 }}>
-        <ScientificPlot data={plotData} layout={plotLayout} />
+      <div style={{ flex: 1, minHeight: 0 }}>
+        <PlotFrame title={title} filename="HORIZON_perfil_radioenlace">
+          <ScientificPlot data={plotData} layout={plotLayout} />
+        </PlotFrame>
       </div>
     </div>
   );

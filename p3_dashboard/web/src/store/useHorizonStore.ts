@@ -93,6 +93,7 @@ interface HorizonState {
   runCompare: () => Promise<void>;
   runAtlas: () => Promise<void>;
   runAdvisor: () => Promise<void>;
+  recomputePerformance: () => Promise<void>;
 }
 
 let simRunCounter = 0;
@@ -290,6 +291,18 @@ export const useHorizonStore = create<HorizonState>((set, get) => ({
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data: AdvisorResponse = await resp.json();
       set({ advisorData: data, isComputing: false });
+    } catch (e) {
+      set({ isComputing: false, lastError: (e as Error).message });
+    }
+  },
+
+  recomputePerformance: async () => {
+    set({ isComputing: true });
+    try {
+      const resp = await fetch('/api/performance/recompute', { method: 'POST' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data: PerformanceResponse = await resp.json();
+      set({ performanceData: data, isComputing: false });
     } catch (e) {
       set({ isComputing: false, lastError: (e as Error).message });
     }

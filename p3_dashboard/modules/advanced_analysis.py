@@ -218,12 +218,12 @@ def design_advisor(constraints: Dict[str, Any], base_params: Dict[str, float]) -
     # Evaluar 4 alternativas claras + frente de Pareto en (b, p_max)
     alternatives = []
 
-    # Alt 1: Conservar geometria actual (solo filtro v0, sin APC)
+    # Alt 1: Conservar geometría actual (solo filtro v0, sin APC)
     sim_v0_cur = simulate_v0(base_params, n_steps=400, n_cycles=3, lens="piecewise")
     alt1_ok = (sim_v0_cur["M_min"] >= m_min_req) and (sim_v0_cur["outage_duration_s"] <= max_outage_s + 1e-6)
     alternatives.append({
         "id": "conservar_v0",
-        "estrategia": "Conservar geometria actual (solo filtro v0)",
+        "estrategia": "Conservar geometría actual (solo filtro v0)",
         "factible": alt1_ok,
         "b_m": round(b_current, 4),
         "delta_h_vs_actual_cm": 0.0,
@@ -231,17 +231,17 @@ def design_advisor(constraints: Dict[str, Any], base_params: Dict[str, float]) -
         "K_Es": 0.0,
         "M_min_dB": round(sim_v0_cur["M_min"], 4),
         "osc_dB": 0.0,
-        "costo_estimado": 0.0 if cost_per_m is not None else "No declarado por usuario",
-        "nota": "Cumple sin obra civil ni APC." if alt1_ok else f"Insuficiente: M_min = {sim_v0_cur['M_min']:.2f} dB < {m_min_req:.2f} dB.",
+        "costo_estimado": 0.0 if cost_per_m is not None else None,
+        "nota": "Cumple sin obra civil ni APC." if alt1_ok else f"Insuficiente: Mₘᵢₙ = {sim_v0_cur['M_min']:.2f} dB < {m_min_req:.2f} dB.",
     })
 
-    # Alt 2: Modificar altura del mastil (sin APC) para cumplir mr_target en v0
+    # Alt 2: Modificar altura del mástil (sin APC) para cumplir mr_target en v0
     b_needed = max(b_current, b_crit_mr) if not math.isnan(b_crit_mr) else float("nan")
     alt2_ok = not math.isnan(b_needed) and b_needed <= 1.15
     dh_cm = (b_needed - b_current) * 100.0 if alt2_ok else 0.0
     alternatives.append({
         "id": "modificar_altura",
-        "estrategia": "Modificar altura de mastil (solo filtro v0)",
+        "estrategia": "Modificar despeje medio (sin APC)",
         "factible": alt2_ok,
         "b_m": round(b_needed, 4) if alt2_ok else None,
         "delta_h_vs_actual_cm": round(dh_cm, 2) if alt2_ok else None,
@@ -249,14 +249,14 @@ def design_advisor(constraints: Dict[str, Any], base_params: Dict[str, float]) -
         "K_Es": 0.0,
         "M_min_dB": round(mr_target, 4) if alt2_ok else None,
         "osc_dB": 0.0,
-        "costo_estimado": round((dh_cm / 100.0) * cost_per_m, 2) if (alt2_ok and cost_per_m is not None) else "No declarado por usuario",
+        "costo_estimado": round((dh_cm / 100.0) * cost_per_m, 2) if (alt2_ok and cost_per_m is not None) else None,
         "nota": (
-            f"Requiere elevar {dh_cm:.1f} cm respecto a b actual (aun ahorra {(b_ref_fresnel - b_needed)*100:.1f} cm frente al criterio estatico 0.6*F1)."
+            f"Requiere elevar el despeje en {dh_cm:.1f} cm respecto a b actual (margen adicional de {(b_ref_fresnel - b_needed)*100:.1f} cm frente al criterio estático 0,6·F₁)."
             if alt2_ok else "No factible dentro del rango de despeje modelado."
         ),
     })
 
-    # Alt 3: Conservar geometria + Ajustar APC estable (K/Es = 1.4 < 2.0) con p_max disponible
+    # Alt 3: Conservar geometría + Ajustar APC estable (K/Es = 1.4 < 2.0) con p_max disponible
     p_apc = dict(base_params, mr=mr_target, Es=2.0, K=2.8, p_max=p_max_avail, p_min=0.0)
     sim_apc = simulate_v1(p_apc, n_iter=200, p0=0.5)
     alt3_ok = (
@@ -266,7 +266,7 @@ def design_advisor(constraints: Dict[str, Any], base_params: Dict[str, float]) -
     )
     alternatives.append({
         "id": "ajustar_apc",
-        "estrategia": "Conservar geometria + Ajustar APC (K/Es = 1.40)",
+        "estrategia": "Conservar geometría con APC (K/Eₛ = 1,40)",
         "factible": alt3_ok,
         "b_m": round(b_current, 4),
         "delta_h_vs_actual_cm": 0.0,
@@ -274,10 +274,10 @@ def design_advisor(constraints: Dict[str, Any], base_params: Dict[str, float]) -
         "K_Es": 1.40,
         "M_min_dB": round(sim_apc["M_steady_min"], 4),
         "osc_dB": round(sim_apc["amp_osc_db"], 5),
-        "costo_estimado": 0.0 if cost_per_m is not None else "No declarado por usuario",
+        "costo_estimado": 0.0 if cost_per_m is not None else None,
         "nota": (
-            f"Factible con refuerzo p* = {sim_apc['p_final']:.2f} dB (sin obra civil, regimen: {sim_apc['regime_code']})."
-            if alt3_ok else f"No factible con p_max = {p_max_avail:.1f} dB (deficit objetivo = {sim_apc['deficit_target_db']:.2f} dB, M_min = {sim_apc['M_steady_min']:.2f} dB)."
+            f"Factible con refuerzo p* = {sim_apc['p_final']:.2f} dB ({sim_apc['estado_operativo']})."
+            if alt3_ok else f"No factible con pₘₐₓ = {p_max_avail:.1f} dB (déficit objetivo = {sim_apc['deficit_target_db']:.2f} dB, Mₘᵢₙ = {sim_apc['M_steady_min']:.2f} dB)."
         ),
     })
 
@@ -286,7 +286,7 @@ def design_advisor(constraints: Dict[str, Any], base_params: Dict[str, float]) -
     alt4_ok = p_req_cur <= 18.0
     alternatives.append({
         "id": "aumentar_pmax",
-        "estrategia": "Conservar geometria + Ampliar techo p_max del amplificador",
+        "estrategia": "Conservar geometría y ampliar pₘₐₓ del transmisor",
         "factible": alt4_ok,
         "b_m": round(b_current, 4),
         "delta_h_vs_actual_cm": 0.0,
@@ -294,10 +294,10 @@ def design_advisor(constraints: Dict[str, Any], base_params: Dict[str, float]) -
         "K_Es": 1.40,
         "M_min_dB": round(mr_target, 4) if alt4_ok else None,
         "osc_dB": 0.0,
-        "costo_estimado": "Depende del hardware PA (no inventado)",
+        "costo_estimado": "Sin estimar" if cost_per_m is not None else None,
         "nota": (
-            f"Requiere p_max >= {p_req_cur:.2f} dB para sostener mr = {mr_target:.1f} dB sin subir mastil."
-            if alt4_ok else f"Excede techo fisico modelado (p_req = {p_req_cur:.2f} dB > 18 dB)."
+            f"Requiere pₘₐₓ ≥ {p_req_cur:.2f} dB para sostener mᵣ = {mr_target:.1f} dB sin modificar geometría."
+            if alt4_ok else f"Excede límite físico modelado (p_req = {p_req_cur:.2f} dB > 18 dB)."
         ),
     })
 
@@ -323,7 +323,7 @@ def design_advisor(constraints: Dict[str, Any], base_params: Dict[str, float]) -
     return {
         "any_feasible": any_feasible,
         "recommended_id": recommended,
-        "aviso_metodologico": "Todas las recomendaciones son decisiones condicionadas al modelo HORIZON y sus supuestos declarados; no constituyen garantia de disponibilidad real en campo.",
+        "aviso_metodologico": "Todas las recomendaciones son decisiones condicionadas al modelo HORIZON y sus supuestos declarados; no constituyen garantía de disponibilidad real en campo.",
         "referencias_altura": {
             "b_actual_m": round(b_current, 4),
             "frontera_contacto_a_m": round(a_val, 4),

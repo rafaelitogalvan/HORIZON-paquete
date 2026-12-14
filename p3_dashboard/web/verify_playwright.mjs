@@ -5,6 +5,50 @@ const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const ART_DIR = 'C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\brain\\a4ba2add-6193-4b60-b87a-8c05b8228388';
 const URL = 'http://127.0.0.1:8765/';
 
+async function checkPlotsClean(page, label) {
+  const issues = await page.evaluate(() => {
+    const probs = [];
+    const plots = document.querySelectorAll('.js-plotly-plot');
+    plots.forEach((plot, idx) => {
+      const rect = plot.getBoundingClientRect();
+      if (rect.width < 20 || rect.height < 20) return;
+      const svg = plot.querySelector('svg.main-svg');
+      if (svg) {
+        const sRect = svg.getBoundingClientRect();
+        if (sRect.width > rect.width + 4 || sRect.height > rect.height + 4) {
+          probs.push(`plot[${idx}] svg overflow: svg=${sRect.width}x${sRect.height} host=${rect.width}x${rect.height}`);
+        }
+      }
+      const host = plot.closest('.hz-plot-host');
+      if (host && host.scrollHeight > host.clientHeight + 2) {
+        probs.push(`plot[${idx}] host scrollHeight(${host.scrollHeight}) > clientHeight(${host.clientHeight})`);
+      }
+      const legend = plot.querySelector('g.legend');
+      if (legend) {
+        const lBox = legend.getBoundingClientRect();
+        const axisTargets = plot.querySelectorAll('.g-xtitle, .g-ytitle, .g-y2title');
+        axisTargets.forEach((ax) => {
+          const aBox = ax.getBoundingClientRect();
+          if (aBox.width === 0 || aBox.height === 0) return;
+          const overlap = !(
+            lBox.right <= aBox.left + 2 ||
+            lBox.left >= aBox.right - 2 ||
+            lBox.bottom <= aBox.top + 2 ||
+            lBox.top >= aBox.bottom - 2
+          );
+          if (overlap) {
+            probs.push(`plot[${idx}] legend overlaps axis title (${ax.className.baseVal || ax.className})`);
+          }
+        });
+      }
+    });
+    return probs;
+  });
+  if (issues.length > 0) {
+    throw new Error(`[${label}] Plot layout issues:\n  - ${issues.join('\n  - ')}`);
+  }
+}
+
 async function main() {
   const browser = await chromium.launch({
     executablePath: CHROME_PATH,
@@ -25,67 +69,77 @@ async function main() {
 
     await page.goto(URL, { waitUntil: 'networkidle' });
     await page.waitForSelector('.js-plotly-plot', { timeout: 15000 });
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(900);
 
-    // 1. Verificar cero contenido académico prohibido en interfaz operativa
+    // 1. Verificar cero contenido prohibido o sin tilde
     const bodyText = await page.evaluate(() => document.body.innerText);
-    const forbidden = ['Shark Tank', 'PROTOPIA', 'Validation Lab', '7/7 PASS', 'Identidad M1', 'Roadmap TRL'];
+    const forbidden = [
+      '_APC', 'SATURADO_', 'FLIP_', 'p_k', 'e_k', 'b_crit',
+      'no inventado', 'no declarado', 'Desempeno', 'Simulacion',
+      'Optimizacion', 'Geometria', 'mastil', 'Validation Lab',
+      'Shark', 'PROTOPIA', 'E18', 'TRL',
+    ];
     const foundForbidden = forbidden.filter((tok) => bodyText.includes(tok));
     if (foundForbidden.length > 0) {
-      throw new Error(`Contenido académico detectado en interfaz operativa: ${foundForbidden.join(', ')}`);
+      throw new Error(`Texto prohibido encontrado en UI: ${foundForbidden.join(', ')}`);
     }
-    console.log('[OK] Cero contenido académico en interfaz operativa');
+    console.log('[OK] UI libre de textos académicos/internos prohibidos y sin errores ortográficos');
 
-    // 2. Verificar desbordamiento horizontal y capturar 1920x1080
-    const overflow1920 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    console.log(`[OK] 1920x1080 overflow horizontal: ${overflow1920}`);
-    await page.screenshot({ path: path.join(ART_DIR, 'v2_desktop_1920x1080.png') });
+    // 2. Verificar pestañas inactivas de Dockview no oscuras
+    const tabBg = await page.evaluate(() => {
+      const hiddenTab = document.querySelector('.dv-tab:not(.dv-active-tab)');
+      return hiddenTab ? getComputedStyle(hiddenTab).backgroundColor : 'none';
+    });
+    console.log(`[OK] Dockview inactive tab background: ${tabBg}`);
+    if (tabBg === 'rgb(0, 0, 0)' || tabBg === 'rgb(30, 30, 30)') {
+      throw new Error(`Pestaña inactiva con fondo oscuro: ${tabBg}`);
+    }
 
-    // 3. Verificar actualización real al cambiar parámetro b (0.439 -> 0.200)
-    const beforeStatus = await page.locator('.hz-statusbar').innerText();
+    // 3. Verificar plots limpios y actualización al cambiar b
+    await checkPlotsClean(page, 'Radioenlace 1920x1080');
+    await page.screenshot({ path: path.join(ART_DIR, 'v21_f1_radioenlace_1920.png') });
+
+    const mBefore = await page.locator('.hz-metrics-bar').first().innerText();
     await page.fill('#param-b', '0.2');
     await page.waitForTimeout(700);
-    const afterStatus = await page.locator('.hz-statusbar').innerText();
-    console.log(`[OK] Cambio de b: "${beforeStatus}" -> "${afterStatus}"`);
-    if (beforeStatus === afterStatus) {
-      throw new Error('La barra de estado no se actualizó tras modificar b');
+    const mAfter = await page.locator('.hz-metrics-bar').first().innerText();
+    if (mBefore === mAfter) {
+      throw new Error('Los resultados del enlace no se actualizaron al cambiar b');
     }
+    console.log('[OK] Actualización en vivo verificada al cambiar b');
     await page.fill('#param-b', '0.439');
     await page.waitForTimeout(500);
 
-    // 4. Navegar por Atlas de regímenes y Optimización
-    await page.getByRole('button', { name: 'Atlas de regímenes' }).click();
-    await page.waitForTimeout(3500);
-    await page.screenshot({ path: path.join(ART_DIR, 'v2_atlas_1920x1080.png') });
-
-    await page.getByRole('button', { name: 'Optimización' }).click();
-    await page.waitForTimeout(1200);
-    await page.screenshot({ path: path.join(ART_DIR, 'v2_optimizacion_1920x1080.png') });
-
-    // Volver a Radioenlace para capturas 1366x768 y móvil
-    await page.getByRole('button', { name: 'Radioenlace' }).click();
+    // 4. Probar resto de espacios a 1920x1080
+    for (const spaceName of ['Simulación', 'Dinámica no lineal', 'Atlas de regímenes', 'Optimización']) {
+      await page.getByRole('button', { name: spaceName }).click();
+      await page.waitForTimeout(1600);
+      await checkPlotsClean(page, `${spaceName} 1920x1080`);
+      const ov = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      if (ov) throw new Error(`Overflow horizontal en ${spaceName} 1920x1080`);
+    }
+    await page.getByRole('button', { name: 'Dinámica no lineal' }).click();
     await page.waitForTimeout(800);
+    await page.locator('.dv-tab', { hasText: 'Radar de desempeño normalizado' }).click();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: path.join(ART_DIR, 'v21_f1_radar_1920.png') });
 
+    // 5. 1366x768 y móvil
+    await page.getByRole('button', { name: 'Radioenlace' }).click();
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.waitForTimeout(700);
-    const overflow1366 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    console.log(`[OK] 1366x768 overflow horizontal: ${overflow1366}`);
-    await page.screenshot({ path: path.join(ART_DIR, 'v2_laptop_1366x768.png') });
+    await page.waitForTimeout(800);
+    await checkPlotsClean(page, 'Radioenlace 1366x768');
+    await page.screenshot({ path: path.join(ART_DIR, 'v21_f1_radioenlace_1366.png') });
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(700);
-    const overflowMob = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    console.log(`[OK] 390x844 (móvil) overflow horizontal: ${overflowMob}`);
-    await page.screenshot({ path: path.join(ART_DIR, 'v2_mobile_390x844.png') });
+    const ovMob = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    if (ovMob) throw new Error('Overflow horizontal en móvil 390x844');
 
     console.log(`[OK] Console errors: ${consoleErrors.length} | Page errors: ${pageErrors.length}`);
     if (consoleErrors.length > 0) console.error('CONSOLE_ERRORS:', consoleErrors);
-    if (pageErrors.length > 0) console.error('PAGE_ERRORS:', pageErrors);
-    if (overflow1920 || overflow1366 || overflowMob) {
-      throw new Error(`Overflow detectado: 1920=${overflow1920}, 1366=${overflow1366}, mobile=${overflowMob}`);
-    }
-    if (pageErrors.length > 0) throw new Error('Errores de página detectados');
-    console.log('[PASS] PLAYWRIGHT VERIFICATION COMPLETE');
+    if (pageErrors.length > 0) throw new Error(`Page errors: ${pageErrors.join('; ')}`);
+    console.log('[PASS] FASE 1 PLAYWRIGHT COMPLETE');
   } finally {
     await browser.close();
   }

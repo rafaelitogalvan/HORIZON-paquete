@@ -1,11 +1,15 @@
 import React, { useMemo } from 'react';
 import type { Data } from 'plotly.js-dist-min';
+import { PlotFrame } from '../components/PlotFrame';
 import { ScientificPlot } from '../components/ScientificPlot';
+import { fmt } from '../lib/format';
+import { regimeLabel } from '../lib/labels';
 import { MATLAB_COLORS, matlabLayout } from '../lib/matlabTheme';
 import { useHorizonStore } from '../store/useHorizonStore';
 
 export const ApcLoopPanel: React.FC = () => {
-  const { simData, params } = useHorizonStore();
+  const simData = useHorizonStore((s) => s.simData);
+  const params = useHorizonStore((s) => s.params);
   const v1 = simData?.v1;
 
   const { data, layout } = useMemo(() => {
@@ -15,7 +19,7 @@ export const ApcLoopPanel: React.FC = () => {
       {
         x: v1.k.slice(0, n),
         y: v1.p_tx.slice(0, n),
-        name: 'Refuerzo p_k [dB]',
+        name: 'Refuerzo pₖ [dB]',
         mode: 'lines+markers',
         marker: { size: 4 },
         line: { color: MATLAB_COLORS.navy, width: 1.8 },
@@ -23,14 +27,14 @@ export const ApcLoopPanel: React.FC = () => {
       {
         x: v1.k.slice(0, n),
         y: v1.M_cycle.slice(0, n),
-        name: 'Margen M_k [dB]',
+        name: 'Margen Mₖ [dB]',
         mode: 'lines',
         line: { color: MATLAB_COLORS.green, width: 1.8 },
       },
       {
         x: v1.k.slice(0, n),
         y: v1.error_cycle.slice(0, n),
-        name: 'Error e_k = m_r − M_k',
+        name: 'Error eₖ = mᵣ − Mₖ',
         mode: 'lines',
         line: { color: MATLAB_COLORS.crimson, width: 1.3, dash: 'dot' },
       },
@@ -44,36 +48,48 @@ export const ApcLoopPanel: React.FC = () => {
     ];
     return {
       data: traces,
-      layout: matlabLayout('Ciclo discreto k', 'Nivel [dB]', 'Evolución discreta del controlador adaptativo de potencia (APC)'),
+      layout: matlabLayout('Ciclo discreto k', 'Nivel [dB]'),
     };
   }, [v1, params.p_max]);
+
+  const opState = v1 ? regimeLabel(v1.regime_code, v1.estado_operativo) : '—';
+  const sinApc = v1 ? (v1.servicio_sin_apc ?? v1.M_base_v0 >= 0) : null;
 
   return (
     <div className="hz-panel">
       <div className="hz-metrics-bar">
         <span className="hz-metric-item">
-          <span className="hz-metric-label">Régimen</span>
-          <span className="hz-metric-val">{v1 ? v1.regime_code : '--'}</span>
+          <span className="hz-metric-label">Estado operativo</span>
+          <span className="hz-metric-val">{opState}</span>
+        </span>
+        <span className="hz-metric-item">
+          <span className="hz-metric-label">Servicio sin APC</span>
+          <span className="hz-metric-val">{sinApc === null ? '—' : sinApc ? 'Sí' : 'No'}</span>
         </span>
         <span className="hz-metric-item">
           <span className="hz-metric-label">p* final</span>
-          <span className="hz-metric-val">{v1 ? v1.p_final.toFixed(3) : '--'} dB</span>
+          <span className="hz-metric-val">{v1 ? `${fmt(v1.p_final, 3)} dB` : '—'}</span>
         </span>
         <span className="hz-metric-item">
           <span className="hz-metric-label">p requerida</span>
-          <span className="hz-metric-val">{v1 ? v1.p_req.toFixed(3) : '--'} dB</span>
+          <span className="hz-metric-val">{v1 ? `${fmt(v1.p_req, 3)} dB` : '—'}</span>
         </span>
         <span className="hz-metric-item">
           <span className="hz-metric-label">Período</span>
-          <span className="hz-metric-val">{v1 ? v1.period : '--'}</span>
+          <span className="hz-metric-val">{v1 ? v1.period : '—'}</span>
         </span>
         <span className="hz-metric-item">
           <span className="hz-metric-label">K / Eₛ</span>
-          <span className="hz-metric-val">{(params.K / params.Es).toFixed(2)}</span>
+          <span className="hz-metric-val">{fmt(params.K / params.Es, 2)}</span>
         </span>
       </div>
-      <div className="hz-panel-body" style={{ padding: 4 }}>
-        <ScientificPlot data={data} layout={layout} />
+      <div style={{ flex: 1, minHeight: 0 }}>
+        <PlotFrame
+          title="Evolución discreta del controlador adaptativo de potencia (APC)"
+          filename="HORIZON_controlador_APC"
+        >
+          <ScientificPlot data={data} layout={layout} />
+        </PlotFrame>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import {
   DockviewReact,
+  themeLight,
   type DockviewApi,
   type DockviewReadyEvent,
   type IDockviewPanelProps,
@@ -9,6 +10,8 @@ import 'dockview/dist/styles/dockview.css';
 
 import { TopBar } from './components/TopBar';
 import { ParameterSidebar } from './components/ParameterSidebar';
+import { PanelApiProvider } from './lib/PanelApiContext';
+import { fmt } from './lib/format';
 import { RadioLinkPanel } from './panels/RadioLinkPanel';
 import { FunctionalDiagramPanel } from './panels/FunctionalDiagramPanel';
 import { TemporalResponsePanel } from './panels/TemporalResponsePanel';
@@ -24,17 +27,25 @@ import type { LayoutPresetId } from './types/horizon';
 
 const STORAGE_KEY = 'horizon_dockview_layout_v2';
 
+function wrapPanel(Comp: React.FC): React.FC<IDockviewPanelProps> {
+  return (props) => (
+    <PanelApiProvider api={props.api}>
+      <Comp />
+    </PanelApiProvider>
+  );
+}
+
 const PANEL_COMPONENTS: Record<string, React.FC<IDockviewPanelProps>> = {
-  radio_link: () => <RadioLinkPanel />,
-  functional_diagram: () => <FunctionalDiagramPanel />,
-  temporal_response: () => <TemporalResponsePanel />,
-  apc_loop: () => <ApcLoopPanel />,
-  model_compare: () => <ModelComparePanel />,
-  nonlinear_phase: () => <NonlinearPhasePanel />,
-  bifurcation: () => <BifurcationPanel />,
-  atlas_codim2: () => <AtlasCodim2Panel />,
-  optimization: () => <OptimizationPanel />,
-  performance_radar: () => <PerformanceRadarPanel />,
+  radio_link: wrapPanel(RadioLinkPanel),
+  functional_diagram: wrapPanel(FunctionalDiagramPanel),
+  temporal_response: wrapPanel(TemporalResponsePanel),
+  apc_loop: wrapPanel(ApcLoopPanel),
+  model_compare: wrapPanel(ModelComparePanel),
+  nonlinear_phase: wrapPanel(NonlinearPhasePanel),
+  bifurcation: wrapPanel(BifurcationPanel),
+  atlas_codim2: wrapPanel(AtlasCodim2Panel),
+  optimization: wrapPanel(OptimizationPanel),
+  performance_radar: wrapPanel(PerformanceRadarPanel),
 };
 
 function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
@@ -83,7 +94,7 @@ function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
 
   if (preset === 'estabilidad') {
     const p1 = api.addPanel({ id: 'nonlinear_phase', component: 'nonlinear_phase', title: 'Telaraña y estroboscópico' });
-    api.addPanel({
+    const p2 = api.addPanel({
       id: 'bifurcation',
       component: 'bifurcation',
       title: 'Bifurcación flip',
@@ -93,8 +104,9 @@ function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
       id: 'performance_radar',
       component: 'performance_radar',
       title: 'Radar de desempeño normalizado',
-      position: { referencePanel: 'bifurcation', direction: 'within' },
+      position: { referencePanel: p2, direction: 'within' },
     });
+    p2.api.setActive();
     return;
   }
 
@@ -111,7 +123,7 @@ function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
 
   if (preset === 'barridos_atlas') {
     const p1 = api.addPanel({ id: 'atlas_codim2', component: 'atlas_codim2', title: 'Atlas interactivo de regímenes' });
-    api.addPanel({
+    const p2 = api.addPanel({
       id: 'temporal_response',
       component: 'temporal_response',
       title: 'Respuesta temporal',
@@ -121,14 +133,15 @@ function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
       id: 'bifurcation',
       component: 'bifurcation',
       title: 'Bifurcación flip',
-      position: { referencePanel: 'temporal_response', direction: 'within' },
+      position: { referencePanel: p2, direction: 'within' },
     });
+    p2.api.setActive();
     return;
   }
 
   // optimizacion
   const p1 = api.addPanel({ id: 'optimization', component: 'optimization', title: 'Optimización y Pareto' });
-  api.addPanel({
+  const p2 = api.addPanel({
     id: 'radio_link',
     component: 'radio_link',
     title: 'Perfil del radioenlace',
@@ -138,21 +151,20 @@ function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
     id: 'temporal_response',
     component: 'temporal_response',
     title: 'Respuesta temporal',
-    position: { referencePanel: 'radio_link', direction: 'within' },
+    position: { referencePanel: p2, direction: 'within' },
   });
+  p2.api.setActive();
 }
 
 export const App: React.FC = () => {
   const dockApiRef = useRef<DockviewApi | null>(null);
-  const {
-    activeLayout,
-    setActiveLayout,
-    sidebarOpen,
-    simData,
-    isComputing,
-    lastError,
-    fetchInitial,
-  } = useHorizonStore();
+  const activeLayout = useHorizonStore((s) => s.activeLayout);
+  const setActiveLayout = useHorizonStore((s) => s.setActiveLayout);
+  const sidebarOpen = useHorizonStore((s) => s.sidebarOpen);
+  const computeMs = useHorizonStore((s) => s.simData?.compute_ms ?? null);
+  const isComputing = useHorizonStore((s) => s.isComputing);
+  const lastError = useHorizonStore((s) => s.lastError);
+  const fetchInitial = useHorizonStore((s) => s.fetchInitial);
 
   useEffect(() => {
     void fetchInitial();
@@ -219,9 +231,6 @@ export const App: React.FC = () => {
     a.click();
   }, []);
 
-  const pw = simData?.v0_lenses.piecewise;
-  const v1 = simData?.v1;
-
   return (
     <div className="hz-app">
       <TopBar
@@ -235,7 +244,7 @@ export const App: React.FC = () => {
       <div className="hz-body">
         <main className="hz-dock-host">
           <DockviewReact
-            className="dockview-theme-light"
+            theme={themeLight}
             components={PANEL_COMPONENTS}
             onReady={onReady}
           />
@@ -245,13 +254,12 @@ export const App: React.FC = () => {
 
       <footer className="hz-statusbar">
         <div className="hz-status-group">
-          <span>{isComputing ? 'Calculando...' : simData?.solver ?? 'HORIZON-Core'}</span>
-          <span>{simData ? `${simData.compute_ms.toFixed(1)} ms` : '-- ms'}</span>
-          {pw && <span>Mₘᵢₙ v0: {pw.M_min.toFixed(3)} dB · b_crit: {pw.b_crit.toFixed(4)} m</span>}
-          {v1 && <span>APC: {v1.regime_code} · p*: {v1.p_final.toFixed(2)} dB</span>}
+          <span>{isComputing ? 'Calculando…' : 'Listo'}</span>
+          <span>{computeMs !== null ? `${fmt(computeMs, 1)} ms` : '— ms'}</span>
+          <span>HORIZON-Core 2.1 (Python)</span>
         </div>
         <div className="hz-status-group">
-          {lastError ? <span style={{ color: '#fca5a5' }}>{lastError}</span> : <span>HORIZON 2.0 · es-CO</span>}
+          {lastError ? <span style={{ color: '#fca5a5' }}>{lastError}</span> : <span>es-CO</span>}
         </div>
       </footer>
     </div>
