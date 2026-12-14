@@ -1,0 +1,40 @@
+{
+  "package": "HORIZON-Core v1.0.0",
+  "verified_x2": true,
+  "total_tests": 6,
+  "passed": 6,
+  "median_compute_ms": 0.2029,
+  "elapsed_s": 0.151,
+  "results": [
+    {
+      "test": "1. Registro modular M0 (v0, v1, lit-ITUR-P526)",
+      "status": "PASS",
+      "detail": "3 modelos activos"
+    },
+    {
+      "test": "2. Verificación x2 v0 (analítico vs numérico y paso h vs h/2)",
+      "status": "PASS",
+      "detail": "err_an_num=0.00000 dB, err_paso=0.00000 dB"
+    },
+    {
+      "test": "3. Verificación x2 v1 (Bifurcación Flip K/Es = 2.0)",
+      "status": "PASS",
+      "detail": "analítico=2.00, numérico=2.00, err=0.00"
+    },
+    {
+      "test": "4. Verificación x2 v1 (Colisión con borde p_max)",
+      "status": "PASS",
+      "detail": "p_req=7.86 dB > p_max=5.00 dB, deficit=2.86 dB"
+    },
+    {
+      "test": "5. Contra artefactos (3 CI + barrido ida/vuelta)",
+      "status": "PASS",
+      "detail": "spread_3CI=1.08e-07 dB, diff_ida_vuelta=2.27e-05 dB"
+    },
+    {
+      "test": "6. Estándar ITU-R P.526-15 (26 GHz, F1 y grazing 6 dB)",
+      "status": "PASS",
+      "detail": "F1(200m)=0.759 m, J(0)=6.03 dB"
+    }
+  ]
+}

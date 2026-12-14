@@ -1,0 +1,2967 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HORIZON RF Dynamics Studio · Radar HORIZON (E18)</title>
+  <style>
+/* HORIZON RF Dynamics Studio · Hoja de estilos EDA inspirada en Keysight PathWave ADS */
+/* Tema claro predeterminado + tema oscuro sobrio opcional. Cero degradados, cero neon, cero tarjetas decorativas. */
+
+:root {
+  --bg-chrome: #eef2f6;
+  --bg-menubar: #e2e8f0;
+  --bg-toolbar: #f1f5f9;
+  --bg-panel: #ffffff;
+  --bg-panel-alt: #f8fafc;
+  --bg-hover: #e2e8f0;
+  --bg-active: #dce8f5;
+  --border-main: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+  --brand-primary: #0d2b45;
+  --brand-secondary: #008073;
+  --brand-accent: #d98a16;
+  --atlas-c1s: #2a7db8;
+  --atlas-c1n: #b5801e;
+  --atlas-c2s: #7c6bb0;
+  --atlas-c2n: #c2566b;
+  --status-ok: #15803d;
+  --status-warn: #b45309;
+  --status-err: #b91c1c;
+  --plot-bg: #ffffff;
+  --plot-grid: #e2e8f0;
+  --plot-text: #0f172a;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", "Courier New", monospace;
+}
+
+body.theme-dark {
+  --bg-chrome: #141920;
+  --bg-menubar: #1b222c;
+  --bg-toolbar: #1e2631;
+  --bg-panel: #181e27;
+  --bg-panel-alt: #1f2733;
+  --bg-hover: #283241;
+  --bg-active: #1e3a5f;
+  --border-main: #2e3a4b;
+  --border-strong: #475569;
+  --text-main: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --brand-primary: #38bdf8;
+  --brand-secondary: #14b8a6;
+  --brand-accent: #f59e0b;
+  --status-ok: #22c55e;
+  --status-warn: #f59e0b;
+  --status-err: #ef4444;
+  --plot-bg: #181e27;
+  --plot-grid: #2b3646;
+  --plot-text: #e2e8f0;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-chrome);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Shell de escritorio EDA */
+.eda-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* 1. Barra de menu superior */
+.eda-menubar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 10px;
+  background: var(--bg-menubar);
+  border-bottom: 1px solid var(--border-main);
+  user-select: none;
+}
+
+.menubar-left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 10px;
+  margin-right: 6px;
+  border-right: 1px solid var(--border-strong);
+  font-weight: 700;
+  color: var(--brand-primary);
+  letter-spacing: 0.2px;
+}
+
+.brand-mark svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.menu-item {
+  position: relative;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.menu-item:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-main);
+}
+
+.menu-dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 210px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+  z-index: 500;
+}
+
+.menu-item.open .menu-dropdown {
+  display: block;
+}
+
+.menu-action {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-action:hover {
+  background: var(--bg-active);
+}
+
+.menu-sep {
+  height: 1px;
+  background: var(--border-main);
+  margin: 3px 0;
+}
+
+.menubar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.badge-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.badge-ok { border-color: var(--status-ok); color: var(--status-ok); }
+.badge-warn { border-color: var(--status-warn); color: var(--status-warn); }
+.badge-err { border-color: var(--status-err); color: var(--status-err); }
+
+/* 2. Barra compacta de herramientas */
+.eda-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 10px;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--border-main);
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  border-right: 1px solid var(--border-main);
+  white-space: nowrap;
+}
+
+.toolbar-group:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.tb-btn {
+  padding: 4px 8px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-panel);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+
+.tb-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.tb-btn.active {
+  background: var(--brand-primary);
+  color: #ffffff;
+  border-color: var(--brand-primary);
+}
+
+.tb-btn-primary {
+  background: var(--brand-primary);
+  color: #ffffff;
+  border-color: var(--brand-primary);
+  font-weight: 600;
+}
+
+.tb-btn-primary:hover {
+  opacity: 0.92;
+  background: var(--brand-primary);
+}
+
+.tb-select {
+  padding: 3px 6px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-panel);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+}
+
+/* Barra discreta de Modo Sustentacion (Shark Tank) */
+.shark-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: var(--bg-active);
+  border-bottom: 1px solid var(--brand-primary);
+  gap: 12px;
+}
+
+.shark-bar.visible {
+  display: flex;
+}
+
+.shark-step-info {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.shark-step-num {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--brand-primary);
+  white-space: nowrap;
+}
+
+.shark-step-title {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.shark-step-desc {
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 3. Area de trabajo principal de 3 paneles (Explorer | Document Workspace | Tuning & Inspector) */
+.eda-workspace {
+  display: grid;
+  grid-template-columns: 225px 1fr 295px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.eda-workspace.explorer-hidden {
+  grid-template-columns: 0 1fr 295px;
+}
+
+.eda-workspace.inspector-hidden {
+  grid-template-columns: 225px 1fr 0;
+}
+
+/* Panel izquierdo: Workspace Explorer */
+.pane-explorer {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel-alt);
+  border-right: 1px solid var(--border-main);
+  overflow: hidden;
+}
+
+.pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+  padding: 0 8px;
+  background: var(--bg-menubar);
+  border-bottom: 1px solid var(--border-main);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+
+.pane-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.tree-group {
+  margin-bottom: 8px;
+}
+
+.tree-folder {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 3px 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.tree-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 8px 4px 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tree-node:hover {
+  background: var(--bg-hover);
+}
+
+.tree-node.active {
+  background: var(--bg-active);
+  border-color: var(--brand-primary);
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.tree-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+/* Resumen M1 en el explorer */
+.m1-box {
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-main);
+  font-size: 11px;
+}
+
+.m1-box h4 {
+  margin: 0 0 4px 0;
+  font-size: 11px;
+  color: var(--brand-primary);
+  text-transform: uppercase;
+}
+
+.m1-box p {
+  margin: 3px 0;
+  color: var(--text-muted);
+}
+
+/* Panel central: Pestanas y Documentos */
+.pane-center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-panel);
+}
+
+.doc-tabs {
+  display: flex;
+  align-items: center;
+  background: var(--bg-menubar);
+  border-bottom: 1px solid var(--border-main);
+  overflow-x: auto;
+  height: 28px;
+}
+
+.doc-tab {
+  padding: 5px 12px;
+  border: none;
+  border-right: 1px solid var(--border-main);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.doc-tab:hover {
+  background: var(--bg-hover);
+  color: var(--text-main);
+}
+
+.doc-tab.active {
+  background: var(--bg-panel);
+  color: var(--brand-primary);
+  font-weight: 700;
+  border-bottom: 2px solid var(--brand-primary);
+}
+
+.doc-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px;
+  background: var(--bg-chrome);
+}
+
+.tab-view {
+  display: none;
+}
+
+.tab-view.active {
+  display: block;
+}
+
+/* Sub-paneles EDA (sobrios, 1px border, sin sombras pesadas) */
+.eda-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.eda-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.eda-window {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-main);
+  margin-bottom: 8px;
+}
+
+.eda-window.maximized {
+  position: fixed;
+  top: 62px;
+  left: 12px;
+  right: 12px;
+  bottom: 28px;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+}
+
+.eda-window.maximized .plot-box {
+  height: calc(100vh - 150px) !important;
+}
+
+.win-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  background: var(--bg-panel-alt);
+  border-bottom: 1px solid var(--border-main);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.win-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.win-btn {
+  padding: 2px 6px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-panel);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+.win-btn:hover {
+  color: var(--text-main);
+  border-color: var(--border-strong);
+}
+
+.win-body {
+  padding: 8px;
+}
+
+.plot-box {
+  width: 100%;
+  height: 290px;
+}
+
+.plot-box-tall {
+  width: 100%;
+  height: 360px;
+}
+
+/* Barra de marcadores M1 / M2 */
+.marker-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 8px;
+  background: var(--bg-panel-alt);
+  border-bottom: 1px solid var(--border-main);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.marker-strip label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.marker-strip input[type="number"] {
+  width: 64px;
+  padding: 2px 4px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-panel);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* Tablas tecnicas */
+.eda-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.eda-table th, .eda-table td {
+  padding: 5px 7px;
+  border: 1px solid var(--border-main);
+  text-align: left;
+  vertical-align: top;
+}
+
+.eda-table th {
+  background: var(--bg-panel-alt);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.eda-table td.num {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.mono { font-family: var(--font-mono); }
+
+/* Panel derecho: Tuning & Contextual Inspector */
+.pane-right {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel-alt);
+  border-left: 1px solid var(--border-main);
+  overflow: hidden;
+}
+
+.right-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-main);
+  background: var(--bg-menubar);
+}
+
+.right-tab {
+  flex: 1;
+  padding: 5px 6px;
+  border: none;
+  border-right: 1px solid var(--border-main);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.right-tab.active {
+  background: var(--bg-panel);
+  color: var(--brand-primary);
+}
+
+.right-section {
+  display: none;
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.right-section.active {
+  display: block;
+}
+
+.param-group-title {
+  margin: 8px 0 4px 0;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--border-main);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+}
+
+.param-row {
+  margin-bottom: 7px;
+}
+
+.param-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.param-label {
+  font-size: 11.5px;
+  color: var(--text-main);
+}
+
+.param-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.param-num {
+  width: 68px;
+  padding: 2px 4px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-panel);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: right;
+}
+
+.param-unit {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+  min-width: 24px;
+}
+
+.param-slider {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--brand-primary);
+}
+
+/* KPI strip compacto (NO tarjetas gigantes) */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.kpi-cell {
+  padding: 6px 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-main);
+}
+
+.kpi-label {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.kpi-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
+.kpi-sub {
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+/* Schematic SVG */
+.schematic-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-main);
+  padding: 10px;
+}
+
+.sch-block {
+  cursor: pointer;
+}
+
+.sch-block rect {
+  transition: stroke-width 0.1s ease;
+}
+
+.sch-block:hover rect, .sch-block.selected rect {
+  stroke: var(--brand-primary);
+  stroke-width: 2.2;
+}
+
+/* Reloj fisico simulado */
+.clock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--bg-panel-alt);
+  border: 1px solid var(--border-main);
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* 4. Barra inferior de estado */
+.eda-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  padding: 0 10px;
+  background: var(--brand-primary);
+  color: #f8fafc;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+body.theme-dark .eda-statusbar {
+  background: #0f172a;
+  border-top: 1px solid var(--border-main);
+  color: #cbd5e1;
+}
+
+.status-left, .status-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.code-block {
+  background: var(--bg-panel-alt);
+  border: 1px solid var(--border-main);
+  padding: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  max-height: 220px;
+}
+
+.atlas-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.atlas-item {
+  border: 1px solid var(--border-main);
+  background: var(--bg-panel);
+  padding: 6px;
+}
+
+.atlas-item img {
+  width: 100%;
+  height: 155px;
+  object-fit: contain;
+  background: #ffffff;
+  border: 1px solid var(--border-main);
+}
+
+.atlas-item .cap {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 1200px) {
+  .eda-workspace {
+    grid-template-columns: 190px 1fr 265px;
+  }
+  .kpi-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+</style>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+  <div class="eda-shell">
+    <!-- 1. BARRA DE MENU EDA (Archivo, Editar, Ver, Simulacion, Analisis, Optimizacion, Ayuda) -->
+    <header class="eda-menubar">
+      <div class="menubar-left">
+        <span class="brand-mark" id="brand-mark">
+          <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="60" height="60" rx="8" fill="#0D2B45"/>
+            <line x1="10" y1="32" x2="54" y2="32" stroke="#00A896" stroke-width="2.5" stroke-dasharray="4 3"/>
+            <path d="M12 32 C22 14, 42 14, 52 32 C42 50, 22 50, 12 32 Z" stroke="#D98A16" stroke-width="2.5" fill="none"/>
+            <circle cx="12" cy="32" r="3.5" fill="#F4F7FA"/>
+            <circle cx="52" cy="32" r="3.5" fill="#F4F7FA"/>
+          </svg>
+          <span id="hdr-title">HORIZON RF Dynamics Studio</span>
+        </span>
+
+        <div class="menu-item" data-menu="archivo">Archivo
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="export-json">Exportar configuracion y resultados (.json)</button>
+            <button class="menu-action" data-action="export-csv">Exportar serie temporal M(t) (.csv)</button>
+            <div class="menu-sep"></div>
+            <button class="menu-action" data-action="download-bib">Descargar referencias (.bib)</button>
+            <button class="menu-action" data-action="print-view">Imprimir informe actual</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="editar">Editar
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="preset-v0-base">Cargar caso base v0 (b = 0.439 m)</button>
+            <button class="menu-action" data-action="preset-v1-stable">Cargar APC estable (K/Es = 1.9)</button>
+            <button class="menu-action" data-action="preset-v1-flip">Cargar bifurcacion Flip (K/Es = 2.1)</button>
+            <button class="menu-action" data-action="preset-v1-sat">Cargar saturacion en borde (p_max = 5 dB)</button>
+            <div class="menu-sep"></div>
+            <button class="menu-action" data-action="reset-params">Restablecer parametros por defecto</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="ver">Ver
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="toggle-theme">Alternar tema claro / oscuro sobrio</button>
+            <button class="menu-action" data-action="toggle-explorer">Mostrar / ocultar Workspace Explorer</button>
+            <button class="menu-action" data-action="toggle-inspector">Mostrar / ocultar Tuning e Inspector</button>
+            <div class="menu-sep"></div>
+            <button class="menu-action" data-action="mode-research">Modo Investigador</button>
+            <button class="menu-action" data-action="mode-shark">Modo Sustentacion (Shark Tank · 10 pasos)</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="simulacion">Simulacion
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="run-sim">Ejecutar simulacion temporal y APC</button>
+            <button class="menu-action" data-action="clock-toggle">Iniciar / pausar reloj fisico t_sim</button>
+            <button class="menu-action" data-action="clock-cycle">Avanzar 1 ciclo APC (k + 1)</button>
+            <button class="menu-action" data-action="run-verify">Ejecutar suite de verificacion (7 pruebas)</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="analisis">Analisis
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="goto-datadisplay">Data Display (3 lentes y M1/M2)</button>
+            <button class="menu-action" data-action="goto-compare">Comparador de versiones M5 (A vs B)</button>
+            <button class="menu-action" data-action="goto-dynamics">Dinamica no lineal, Bifurcacion y Atlas</button>
+            <button class="menu-action" data-action="goto-validation">Validation Lab (ITU-R + KU Leuven 26 GHz)</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="optimizacion">Optimizacion
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="goto-advisor">Abrir HORIZON Design Advisor</button>
+            <button class="menu-action" data-action="run-advisor">Recalcular frontera factible y Pareto</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="ayuda">Ayuda
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="goto-metrics">Metricas de desempeno M7</button>
+            <button class="menu-action" data-action="goto-trl">Roadmap TRL M8 y limitaciones</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="menubar-right">
+        <span id="hdr-package" class="badge-pill">HORIZON · E18</span>
+        <span id="hdr-trl" class="badge-pill">TRL --</span>
+        <span id="hdr-doi" class="badge-pill">DOI: --</span>
+        <span id="hdr-verify" class="badge-pill badge-ok">VERIFICADO</span>
+      </div>
+    </header>
+
+    <!-- 2. BARRA COMPACTA DE HERRAMIENTAS -->
+    <div class="eda-toolbar">
+      <div class="toolbar-group">
+        <button class="tb-btn tb-btn-primary" id="btn-run-sim">Simular</button>
+        <button class="tb-btn" id="btn-run-adv">Barridos / Atlas</button>
+        <button class="tb-btn" id="btn-run-verify">Verificar (7 tests)</button>
+      </div>
+
+      <div class="toolbar-group">
+        <span class="mono" style="color:var(--text-muted)">Lente v0:</span>
+        <select id="sel-lens" class="tb-select">
+          <option value="piecewise">No suave por tramos (guarda h=0)</option>
+          <option value="smooth">No lineal suave (tanh, eps=0.08 m)</option>
+          <option value="linear">Linealizado en guarda</option>
+          <option value="all">Superponer 3 lentes</option>
+        </select>
+      </div>
+
+      <div class="toolbar-group">
+        <button class="tb-btn" id="btn-mode-research">Modo Investigador</button>
+        <button class="tb-btn" id="btn-mode-shark">Modo Sustentacion (Shark Tank)</button>
+        <button class="tb-btn" id="btn-theme">Tema Oscuro</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button class="tb-btn" id="btn-export-csv">CSV</button>
+        <button class="tb-btn" id="btn-export-json">JSON</button>
+      </div>
+    </div>
+
+    <!-- BARRA DISCRETA MODO SUSTENTACION (SHARK TANK · 10 ESCENARIOS EN VIVO) -->
+    <div class="shark-bar" id="shark-bar">
+      <div class="shark-step-info">
+        <span class="shark-step-num" id="shark-step-num">ESCENARIO 1/10</span>
+        <span class="shark-step-title" id="shark-step-title">--</span>
+        <span class="shark-step-desc" id="shark-step-desc">--</span>
+      </div>
+      <div class="toolbar-group" style="border:none">
+        <button class="tb-btn" id="shark-prev">Anterior</button>
+        <button class="tb-btn tb-btn-primary" id="shark-next">Siguiente</button>
+        <button class="tb-btn" id="shark-reset">Reiniciar</button>
+        <button class="tb-btn" id="shark-exit">Modo Investigador</button>
+      </div>
+    </div>
+
+    <!-- 3. AREA DE TRABAJO DE 3 PANELES -->
+    <div class="eda-workspace" id="eda-workspace">
+      <!-- PANEL IZQUIERDO: WORKSPACE EXPLORER -->
+      <aside class="pane-explorer">
+        <div class="pane-header">
+          <span>Workspace Explorer</span>
+          <span class="mono">E18</span>
+        </div>
+        <div class="pane-body">
+          <div class="tree-group">
+            <div class="tree-folder">Diseno y Simulacion</div>
+            <button class="tree-node active" data-tab="schematic"><span>Schematic (Bloques)</span><span class="tree-tag">SCH</span></button>
+            <button class="tree-node" data-tab="datadisplay"><span>Data Display (Temporal)</span><span class="tree-tag">DDS</span></button>
+            <button class="tree-node" data-tab="compare"><span>Comparador M5 (A vs B)</span><span class="tree-tag">M5</span></button>
+          </div>
+
+          <div class="tree-group">
+            <div class="tree-folder">Dinamica y Optimizacion</div>
+            <button class="tree-node" data-tab="dynamics"><span>Dinamica, Bifurcacion &amp; Atlas</span><span class="tree-tag">A1-A9</span></button>
+            <button class="tree-node" data-tab="advisor"><span>Design Advisor &amp; Pareto</span><span class="tree-tag">OPT</span></button>
+          </div>
+
+          <div class="tree-group">
+            <div class="tree-folder">Evidencia y Gobernanza P3</div>
+            <button class="tree-node" data-tab="validation"><span>Validation Lab (Lit + 26 GHz)</span><span class="tree-tag">M6</span></button>
+            <button class="tree-node" data-tab="metrics"><span>Metricas de Desempeno</span><span class="tree-tag">M7</span></button>
+            <button class="tree-node" data-tab="trl"><span>Roadmap TRL y Limites</span><span class="tree-tag">M8</span></button>
+          </div>
+
+          <!-- M1: Identidad dinamica leida desde identidad.json -->
+          <div class="m1-box" id="m1-explorer-box">
+            <h4>Identidad M1 (Dinamica)</h4>
+            <p><strong>Usuario:</strong> <span id="m1-user">Cargando...</span></p>
+            <p><strong>Decision:</strong> <span id="m1-decision">--</span></p>
+            <p><strong>Proposito:</strong> <span id="m1-purpose">--</span></p>
+            <p><strong>Respaldo:</strong> <span id="m1-backing">--</span></p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- PANEL CENTRAL: PESTANAS Y DOCUMENTOS -->
+      <main class="pane-center">
+        <div class="doc-tabs" id="doc-tabs">
+          <button class="doc-tab active" data-tab="schematic">Schematic</button>
+          <button class="doc-tab" data-tab="datadisplay">Data Display</button>
+          <button class="doc-tab" data-tab="compare">Comparador M5</button>
+          <button class="doc-tab" data-tab="dynamics">Dinamica &amp; Atlas</button>
+          <button class="doc-tab" data-tab="advisor">Design Advisor</button>
+          <button class="doc-tab" data-tab="validation">Validation Lab (M6)</button>
+          <button class="doc-tab" data-tab="metrics">Metricas (M7)</button>
+          <button class="doc-tab" data-tab="trl">Roadmap TRL (M8)</button>
+        </div>
+
+        <div class="doc-viewport">
+          <!-- KPI STRIP GLOBAL (SIEMPRE CALCULADO POR EL MOTOR) -->
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <div class="kpi-label">Margen minimo v0 (filtrado)</div>
+              <div class="kpi-val" id="kpi-v0-mmin">--</div>
+              <div class="kpi-sub" id="kpi-v0-sub">b_crit: -- | rho: --</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Regimen v1 (APC)</div>
+              <div class="kpi-val" id="kpi-v1-msteady">--</div>
+              <div class="kpi-sub" id="kpi-v1-sub">p*: -- | K/Es: --</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Referencia ITU-R P.526-15</div>
+              <div class="kpi-val" id="kpi-itur-f1">--</div>
+              <div class="kpi-sub" id="kpi-itur-sub">0.6*F1: -- | M_min: --</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Veredicto operativo</div>
+              <div class="kpi-val" id="kpi-verdict" style="font-size:12px">--</div>
+              <div class="kpi-sub" id="kpi-verdict-sub">Condicionado al modelo</div>
+            </div>
+          </div>
+
+          <!-- TAB 1: WORKSPACE SCHEMATIC -->
+          <section class="tab-view active" id="view-schematic">
+            <div class="clock-bar">
+              <span><strong>RELOJ FISICO SIMULADO</strong></span>
+              <button class="tb-btn" id="clk-play">Reproducir</button>
+              <button class="tb-btn" id="clk-step">+dt (0.05 s)</button>
+              <button class="tb-btn" id="clk-cycle">Ciclo APC (k+1)</button>
+              <button class="tb-btn" id="clk-reset">Reiniciar t=0</button>
+              <label>Velocidad:
+                <select id="clk-speed" class="tb-select">
+                  <option value="0.25">0.25x</option>
+                  <option value="0.5">0.5x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="2">2.0x</option>
+                </select>
+              </label>
+              <span>t_sim = <strong id="clk-t">0.000 s</strong></span>
+              <span>h(t_sim) = <strong id="clk-h">-- m</strong></span>
+              <span>M_v0(t_sim) = <strong id="clk-m">-- dB</strong></span>
+              <span>Ciclo k = <strong id="clk-k">0</strong></span>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar">
+                <span>Workspace Schematic · Diagrama funcional de bloques HORIZON (clic en cualquier bloque para inspeccionar ecuaciones y supuestos)</span>
+                <div class="win-actions">
+                  <span class="mono" id="sch-active-ver">Modelo activo: v0 + v1 (APC)</span>
+                </div>
+              </div>
+              <div class="win-body">
+                <div class="schematic-wrap">
+                  <svg id="schematic-svg" viewBox="0 0 980 265" width="100%" style="max-height:260px; display:block;">
+                    <defs>
+                      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                      </marker>
+                      <marker id="arrow-apc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#008073"/>
+                      </marker>
+                    </defs>
+
+                    <!-- Linea principal Tx -> Canal -> Filtro -> Margen -> Decision -->
+                    <line x1="150" y1="80" x2="210" y2="80" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+                    <line x1="370" y1="80" x2="430" y2="80" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+                    <line x1="590" y1="80" x2="650" y2="80" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+                    <line x1="795" y1="80" x2="845" y2="80" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+                    <!-- Lazo de retroalimentacion APC (v1) -->
+                    <path d="M 722 118 L 722 198 L 590 198" fill="none" stroke="#008073" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow-apc)"/>
+                    <path d="M 380 198 L 90 198 L 90 120" fill="none" stroke="#008073" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow-apc)"/>
+
+                    <!-- Bloque 1: Tx -->
+                    <g class="sch-block selected" data-block="tx">
+                      <rect x="20" y="42" width="130" height="76" fill="#f8fafc" stroke="#0d2b45" stroke-width="1.6"/>
+                      <text x="85" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="#0d2b45">Tx Enlace Fijo</text>
+                      <text x="85" y="82" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569" id="sch-tx-f">f=26 GHz, d=200 m</text>
+                      <text x="85" y="99" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#008073" id="sch-tx-p">p_tx = +0.00 dB</text>
+                    </g>
+
+                    <!-- Bloque 2: Canal y Obstruccion -->
+                    <g class="sch-block" data-block="canal">
+                      <rect x="210" y="42" width="160" height="76" fill="#f8fafc" stroke="#2a7db8" stroke-width="1.6"/>
+                      <text x="290" y="63" text-anchor="middle" font-size="12" font-weight="700" fill="#0d2b45">Canal y Obstruccion</text>
+                      <text x="290" y="81" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">h(t) = b + a cos(2pi t/T)</text>
+                      <text x="290" y="99" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#b5801e" id="sch-canal-h">h(t_sim)=-- | u(h)</text>
+                    </g>
+
+                    <!-- Bloque 3: Filtro de Potencia -->
+                    <g class="sch-block" data-block="filtro">
+                      <rect x="430" y="42" width="160" height="76" fill="#f8fafc" stroke="#b5801e" stroke-width="1.6"/>
+                      <text x="510" y="63" text-anchor="middle" font-size="12" font-weight="700" fill="#0d2b45">Filtro de Potencia</text>
+                      <text x="510" y="81" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">tau dx/dt = u(h) - x</text>
+                      <text x="510" y="99" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569" id="sch-filtro-tau">tau=0.25 s | rho=1.1e-7</text>
+                    </g>
+
+                    <!-- Bloque 4: Margen -->
+                    <g class="sch-block" data-block="margen">
+                      <rect x="650" y="42" width="145" height="76" fill="#f8fafc" stroke="#0d2b45" stroke-width="1.6"/>
+                      <text x="722" y="63" text-anchor="middle" font-size="12" font-weight="700" fill="#0d2b45">Calculo Margen</text>
+                      <text x="722" y="81" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">M = M0+10log10(x)-Aa</text>
+                      <text x="722" y="99" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#0d2b45" id="sch-margen-val">M_min = -- dB</text>
+                    </g>
+
+                    <!-- Bloque 5: Decision -->
+                    <g class="sch-block" data-block="decision">
+                      <rect x="845" y="42" width="120" height="76" fill="#f8fafc" stroke="#c2566b" stroke-width="1.6"/>
+                      <text x="905" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="#0d2b45">Decision</text>
+                      <text x="905" y="82" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">M_min >= 0 dB?</text>
+                      <text x="905" y="99" text-anchor="middle" font-size="10" font-family="monospace" fill="#15803d" id="sch-dec-val">CONSERVAR</text>
+                    </g>
+
+                    <!-- Bloque 6: Controlador APC (v1) -->
+                    <g class="sch-block" data-block="apc">
+                      <rect x="380" y="160" width="210" height="76" fill="#f0fdfa" stroke="#008073" stroke-width="1.6"/>
+                      <text x="485" y="181" text-anchor="middle" font-size="12" font-weight="700" fill="#008073">Controlador APC (v1)</text>
+                      <text x="485" y="199" text-anchor="middle" font-size="10" font-family="monospace" fill="#0f172a">p_{k+1}=sat(p_k+K tanh(e_k/Es))</text>
+                      <text x="485" y="217" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#008073" id="sch-apc-val">K/Es=1.50 | p_max=12 dB</text>
+                    </g>
+
+                    <text x="180" y="72" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">p_k</text>
+                    <text x="400" y="72" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">u(t)</text>
+                    <text x="620" y="72" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">x(t)</text>
+                    <text x="820" y="72" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">M(t)</text>
+                    <text x="665" y="190" text-anchor="middle" font-size="10" font-family="monospace" fill="#008073">e_k = mr - M_k</text>
+                    <text x="235" y="190" text-anchor="middle" font-size="10" font-family="monospace" fill="#008073">Refuerzo p_{k+1} [p_min, p_max]</text>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar">
+                  <span>Estado instantaneo en t_sim · Despeje h(t) vs Guarda (0) y 0.6*F1</span>
+                </div>
+                <div class="win-body">
+                  <div id="plot-sch-profile" class="plot-box"></div>
+                </div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar">
+                  <span>Registro de eventos del ciclo (cruces de guarda, intervalos M &lt; 0 y recuperacion)</span>
+                </div>
+                <div class="win-body">
+                  <table class="eda-table" id="tbl-events">
+                    <thead><tr><th>Evento / Magnitud</th><th>Valor calculado</th><th>Unidad / Nota</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 2: WORKSPACE DATA DISPLAY (TEMPORAL, 3 LENTES, M1/M2, APC) -->
+          <section class="tab-view" id="view-datadisplay">
+            <div class="marker-strip">
+              <strong>MARCADORES SINCRONIZADOS</strong>
+              <label>M1 t [s]: <input type="number" id="m1-t" value="1.30" step="0.05" min="0" max="10" /></label>
+              <label>M2 t [s]: <input type="number" id="m2-t" value="2.00" step="0.05" min="0" max="10" /></label>
+              <span id="marker-readout">M1: -- | M2: -- | Delta_t: -- | Delta_M: --</span>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window" id="win-plot-margin">
+                <div class="win-titlebar">
+                  <span>Margen filtrado M(t) [dB] · Cruces de guarda, M_min y marcadores M1/M2</span>
+                  <div class="win-actions">
+                    <button class="win-btn" data-export-plot="plot-margin" data-fmt="svg">SVG</button>
+                    <button class="win-btn" data-export-plot="plot-margin" data-fmt="png">PNG</button>
+                    <button class="win-btn" data-maximize="win-plot-margin">Max</button>
+                  </div>
+                </div>
+                <div class="win-body"><div id="plot-margin" class="plot-box"></div></div>
+              </div>
+
+              <div class="eda-window" id="win-plot-power">
+                <div class="win-titlebar">
+                  <span>Entrada u(t), potencia lineal x(t) y holgura h(t) [m]</span>
+                  <div class="win-actions">
+                    <button class="win-btn" data-export-plot="plot-power" data-fmt="svg">SVG</button>
+                    <button class="win-btn" data-maximize="win-plot-power">Max</button>
+                  </div>
+                </div>
+                <div class="win-body"><div id="plot-power" class="plot-box"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window" id="win-plot-apc">
+                <div class="win-titlebar">
+                  <span>Lazo discreto APC (v1): p_k [dB], M_k [dB] y error e_k [dB]</span>
+                  <div class="win-actions">
+                    <button class="win-btn" data-export-plot="plot-apc" data-fmt="svg">SVG</button>
+                    <button class="win-btn" data-maximize="win-plot-apc">Max</button>
+                  </div>
+                </div>
+                <div class="win-body"><div id="plot-apc" class="plot-box"></div></div>
+              </div>
+
+              <div class="eda-window" id="win-plot-cobweb">
+                <div class="win-titlebar">
+                  <span>Diagrama de telarana (Cobweb) p_{k+1} = F(p_k) y recta identidad</span>
+                  <div class="win-actions">
+                    <button class="win-btn" data-export-plot="plot-cobweb" data-fmt="svg">SVG</button>
+                    <button class="win-btn" data-maximize="win-plot-cobweb">Max</button>
+                  </div>
+                </div>
+                <div class="win-body"><div id="plot-cobweb" class="plot-box"></div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 3: COMPARADOR DE VERSIONES M5 -->
+          <section class="tab-view" id="view-compare">
+            <div class="marker-strip">
+              <strong>COMPARADOR M5 (POBLADO DINAMICAMENTE DESDE REGISTRO M0)</strong>
+              <label>Version A: <select id="cmp-a" class="tb-select"></select></label>
+              <label>Version B: <select id="cmp-b" class="tb-select"></select></label>
+              <button class="tb-btn tb-btn-primary" id="btn-run-compare">Comparar A vs B</button>
+              <button class="tb-btn" id="btn-test-ab">Probar A = B (&lt; 1e-12)</button>
+              <span id="cmp-badge" class="badge-pill">--</span>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Superposicion M_A(t) vs M_B(t) [dB] (mismas unidades fisicas)</span></div>
+                <div class="win-body"><div id="plot-cmp-overlay" class="plot-box"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Diferencia punto a punto Delta M(t) = M_B(t) - M_A(t) [dB]</span></div>
+                <div class="win-body"><div id="plot-cmp-diff" class="plot-box"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar"><span>Tabla de contraste entre versiones registradas y justificacion cientifica (CHANGELOG)</span></div>
+              <div class="win-body">
+                <table class="eda-table" id="tbl-cmp-summary">
+                  <thead><tr><th>Atributo</th><th>Version A</th><th>Version B</th><th>Diferencia (B - A)</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 4: DINAMICA NO LINEAL & ATLAS A1-A9 -->
+          <section class="tab-view" id="view-dynamics">
+            <div class="marker-strip">
+              <strong>ANALISIS DE CONTINUACION, BIFURCACION Y MAPAS CODIMENSION 2</strong>
+              <button class="tb-btn tb-btn-primary" id="btn-recompute-dyn">Recalcular barridos con parametros actuales</button>
+              <span class="mono" id="dyn-status">Listo</span>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>A1/A2 · Barrido de ida y vuelta en b (suave vs no suave · verificacion sin histeresis)</span></div>
+                <div class="win-body"><div id="plot-continuation" class="plot-box"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Mapa de retorno estroboscopico P(x_0) con recta identidad (rho = exp(-T/tau))</span></div>
+                <div class="win-body"><div id="plot-strobo" class="plot-box"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>A6 · Diagrama de bifurcacion Flip (K/Es) y exponente de Lyapunov discreto</span></div>
+                <div class="win-body"><div id="plot-bifurcation" class="plot-box"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>A8 · Mapa codimension 2 (b frente a K/Es) · Regimenes APC y saturacion</span></div>
+                <div class="win-body"><div id="plot-codim2-v1" class="plot-box"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Superficie 3D de Margen minimo M_min(b, a) [dB] (v0)</span></div>
+                <div class="win-body"><div id="plot-surface-3d" class="plot-box-tall"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>A4 · Mapa de regimenes (b, a) y potencia requerida p_req(b, a) [dB]</span></div>
+                <div class="win-body"><div id="plot-codim2-v0" class="plot-box-tall"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar"><span>Evidencia recuperada: Laminas originales del Atlas (A1-A9), 4 hipotesis y 4 errores corregidos</span></div>
+              <div class="win-body">
+                <div class="atlas-grid" id="atlas-gallery"></div>
+                <div style="margin-top:8px">
+                  <table class="eda-table">
+                    <thead><tr><th>Categoria</th><th>Evidencia verificada en Semana 1 y Semana 2</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      <tr><td>Hipotesis 1</td><td>Dos fronteras de contacto geometrico exactas en b = +-a (+-0.60 m).</td><td class="mono">Comprobado (err 2.8e-14 s)</td></tr>
+                      <tr><td>Hipotesis 2</td><td>Ausencia de histeresis en v0 (barrido de ida igual a barrido de vuelta).</td><td class="mono">Comprobado (diff &lt; 1e-12 dB)</td></tr>
+                      <tr><td>Hipotesis 3</td><td>Duracion de caida menor al tiempo de bloqueo (ej. 1.05 s vs 2.00 s en b = 0 m).</td><td class="mono">Comprobado en MATLAB y Python</td></tr>
+                      <tr><td>Hipotesis 4</td><td>Sin bifurcacion propia en v0 (lineal por modos); bifurcacion flip aparece al cerrar lazo APC en v1 (K/Es = 2).</td><td class="mono">Comprobado en v1</td></tr>
+                      <tr><td>Errores historicos corregidos</td><td>(1) Filtrar en potencia lineal antes de pasar a dB; (2) Fijar enlace fijo 26 GHz (no movil 3.5 GHz); (3) Separar K y Es (Es = 2 dB) con paridad Python/JS; (4) Incluir cruces exactos de guarda en la malla final.</td><td class="mono">Trazado en CHANGELOG.md</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 5: HORIZON DESIGN ADVISOR -->
+          <section class="tab-view" id="view-advisor">
+            <div class="marker-strip">
+              <strong>RESTRICCIONES DE DISENO INVERSO</strong>
+              <label>M_min req [dB]: <input type="number" id="adv-mmin" value="0.0" step="0.5" /></label>
+              <label>mr objetivo [dB]: <input type="number" id="adv-mr" value="3.0" step="0.5" /></label>
+              <label>p_max disp [dB]: <input type="number" id="adv-pmax" value="8.0" step="0.5" /></label>
+              <label>Osc max [dB]: <input type="number" id="adv-osc" value="0.05" step="0.01" /></label>
+              <label>Costo/m (opcional): <input type="number" id="adv-cost" placeholder="usuario" step="1" /></label>
+              <button class="tb-btn tb-btn-primary" id="btn-exec-advisor">Buscar configuraciones factibles</button>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar"><span>Alternativas evaluadas · Conservar geometria vs Altura vs APC vs p_max</span></div>
+              <div class="win-body">
+                <p id="adv-notice" style="margin:0 0 6px 0; color:var(--text-muted); font-size:11px;"></p>
+                <table class="eda-table" id="tbl-advisor">
+                  <thead>
+                    <tr><th>Estrategia</th><th>Factible</th><th>b [m]</th><th>Delta h [cm]</th><th>p* [dB]</th><th>M_min [dB]</th><th>Costo</th><th>Evaluacion</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Frente de Pareto: Holgura nominal b [m] frente a potencia requerida p_req [dB]</span></div>
+                <div class="win-body"><div id="plot-pareto" class="plot-box"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Analisis de sensibilidad local (+-15 %) sobre M_steady_min [dB]</span></div>
+                <div class="win-body"><div id="plot-tornado" class="plot-box"></div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 6: VALIDATION LAB (M6 LITERATURA Y KU LEUVEN 26 GHZ) -->
+          <section class="tab-view" id="view-validation">
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>M6 · Referencia normativa ITU-R P.526-15 y articulos revisados por pares</span></div>
+                <div class="win-body" id="lit-citations-box">Cargando literatura...</div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Tabla de equivalencia fisica de variables (HORIZON vs ITU-R P.526-15)</span></div>
+                <div class="win-body">
+                  <table class="eda-table" id="tbl-equiv">
+                    <thead><tr><th>Variable HORIZON</th><th>Equivalente ITU-R</th><th>Nota fisica</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Contraste de laboratorio KU Leuven 26 GHz (DOI: 10.48804/UBHZKF) · Split calibracion/prueba</span></div>
+                <div class="win-body">
+                  <p id="kl-meta" style="margin:0 0 6px 0; color:var(--text-muted); font-size:11px;"></p>
+                  <table class="eda-table" id="tbl-kuleuven">
+                    <thead><tr><th>Rep</th><th>Grupo</th><th>Datafile ID</th><th>Centro [s]</th><th>RMSE [dB]</th><th>MAE [dB]</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Replay del pulso calibrado (A=9.33 dB, sigma=0.226 s) y residuos por repeticion</span></div>
+                <div class="win-body"><div id="plot-kuleuven" class="plot-box"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar">
+                <span>Archivo BibTeX verificado (p3_dashboard/literatura/referencia.bib)</span>
+                <div class="win-actions"><button class="win-btn" id="btn-dl-bib">Descargar .bib</button></div>
+              </div>
+              <div class="win-body"><pre class="code-block" id="bibtex-box"></pre></div>
+            </div>
+          </section>
+
+          <!-- TAB 7: METRICAS M7 -->
+          <section class="tab-view" id="view-metrics">
+            <div class="marker-strip">
+              <strong>METRICAS M7 (GENERADAS AUTOMATICAMENTE POR tests/test_m7_metricas.py · CERO CIFRAS FIJAS)</strong>
+              <span id="m7-env" class="mono">--</span>
+              <button class="tb-btn tb-btn-primary" id="btn-m7-verify">Ejecutar suite completa (7 scripts)</button>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Radar de desempeno normalizado [0, 1] (4 ejes obligatorios M7)</span></div>
+                <div class="win-body"><div id="plot-radar-m7" class="plot-box"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Resultado en vivo de suite de verificacion (tests/*.py)</span></div>
+                <div class="win-body"><pre class="code-block" id="verify-output">Presione "Ejecutar suite completa (7 scripts)" para correr las pruebas desde el backend Python.</pre></div>
+              </div>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar"><span>Tabla completa de metricas (definicion, formula, umbral, valor calculado, script y fecha)</span></div>
+              <div class="win-body">
+                <table class="eda-table" id="tbl-m7">
+                  <thead><tr><th>Metrica</th><th>Definicion y formula</th><th>Umbral</th><th>Valores calculados</th><th>Estado</th><th>Script / Fecha</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 8: ROADMAP TRL M8 -->
+          <section class="tab-view" id="view-trl">
+            <div class="eda-window">
+              <div class="win-titlebar"><span>M8 · Escala TRL acumulativa (6 niveles) y auditoria estricta</span></div>
+              <div class="win-body">
+                <p id="trl-audit-note" style="margin:0 0 8px 0; padding:6px 8px; background:var(--bg-panel-alt); border:1px solid var(--border-main);"></p>
+                <table class="eda-table" id="tbl-trl-levels">
+                  <thead><tr><th>Nivel</th><th>Descripcion</th><th>Estado</th><th>Evidencia verificable</th><th>Archivos enlazados</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar"><span>Dos siguientes hitos (entregable, criterio medible, fecha, riesgo y recursos HMP)</span></div>
+              <div class="win-body">
+                <table class="eda-table" id="tbl-trl-milestones">
+                  <thead><tr><th>Hito</th><th>Entregable</th><th>Criterio medible</th><th>Fecha</th><th>Riesgo principal</th><th>Recursos HMP</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- PANEL DERECHO: TUNING EN TIEMPO DE EJECUCION E INSPECTOR CONTEXTUAL -->
+      <aside class="pane-right">
+        <div class="right-tabs">
+          <button class="right-tab active" data-rtab="tuning">Tuning</button>
+          <button class="right-tab" data-rtab="inspector">Inspector</button>
+        </div>
+
+        <!-- SECCION TUNING -->
+        <div class="right-section active" id="rtab-tuning">
+          <div class="param-group-title">Geometria y Obstaculo (v0 / v1)</div>
+          <div id="tuning-geom"></div>
+
+          <div class="param-group-title">Canal y Filtro Receptor (v0 / v1)</div>
+          <div id="tuning-filter"></div>
+
+          <div class="param-group-title">Controlador Adaptativo APC (v1)</div>
+          <div id="tuning-apc"></div>
+
+          <div class="param-group-title">Referencia Fresnel ITU-R P.526-15</div>
+          <div id="tuning-itur"></div>
+        </div>
+
+        <!-- SECCION INSPECTOR CONTEXTUAL -->
+        <div class="right-section" id="rtab-inspector">
+          <div class="param-group-title" id="insp-title">Bloque seleccionado: Tx Enlace Fijo</div>
+          <div id="insp-content" style="font-size:11.5px;"></div>
+          <div class="param-group-title" style="margin-top:12px;">Variables calculadas actuales</div>
+          <table class="eda-table" id="tbl-inspector-vars">
+            <thead><tr><th>Variable</th><th>Valor</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 4. BARRA INFERIOR DE ESTADO -->
+    <footer class="eda-statusbar">
+      <div class="status-left">
+        <span id="st-solver">Solver: Inicializando...</span>
+        <span id="st-time">Computo: -- ms</span>
+        <span id="st-regime">Regimen: --</span>
+      </div>
+      <div class="status-right">
+        <span id="st-mode">Modo: Investigador</span>
+        <span>HORIZON RF Dynamics Studio · E18</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+window.__HORIZON_P3_DATA__ = {"identidad": {"codigo_estudiante": "E18", "autor": "Rafael Andres Galvan Rodriguez", "bina": "E18 + E08 (Laudys Gutierrez)", "triada": "T1", "institucion": "Universidad del Magdalena · Maestria en Ingenieria · Grupo GIDEAM", "curso": "Modelado y Simulacion (M&S 2026-II)", "respaldo": "un paquete M&S 2026-II · PROTOPIA", "marca_madre": "HORIZON", "nombre_interfaz": "HORIZON RF Dynamics Studio", "modelo_p1": "HORIZON-Core", "atlas_p2": "Atlas HORIZON", "dashboard_p3": "Radar HORIZON", "version_paquete": "1.0.0-rc", "doi_zenodo": "10.5281/zenodo.25129605", "url_zenodo": "https://doi.org/10.5281/zenodo.25129605", "url_repositorio": "https://github.com/rafaelitogalvan/HORIZON-paquete", "usuario_decide": "Jefe de infraestructura de radioenlaces fijos costeros (26 GHz)", "decision_una_frase": "Decidir si conservar la geometria actual de las antenas, modificar la altura del mastil o activar control adaptativo de potencia (APC) ante obstrucciones intermitentes.", "proposito_35_palabras": "Para jefes de infraestructura que deciden altura de mastiles costeros, HORIZON simula holgura dinamica filtrada y APC. A diferencia de ITU-R P.526-15 estatico, cuantifica reserva temporal y evita obra civil innecesaria verificando margen >= 0 dB.", "pregunta_faro": "Cuanta holgura nominal b necesita un enlace fijo de 26 GHz con filtro de potencia (tau = 0.25 s) y control adaptativo APC para sostener servicio ante obstrucciones intermitentes sin sobredimensionar la torre?", "biomimesis": {"organismo": "Murcielagos ecolocalizadores (Chiroptera)", "estrategia": "Ajustan frecuencia, duracion y angulo de emision cuando un obstaculo intercepta el eco, evitando redisenar su trayectoria completa.", "mapeo_modelo": "Conecta con la decision entre conservar geometria apoyada en memoria temporal (v0) y control adaptativo de potencia (v1) frente a elevar fisicamente el mastil.", "donde_se_rompe": "El enlace RF fijo no cambia su direccion fisica ni usa ondas acusticas, y su lazo APC discreto sufre bifurcacion flip (K/Es > 2) y saturacion dura de hardware."}, "tesis_contexto": "Prediccion continua de perdidas de trayectoria mediante redes convolucionales con supervision auxiliar basada en caracteristicas de propagacion derivadas de Ray Tracing en entornos costeros de relieve complejo (GIDEAM, dir. Luis Leonardo Camargo Ariza, codir. Maira Cecilia Gasca Mantilla)."}, "literatura": {"modelo_referencia_implementado": {"id_registro": "lit-ITUR-P526", "tipo_fuente": "Recomendacion tecnica normativa (estandar ITU-R, distinto de articulo revisado por pares)", "cita_apa7": "International Telecommunication Union. (2019). Recommendation ITU-R P.526-15: Propagation by diffraction. ITU Radiocommunication Sector.", "url": "https://www.itu.int/rec/R-REC-P.526-15-201910-I/en", "ecuacion_reproducida": "F1 = sqrt(lambda * d1 * d2 / (d1 + d2)); v = -sqrt(2) * h / F1; J(v) = 6.9 + 20 * log10(sqrt((v - 0.1)^2 + 1) + v - 0.1) para v > -0.78", "verificacion_reproduccion": "En h = 0 m (v = 0, roce geometrico exacto), J(0) = 6.026 dB (valor teorico de filo de cuchillo: 6.02 dB). Para f = 26 GHz y d = 200 m, F1 = 0.759 m y criterio clasico 0.6*F1 = 0.456 m."}, "articulos_revisados_por_pares": [{"bibtex_key": "Wang2017_26GHz", "cita_apa7": "Wang, Q., Zhao, X., Li, S., Wang, M., Sun, S., & Hong, W. (2017). Attenuation by a Human Body and Trees as well as Material Penetration Loss in 26 and 39 GHz Millimeter Wave Bands. International Journal of Antennas and Propagation, 2017, 2961090. https://doi.org/10.1155/2017/2961090", "doi": "10.1155/2017/2961090", "alcance": "Difraccion cilindrica/filo de cuchillo para bloqueo humano y atenuacion por vegetacion (L_veg = alpha * f^beta * d^gamma) en 26 y 39 GHz.", "estado_implementacion": "Cita y estructura de modelo verificadas; extraccion de tablas completas de coeficientes de regresion pendiente para extension experimental v2."}, {"bibtex_key": "Zhao2017_LAWP", "cita_apa7": "Zhao, X., Wang, Q., Li, S., Geng, S., & Hong, W. (2017). Attenuation by Human Bodies at 26- and 39.5-GHz Millimeter Wavebands. IEEE Antennas and Wireless Propagation Letters, 16, 1229-1232. https://doi.org/10.1109/LAWP.2016.2629023", "doi": "10.1109/LAWP.2016.2629023", "alcance": "Medicion y modelado por difraccion de filo de cuchillo multiple (Vogler) para bloqueo humano frontal y lateral a 26 GHz (atenuacion maxima frontal medida: 12.53 dB).", "estado_implementacion": "Valor de referencia experimental a 26 GHz contrastado frente al orden de magnitud de DeltaL y al pulso medido en KU Leuven (9.33 dB)."}], "tabla_equivalencia_variables": [{"variable_horizon": "h(t) [m]", "equivalente_itur": "h = despeje sobre la linea de vista [m]", "nota": "h > 0 libre, h < 0 obstruido; v = -sqrt(2)*h/F1"}, {"variable_horizon": "M(t) [dB]", "equivalente_itur": "M0 - J(v) - Aa [dB]", "nota": "Margen neto instantaneo comparable en dB"}, {"variable_horizon": "b_crit (v0) [m]", "equivalente_itur": "0.6 * F1 + a [m] (criterio estatico sin contacto)", "nota": "HORIZON distingue frontera geometrica b = a de frontera de servicio M_min = 0 dB"}, {"variable_horizon": "tau = 0.25 s (v0/v1)", "equivalente_itur": "No modelado (estatico, tau = 0)", "nota": "Origen fisico de la ganancia temporal de HORIZON"}, {"variable_horizon": "p_k, K, Es, p_max (v1)", "equivalente_itur": "No modelado (sin lazo APC)", "nota": "Introduce bifurcacion flip en K/Es = 2 y saturacion en p_max"}], "contraste_experimental_kuleuven": {"dataset": "26 GHz Communication Channel Dataset for Domain Shift Invariant Blockage Prediction (KU Leuven)", "doi": "10.48804/UBHZKF", "url": "https://doi.org/10.48804/UBHZKF", "tipo_evidencia": "Contraste de laboratorio historico reproducido en MATLAB (E18_analisis_corregido.m). Los binarios crudos rep1..rep5.bin no se redistribuyen en el repo por tamano (64 MB); se conservan script, parametros y metricas exactas.", "datafile_ids": [27794, 27843, 27183, 27696, 27515], "split": "Calibracion: repeticiones 1-3; Prueba reservada: repeticiones 4-5", "rx_seleccionado_base0": 3, "modelo_fenomenologico": "Pulso gaussiano relativo: y_hat(t) = -A * exp(-0.5 * ((t - t_c) / sigma)^2)", "amplitud_A_dB": 9.33338012, "ancho_sigma_s": 0.22608775, "registros": [{"rep": 1, "grupo": "Calibracion", "datafile_id": 27794, "centro_s": 4.14, "rmse_dB": 1.025779, "mae_dB": 0.326728}, {"rep": 2, "grupo": "Calibracion", "datafile_id": 27843, "centro_s": 3.83, "rmse_dB": 0.636049, "mae_dB": 0.242293}, {"rep": 3, "grupo": "Calibracion", "datafile_id": 27183, "centro_s": 5.29, "rmse_dB": 1.138052, "mae_dB": 0.419376}, {"rep": 4, "grupo": "Prueba", "datafile_id": 27696, "centro_s": 5.415, "rmse_dB": 1.839134, "mae_dB": 0.604788}, {"rep": 5, "grupo": "Prueba", "datafile_id": 27515, "centro_s": 5.35, "rmse_dB": 1.716412, "mae_dB": 0.562123}], "rmse_promedio_prueba_dB": 1.777773, "simulink_verificacion": {"modelo": "E18_filtro.slx (escalon en 1/(0.2s + 1))", "error_maximo": 4.022542814e-07}, "niveles_evidencia_diferenciados": ["1. Verificacion matematica: solucion analitica exacta vs numerica (< 1e-12 en v0 y K/Es = 2 en v1).", "2. Comparacion de implementaciones: Python vs MATLAB R2026b vs Simulink (error max 4.02e-7).", "3. Contraste de laboratorio: dataset publico KU Leuven 26 GHz (RMSE prueba 1.72-1.84 dB en reps 4-5).", "4. Validacion costera real: PENDIENTE (planificada para Hito TRL 5 en entorno costero Santa Marta)."]}}, "metricas": {"generado_por": "tests/test_m7_metricas.py", "fecha_generacion": "2026-12-13 18:09:52", "entorno": {"sistema_operativo": "Windows 10", "arquitectura": "AMD64", "procesador": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel", "python_version": "3.15.2"}, "metricas": {"error": {"definicion": "Error numerico de verificacion frente a solucion analitica (v0 y v1) y RMSE en muestra reservada de contraste de laboratorio (KU Leuven 26 GHz, reps 4-5).", "formula": "e_num = |M_num - M_analitico|; RMSE = sqrt(mean((y_med - y_pred)^2))", "umbral_aceptacion": "e_num < 1e-6 dB; RMSE_lab <= 2.5 dB", "valores": {"error_numerico_v0_dB": 1.4210854715202004e-14, "error_numerico_v1_dB": 3.4077984878422285e-10, "simulink_error_max": 4.022542814e-07, "rmse_kuleuven_prueba_dB": 1.777773}, "cumple": true, "script": "tests/test_aceptacion_cientifica.py + E18_analisis_corregido.m", "fecha": "2026-12-13 18:09:52"}, "tiempo": {"definicion": "Mediana (t50) y percentil 95 (t95) de 20 ejecuciones consecutivas del motor en Python puro.", "formula": "t50 = median(t_1..t_20); t95 = P95(t_1..t_20) [ms]", "umbral_aceptacion": "t95 <= 50 ms para respuesta interactiva en Tuning", "valores": {"n_corridas": 20, "v0_t50_ms": 7.0546, "v0_t95_ms": 9.7471, "v1_t50_ms": 0.1534, "v1_t95_ms": 0.2011}, "cumple": true, "script": "tests/test_m7_metricas.py", "fecha": "2026-12-13 18:09:52"}, "robustez": {"definicion": "Fraccion R de escenarios perturbados (±20 % en tau y DeltaL, ±10 % en K, N=200 muestras estratificadas) que preservan la misma conclusion operativa sin inestabilidad flip.", "formula": "R = #{escenarios con igual decision y sin flip} / N", "umbral_aceptacion": "R >= 0.85; refinamiento h/2 < 1e-9 dB; spread 3 CI < 1e-9 dB", "valores": {"R": 1.0, "N_perturbaciones": 200, "coincidencias": 200, "error_refinamiento_h2_dB": 1.2434497875801753e-14, "spread_3CI_dB": 0.0}, "cumple": true, "script": "tests/test_m7_metricas.py + tests/test_artefactos.py", "fecha": "2026-12-13 18:09:52"}, "utilidad": {"definicion": "Reduccion teorica de altura de mastil Delta_d condicionada al modelo v0 respecto a la frontera geometrica b = a y respecto al criterio estatico 0.6*F1 (ITU-R P.526-15 a 26 GHz, 200 m).", "formula": "Delta_d(vs b=a) = a - b_crit; Delta_d(vs 0.6*F1) = (0.6*F1 + a) - b_crit", "umbral_aceptacion": "Delta_d > 0 cm (reserva temporal positiva aprovechable)", "valores": {"b_crit_v0_m": 0.438673, "delta_d_vs_contacto_cm": 16.1327, "delta_d_vs_itur_06F1_cm": 61.6902, "regret_validacion_campo": "Pendiente (requiere campana costera TRL 5)"}, "cumple": true, "script": "tests/test_m7_metricas.py", "fecha": "2026-12-13 18:09:52"}}, "radar_normalizado": {"ejes": ["Error (1 - RMSE/5dB)", "Tiempo (velocidad)", "Robustez (R)", "Utilidad (Delta_d)"], "valores_0_1": [0.6444, 0.95, 1.0, 0.8066], "nota": "Ejes normalizados a [0, 1] exclusivamente desde los resultados calculados arriba."}}, "trl": {"escala": "Escala de 6 niveles del curso M&S 2026-II (acumulativa con evidencia enlazada)", "trl_actual": 4, "trl_meta_feria": 4, "auditoria_honesta": "Se mantiene TRL 4 tras auditoria estricta: la nueva interfaz EDA tipo Keysight ADS mejora la inspeccion y usabilidad, pero NO eleva el TRL porque la validacion en entorno costero real con datos de campo propios sigue pendiente (Hito TRL 5).", "niveles": [{"nivel": 1, "nombre": "Principios basicos y formulacion", "estado": "cumplido", "evidencia": "Pregunta Faro, modelo semilla de filtro de potencia en 3 lentes y supuestos declarados.", "enlaces": ["p1_modelo/supuestos.md", "p1_modelo/models/v0.py"]}, {"nivel": 2, "nombre": "Concepto tecnologico y analisis matematico", "estado": "cumplido", "evidencia": "Equilibrios, multiplicador estroboscopico rho = exp(-T/tau), bifurcacion flip exacta K/Es = 2 y saturacion en borde p_max.", "enlaces": ["p1_modelo/equilibrios_estabilidad.md", "p2_atlas/W2_Bifurcacion_Protocolo.md"]}, {"nivel": 3, "nombre": "Prueba de concepto numerica y verificacion x2", "estado": "cumplido", "evidencia": "Verificacion analitica vs numerica (< 1e-12), paso h vs h/2, 3 CI, ida/vuelta sin histeresis, Simulink (4.02e-7) y Atlas A1-A9.", "enlaces": ["tests/test_aceptacion_cientifica.py", "tests/test_verificacion_x2.py", "p2_atlas/run_atlas_v1.py"]}, {"nivel": 4, "nombre": "Validacion de laboratorio y paquete integrado", "estado": "cumplido", "evidencia": "Contraste con dataset publico KU Leuven 26 GHz (DOI 10.48804/UBHZKF, RMSE prueba 1.72-1.84 dB), contraste ITU-R P.526-15, DOI Zenodo 10.5281/zenodo.25129605 y plataforma HORIZON RF Dynamics Studio verificada.", "enlaces": ["p3_dashboard/data/literatura.json", "p3_dashboard/data/metricas.json", "tests/test_m5.py"]}, {"nivel": 5, "nombre": "Validacion en entorno relevante (campo costero + paquetes)", "estado": "pendiente", "evidencia": "Pendiente: requiere acoplamiento difraccion-filtro-APC, modelo de perdida de paquetes (PER) y campana de medicion en corredor costero de Santa Marta.", "enlaces": ["p1_modelo/roadmap.md"]}, {"nivel": 6, "nombre": "Demostracion de prototipo en entorno operativo", "estado": "pendiente", "evidencia": "Pendiente: integracion con telemetria en vivo de un enlace fijo real y piloto de decision con operador local.", "enlaces": ["p1_modelo/roadmap.md"]}], "siguientes_hitos": [{"hito": "Hito 1 · Transicion a TRL 5 (Extension experimental v2 + datos costeros)", "entregable": "Modelo HORIZON-Core v2 con acoplamiento difraccion ITU-R P.526 + filtro + APC + modulo de perdida de paquetes (PER) y contraste contra mediciones de campo en relieve costero (tesis GIDEAM).", "criterio_medible": "RMSE de margen predicho <= 2.0 dB sobre al menos 20 eventos de obstruccion real en corredor costero y prediccion de PER con error <= 5 %.", "fecha_objetivo": "2027-03-30 (semestre siguiente de tesis)", "riesgo_principal": "Acceso restringido a equipos de medicion en banda milimetrica (26 GHz) o condiciones meteorologicas extremas durante la campana.", "recursos_hmp": {"humanos": "Investigador tesista (E18) + direccion y codireccion GIDEAM (2 docentes).", "materiales": "Analizador de espectro/receptor SDR banda alta o trazas Ray Tracing calibradas de Santa Marta + estacion meteorologica.", "presupuesto": "Recursos de laboratorio GIDEAM y software academico (sin costo comercial externo adicional)."}}, {"hito": "Hito 2 · Transicion a TRL 6 (Piloto operativo con operador local)", "entregable": "Servicio HORIZON conectado a telemetria SNMP/CSV de un enlace microondas fijo con alertas de saturacion APC y recomendaciones auditables de altura.", "criterio_medible": "Operacion continua durante 30 dias con tiempo de respuesta < 100 ms por ciclo y validacion de decisiones por el jefe de infraestructura (concordancia >= 85 %).", "fecha_objetivo": "2027-07-15", "riesgo_principal": "Latencia en lectura de telemetria real o divergencia por lluvia tropical intensa no modelada (requiere ITU-R P.838).", "recursos_hmp": {"humanos": "Tesista + 1 ingeniero de campo del operador aliado.", "materiales": "Servidor ligero de telemetria y enlace fijo piloto con registro de RSSI.", "presupuesto": "Convenio academico Universidad del Magdalena - operador regional."}}]}, "bibtex": "@techreport{ITUR_P526_15,\n  author       = {{International Telecommunication Union}},\n  title        = {Recommendation ITU-R P.526-15: Propagation by diffraction},\n  institution  = {ITU Radiocommunication Sector (ITU-R)},\n  year         = {2019},\n  address      = {Geneva, Switzerland},\n  url          = {https://www.itu.int/rec/R-REC-P.526-15-201910-I/en},\n  note         = {Recomendacion tecnica normativa de referencia estatica (no es un articulo revisado por pares)}\n}\n\n@article{Wang2017_26GHz,\n  author       = {Wang, Qi and Zhao, Xiongwen and Li, Shu and Wang, Mengjun and Sun, Shaohui and Hong, Wei},\n  title        = {Attenuation by a Human Body and Trees as well as Material Penetration Loss in 26 and 39 GHz Millimeter Wave Bands},\n  journal      = {International Journal of Antennas and Propagation},\n  year         = {2017},\n  volume       = {2017},\n  pages        = {2961090},\n  doi          = {10.1155/2017/2961090},\n  url          = {https://doi.org/10.1155/2017/2961090},\n  note         = {Articulo revisado por pares sobre atenuacion por cuerpo humano, vegetacion y materiales en 26 y 39 GHz}\n}\n\n@article{Zhao2017_LAWP,\n  author       = {Zhao, Xiongwen and Wang, Qi and Li, Shu and Geng, Suiyan and Hong, Wei},\n  title        = {Attenuation by Human Bodies at 26- and 39.5-GHz Millimeter Wavebands},\n  journal      = {IEEE Antennas and Wireless Propagation Letters},\n  year         = {2017},\n  volume       = {16},\n  pages        = {1229--1232},\n  doi          = {10.1109/LAWP.2016.2629023},\n  url          = {https://doi.org/10.1109/LAWP.2016.2629023},\n  note         = {Articulo revisado por pares: atenuacion maxima frontal medida de 12.53 dB a 26 GHz con difraccion filo de cuchillo multiple}\n}\n\n@misc{KULeuven_26GHz_Dataset,\n  author       = {{KU Leuven}},\n  title        = {26 GHz Communication Channel Dataset for Domain Shift Invariant Blockage Prediction},\n  year         = {2022},\n  publisher    = {KU Leuven RDR},\n  doi          = {10.48804/UBHZKF},\n  url          = {https://doi.org/10.48804/UBHZKF},\n  note         = {Dataset experimental publico en 26 GHz. Archivos usados en E18: datafile IDs 27794, 27843, 27183 (calibracion 1-3) y 27696, 27515 (prueba 4-5)}\n}\n"};
+window.__HORIZON_MODELS__ = [{"id": "v0", "semver": "0.2.0", "nombre": "HORIZON-Core v0 (Modelo Semilla · 3 lentes y filtro por tramos)", "ecuaciones": "h(t)=b+a*cos(2*pi*t/T); dx/dt=(u(h)-x)/tau; M(t)=M0+10*log10(x)-Aa", "supuestos": ["Transmisor y receptor fijos con obstrucción periódica de período T = 4 s.", "Filtro de potencia lineal de primer orden con tau = 0.25 s (evaluado en potencia lineal, antes de convertir a dB).", "Tres lentes verificados: lineal, no lineal suave (tanh, eps = 0.08 m) y no suave por tramos con guarda h(t) = 0.", "Sin lazo de control adaptativo de potencia (lineal por modos, multiplicador estroboscópico rho = exp(-T/tau))."], "cambios": "Versión semilla base (Semana 1) con 3 lentes, detección exacta de múltiples cruces de guarda y métricas de recuperación.", "fuente": "propio", "params": {"b": {"default": 0.439, "unit": "m", "min": -1.15, "max": 1.15}, "a": {"default": 0.6, "unit": "m", "min": 0.0, "max": 0.9}, "T": {"default": 4.0, "unit": "s", "min": 1.0, "max": 10.0}, "tau": {"default": 0.25, "unit": "s", "min": 0.05, "max": 1.0}, "DeltaL": {"default": 20.0, "unit": "dB", "min": 5.0, "max": 35.0}, "M0": {"default": 15.0, "unit": "dB", "min": 5.0, "max": 25.0}, "Aa": {"default": 0.0, "unit": "dB", "min": 0.0, "max": 10.0}, "eps": {"default": 0.08, "unit": "m", "min": 0.01, "max": 0.3}}}, {"id": "lit-ITUR-P526", "semver": "P.526-15", "nombre": "ITU-R P.526-15 (Difracción estática Fresnel)", "ecuaciones": "F1 = sqrt(lambda*d1*d2/(d1+d2)), v = -sqrt(2)*h/F1, J(v) = 6.9 + 20*log10(sqrt((v-0.1)^2+1)+v-0.1)", "supuestos": ["Obstáculo idealizado como filo de cuchillo delgado único.", "Evaluación instantánea estática sin memoria temporal del receptor.", "Criterio conservador de despeje >= 0.6*F1 para pérdida 0 dB."], "cambios": "Referencia externa estándar de la literatura para contraste en M6.", "fuente": "ITU-R Recommendation P.526-15 (2019), Propagation by diffraction, International Telecommunication Union.", "params": {"f_ghz": {"default": 26.0, "unit": "GHz", "min": 3.5, "max": 60.0}, "d_m": {"default": 200.0, "unit": "m", "min": 50.0, "max": 2000.0}, "b": {"default": 0.439, "unit": "m", "min": -1.15, "max": 1.15}, "a": {"default": 0.6, "unit": "m", "min": 0.0, "max": 0.9}, "M0": {"default": 15.0, "unit": "dB", "min": 5.0, "max": 25.0}, "Aa": {"default": 0.0, "unit": "dB", "min": 0.0, "max": 10.0}}}, {"id": "v1", "semver": "1.1.0", "nombre": "HORIZON-Core v1.1.0 (Control Adaptativo APC con K y Es separados)", "ecuaciones": "p_{k+1} = sat_{[p_min,p_max]}(p_k + K*tanh((mr - (M_v0 + p_k))/Es)); Flip interior en K/Es = 2; Borde en p* = p_max", "supuestos": ["Controlador discreto de potencia por ciclo T = 4 s con saturación dura de hardware [p_min, p_max] y parámetros separados K y Es.", "El criterio flip K/Es = 2 aplica al equilibrio interior no saturado; el régimen efectivo se verifica siempre por iteración.", "La frecuencia f_ghz y distancia d_m se usan en la referencia geométrica de Fresnel (ITU-R P.526-15), no directamente en el mapa APC.", "La pérdida de paquetes (PER) y el acoplamiento difracción-filtro-APC quedan planificados como extensión experimental posterior."], "cambios": "Separa explícitamente K y Es (Es = 2 dB), distingue déficit respecto a mr de caída bajo 0 dB, y añade detector de período 1/2, telaraña y exponente de Lyapunov discreto.", "fuente": "propio", "params": {"f_ghz": {"default": 26.0, "unit": "GHz", "min": 3.5, "max": 60.0}, "d_m": {"default": 200.0, "unit": "m", "min": 50.0, "max": 2000.0}, "b": {"default": 0.2, "unit": "m", "min": -1.15, "max": 1.15}, "a": {"default": 0.6, "unit": "m", "min": 0.0, "max": 0.9}, "T": {"default": 4.0, "unit": "s", "min": 1.0, "max": 10.0}, "tau": {"default": 0.25, "unit": "s", "min": 0.05, "max": 1.0}, "DeltaL": {"default": 20.0, "unit": "dB", "min": 5.0, "max": 35.0}, "M0": {"default": 15.0, "unit": "dB", "min": 5.0, "max": 25.0}, "Aa": {"default": 0.0, "unit": "dB", "min": 0.0, "max": 10.0}, "mr": {"default": 3.0, "unit": "dB", "min": 0.0, "max": 10.0}, "K": {"default": 3.0, "unit": "dB", "min": 0.2, "max": 7.0}, "Es": {"default": 2.0, "unit": "dB", "min": 0.5, "max": 4.0}, "p_min": {"default": 0.0, "unit": "dB", "min": 0.0, "max": 5.0}, "p_max": {"default": 12.0, "unit": "dB", "min": 2.0, "max": 18.0}}}];
+</script>
+<script>
+/* engine_client.js · Cliente de API Python HORIZON-Core con respaldo JS 1:1 para distribucion offline */
+(function (global) {
+  "use strict";
+
+  const C_LIGHT = 299792458.0;
+
+  function holgura(t, p) {
+    return p.b + p.a * Math.cos((2.0 * Math.PI * t) / p.T);
+  }
+
+  function inputPiecewise(t, p) {
+    const r = Math.pow(10.0, -p.DeltaL / 10.0);
+    return holgura(t, p) < 0.0 ? r : 1.0;
+  }
+
+  function inputSmooth(t, p) {
+    const r = Math.pow(10.0, -p.DeltaL / 10.0);
+    const eps = Math.max(p.eps || 0.08, 1e-6);
+    const h = holgura(t, p);
+    return r + (1.0 - r) * 0.5 * (1.0 + Math.tanh(h / eps));
+  }
+
+  function inputLinear(t, p) {
+    const r = Math.pow(10.0, -p.DeltaL / 10.0);
+    const eps = Math.max(p.eps || 0.08, 1e-6);
+    const h = holgura(t, p);
+    const u = 0.5 * (1.0 + r) + (1.0 - r) * (h / (2.0 * eps));
+    return Math.min(Math.max(u, r), 1.0);
+  }
+
+  function guardCrossings(p) {
+    if (p.a <= 1e-15 || p.b >= p.a || p.b <= -p.a) return [];
+    const theta = Math.acos(-p.b / p.a);
+    const tEnter = (p.T * theta) / (2.0 * Math.PI);
+    return [
+      [tEnter, "entrada_bloqueo"],
+      [p.T - tEnter, "salida_bloqueo"],
+    ];
+  }
+
+  function analyticPeriodicV0(p) {
+    const r = Math.pow(10.0, -p.DeltaL / 10.0);
+    let xMin, blk;
+    if (p.a <= 1e-15) {
+      xMin = p.b >= 0 ? 1.0 : r;
+      blk = p.b >= 0 ? 0.0 : 100.0;
+    } else if (p.b >= p.a) {
+      xMin = 1.0;
+      blk = 0.0;
+    } else if (p.b <= -p.a) {
+      xMin = r;
+      blk = 100.0;
+    } else {
+      const theta = Math.acos(-p.b / p.a);
+      const tVis = (p.T * theta) / Math.PI;
+      const tBlk = p.T - tVis;
+      const ev = Math.exp(-tVis / p.tau);
+      const eb = Math.exp(-tBlk / p.tau);
+      const xMax = (1.0 - ev + r * ev * (1.0 - eb)) / (1.0 - ev * eb);
+      xMin = r + (xMax - r) * eb;
+      blk = (100.0 * tBlk) / p.T;
+    }
+    const Mmin = p.M0 + 10.0 * Math.log10(Math.max(xMin, 1e-15)) - (p.Aa || 0.0);
+    return { xMin, Mmin, blk };
+  }
+
+  function analyticBCritV0(p, mThresh = 0.0) {
+    if (p.a <= 1e-15) return 0.0;
+    const mLo = analyticPeriodicV0({ ...p, b: -p.a }).Mmin;
+    const mHi = analyticPeriodicV0({ ...p, b: p.a }).Mmin;
+    if (mHi < mThresh) return NaN;
+    if (mLo >= mThresh) return -p.a;
+    let lo = -p.a, hi = p.a;
+    for (let i = 0; i < 65; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (analyticPeriodicV0({ ...p, b: mid }).Mmin < mThresh) lo = mid;
+      else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  function advanceExp(ta, tb, xa, isBlk, r, tau) {
+    const u = isBlk ? r : 1.0;
+    return u + (xa - u) * Math.exp(-(tb - ta) / tau);
+  }
+
+  function stepExactPiecewise(t0, t1, x0, p) {
+    const r = Math.pow(10.0, -p.DeltaL / 10.0);
+    if (p.a <= 1e-15 || p.b >= p.a) return advanceExp(t0, t1, x0, p.b < 0.0, r, p.tau);
+    if (p.b <= -p.a) return advanceExp(t0, t1, x0, true, r, p.tau);
+    const theta = Math.acos(-p.b / p.a);
+    const tEnterBase = (p.T * theta) / (2.0 * Math.PI);
+    const tExitBase = p.T - tEnterBase;
+    const kStart = Math.floor(t0 / p.T) - 1;
+    const kEnd = Math.ceil(t1 / p.T) + 1;
+    const evs = [];
+    for (let k = kStart; k <= kEnd; k++) {
+      const e1 = k * p.T + tEnterBase;
+      const e2 = k * p.T + tExitBase;
+      if (e1 > t0 && e1 < t1) evs.push(e1);
+      if (e2 > t0 && e2 < t1) evs.push(e2);
+    }
+    evs.sort((a, b) => a - b);
+    const pts = [t0, ...evs, t1];
+    let x = x0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const tm = 0.5 * (pts[i] + pts[i + 1]);
+      x = advanceExp(pts[i], pts[i + 1], x, holgura(tm, p) < 0.0, r, p.tau);
+    }
+    return x;
+  }
+
+  function rk4Step(uFn, t, x, dt, p) {
+    const f = (tt, xx) => (uFn(tt, p) - xx) / p.tau;
+    const k1 = f(t, x);
+    const k2 = f(t + 0.5 * dt, x + 0.5 * dt * k1);
+    const k3 = f(t + 0.5 * dt, x + 0.5 * dt * k2);
+    const k4 = f(t + dt, x + dt * k3);
+    return x + (dt / 6.0) * (k1 + 2 * k2 + 2 * k3 + k4);
+  }
+
+  function simulateV0Local(p, nSteps = 320, nCycles = 3, lens = "piecewise", x0 = 1.0) {
+    const dt = p.T / nSteps;
+    const uFn = lens === "smooth" ? inputSmooth : lens === "linear" ? inputLinear : inputPiecewise;
+    const stepFn = (ta, tb, xa) =>
+      lens === "piecewise" ? stepExactPiecewise(ta, tb, xa, p) : rk4Step(uFn, ta, xa, tb - ta, p);
+
+    let x = x0, t = 0.0;
+    for (let i = 0; i < (nCycles - 1) * nSteps; i++) {
+      x = stepFn(t, t + dt, x);
+      t += dt;
+    }
+
+    const crossings = guardCrossings(p);
+    let grid = [];
+    for (let i = 0; i <= nSteps; i++) grid.push((p.T * i) / nSteps);
+    if (lens === "piecewise") {
+      crossings.forEach(([te]) => {
+        if (te > 0 && te < p.T) grid.push(te);
+      });
+      grid = Array.from(new Set(grid)).sort((a, b) => a - b);
+    }
+
+    const ts = [], hs = [], us = [], xs = [], ms = [];
+    for (let i = 0; i < grid.length; i++) {
+      const tc = grid[i];
+      ts.push(tc);
+      hs.push(holgura(tc, p));
+      us.push(uFn(tc, p));
+      xs.push(x);
+      ms.push(p.M0 + 10.0 * Math.log10(Math.max(x, 1e-15)) - (p.Aa || 0.0));
+      if (i < grid.length - 1) x = stepFn(tc, grid[i + 1], x);
+    }
+
+    const an = analyticPeriodicV0(p);
+    const bCrit = analyticBCritV0(p, 0.0);
+    const rho = Math.exp(-p.T / p.tau);
+    let idxMin = 0;
+    for (let i = 1; i < ms.length; i++) if (ms[i] < ms[idxMin]) idxMin = i;
+    const negIntervals = [];
+    let inNeg = false, tStart = 0;
+    for (let i = 0; i < ts.length; i++) {
+      if (ms[i] < 0 && !inNeg) { inNeg = true; tStart = ts[i]; }
+      else if (ms[i] >= 0 && inNeg) { inNeg = false; negIntervals.push([tStart, ts[i]]); }
+    }
+    if (inNeg) negIntervals.push([tStart, ts[ts.length - 1]]);
+    const negDur = negIntervals.reduce((acc, [a, b]) => acc + (b - a), 0);
+    let rec = 0;
+    if (crossings.length && negIntervals.length) {
+      const tExit = crossings[1][0];
+      const lastEnd = negIntervals[negIntervals.length - 1][1];
+      if (lastEnd > tExit) rec = lastEnd - tExit;
+    }
+    return {
+      lens, t: ts, h: hs, u: us, x: xs, M: ms,
+      M_min: ms[idxMin], t_M_min: ts[idxMin], M_max: Math.max(...ms),
+      M_min_analytic: an.Mmin, x_min_analytic: an.xMin,
+      b_crit: bCrit, height_saving_vs_a_cm: isNaN(bCrit) ? 0 : (p.a - bCrit) * 100,
+      rho, blockage_pct: an.blk, blockage_duration_s: (p.T * an.blk) / 100,
+      outage_pct: (100 * negDur) / p.T, outage_duration_s: negDur,
+      neg_intervals: negIntervals, recovery_s: rec, guard_crossings: crossings,
+      geom_regime: p.b >= p.a ? "VISIBLE" : p.b <= -p.a ? "SOMBRA" : "ALTERNA",
+      decision: ms[idxMin] >= 0 ? "CONSERVAR MÁSTIL (filtro sostiene M >= 0 dB)" : "SUBIR MÁSTIL O ACTIVAR APC (v1)",
+    };
+  }
+
+  function fresnelRadius(fGhz, dM) {
+    const lam = C_LIGHT / (fGhz * 1e9);
+    return Math.sqrt((lam * (dM / 2) * (dM / 2)) / dM);
+  }
+
+  function kedLossDb(hM, fGhz, dM) {
+    const f1 = fresnelRadius(fGhz, dM);
+    const v = (-Math.SQRT2 * hM) / f1;
+    if (v <= -0.78) return 0.0;
+    const val = Math.sqrt((v - 0.1) * (v - 0.1) + 1.0) + v - 0.1;
+    return Math.max(0.0, 6.9 + 20.0 * Math.log10(val));
+  }
+
+  function simulateIturLocal(p, nSteps = 320) {
+    const f1 = fresnelRadius(p.f_ghz, p.d_m);
+    const c60 = 0.6 * f1;
+    const ts = [], hs = [], losses = [], ms = [];
+    for (let i = 0; i <= nSteps; i++) {
+      const t = (p.T * i) / nSteps;
+      const h = holgura(t, p);
+      const L = kedLossDb(h, p.f_ghz, p.d_m);
+      ts.push(t); hs.push(h); losses.push(L); ms.push(p.M0 - L - (p.Aa || 0));
+    }
+    const hMin = Math.min(...hs), mMin = Math.min(...ms);
+    return {
+      t: ts, h: hs, M: ms, loss_db: losses, F1_m: f1, clearance_60_m: c60,
+      M_min: mMin, h_min: hMin,
+      outage_pct: (100 * ms.filter((m) => m < 0).length) / ms.length,
+      decision: hMin >= c60 ? "CONSERVAR MÁSTIL" : "SUBIR MÁSTIL (viola 0.6 F1)",
+    };
+  }
+
+  function simulateV1Local(p, nIter = 200, p0 = 0.5) {
+    const an = analyticPeriodicV0(p);
+    const Mbase = an.Mmin;
+    const f1 = fresnelRadius(p.f_ghz, p.d_m);
+    const ratio = p.K / p.Es;
+    const pReq = p.mr - Mbase;
+    const pAppliedEq = Math.min(Math.max(pReq, p.p_min), p.p_max);
+    const deficit = Math.max(0.0, pReq - p.p_max);
+    const ks = [], ps = [Math.min(Math.max(p0, p.p_min), p.p_max)], ms = [Mbase + ps[0]], es = [p.mr - ms[0]];
+    ks.push(0);
+    for (let k = 1; k <= nIter; k++) {
+      const pk = ps[ps.length - 1];
+      const ek = p.mr - (Mbase + pk);
+      const pn = Math.min(Math.max(pk + p.K * Math.tanh(ek / p.Es), p.p_min), p.p_max);
+      ks.push(k); ps.push(pn); ms.push(Mbase + pn); es.push(p.mr - (Mbase + pn));
+    }
+    const tailP = ps.slice(-40), tailM = ms.slice(-40);
+    const pTailMin = Math.min(...tailP), pTailMax = Math.max(...tailP);
+    const ampOsc = pTailMax - pTailMin;
+    const mSteadyMin = Math.min(...tailM);
+    let period = 1;
+    if (ampOsc > 1e-4) {
+      let d2 = 0;
+      for (let i = 2; i < tailP.length; i++) d2 = Math.max(d2, Math.abs(tailP[i] - tailP[i - 2]));
+      period = d2 < 1e-3 ? 2 : 0;
+    }
+    let lyapSum = 0;
+    tailP.forEach((pk) => {
+      const ek = p.mr - (Mbase + pk);
+      const raw = pk + p.K * Math.tanh(ek / p.Es);
+      let d = 0;
+      if (raw > p.p_min && raw < p.p_max) {
+        const ch = Math.cosh(ek / p.Es);
+        d = Math.abs(1 - (p.K / p.Es) / (ch * ch));
+      }
+      lyapSum += Math.log(Math.max(d, 1e-12));
+    });
+    const satUp = pReq > p.p_max + 1e-9;
+    const satLo = pReq < p.p_min - 1e-9;
+    const flip = !satUp && !satLo && ratio > 2.0 && ampOsc > 1e-4;
+    const outage = mSteadyMin < 0;
+    let regime, regimeCode;
+    if (satUp && outage) { regime = "SATURADO CON CAÍDA (M < 0 dB)"; regimeCode = "SATURADO_CAIDA"; }
+    else if (satUp) { regime = "INCUMPLIMIENTO DE MARGEN OBJETIVO (saturado en p_max, enlace activo M >= 0 dB)"; regimeCode = "SATURADO_BORDE"; }
+    else if (flip && period === 2) { regime = "ÓRBITA PERÍODO 2 ESTABLE (flip activo K/Es > 2)"; regimeCode = "FLIP_P2"; }
+    else if (flip) { regime = "INESTABLE FLIP (oscilación K/Es > 2)"; regimeCode = "FLIP_OSC"; }
+    else if (Mbase >= p.mr) { regime = "ESTABLE SIN REFUERZO (conservar mástil)"; regimeCode = "ESTABLE_LIBRE"; }
+    else { regime = "RESCATADO POR APC (punto fijo estable)"; regimeCode = "RESCATADO_APC"; }
+    return {
+      k: ks, p_tx: ps, M_cycle: ms, error_cycle: es, M_base_v0: Mbase,
+      M_steady_min: mSteadyMin, M_final: ms[ms.length - 1], p_final: ps[ps.length - 1],
+      p_tail_min: pTailMin, p_tail_max: pTailMax, p_req: pReq, p_applied_eq: pAppliedEq,
+      deficit_target_db: deficit, outage, target_met: mSteadyMin >= p.mr - 1e-3,
+      gain_ratio: ratio, multiplier_interior: 1 - ratio, period,
+      lyapunov: lyapSum / tailP.length, amp_osc_db: ampOsc, F1_m: f1,
+      blockage_pct: an.blk, saturated: satUp, flip_active: flip, regime, regime_code: regimeCode,
+    };
+  }
+
+  function cobwebLocal(p, nSteps = 35, p0 = 0.5) {
+    const Mbase = analyticPeriodicV0(p).Mmin;
+    const grid = [], fGrid = [];
+    for (let i = 0; i <= 100; i++) {
+      const pk = p.p_min + ((p.p_max - p.p_min) * i) / 100;
+      const ek = p.mr - (Mbase + pk);
+      grid.push(pk);
+      fGrid.push(Math.min(Math.max(pk + p.K * Math.tanh(ek / p.Es), p.p_min), p.p_max));
+    }
+    const cx = [p0], cy = [p0];
+    let pk = Math.min(Math.max(p0, p.p_min), p.p_max);
+    for (let i = 0; i < nSteps; i++) {
+      const ek = p.mr - (Mbase + pk);
+      const pn = Math.min(Math.max(pk + p.K * Math.tanh(ek / p.Es), p.p_min), p.p_max);
+      cx.push(pk, pn); cy.push(pn, pn);
+      pk = pn;
+    }
+    return { p_grid: grid, F_grid: fGrid, cobweb_x: cx, cobweb_y: cy, M_base_v0: Mbase };
+  }
+
+  function stroboscopicLocal(p) {
+    const r = Math.pow(10, -p.DeltaL / 10);
+    const x0s = [], fx0 = [];
+    for (let i = 0; i <= 40; i++) {
+      const x0 = r + ((1 - r) * i) / 40;
+      x0s.push(x0);
+      fx0.push(stepExactPiecewise(0, p.T, x0, p));
+    }
+    const rho = Math.exp(-p.T / p.tau);
+    const f0 = stepExactPiecewise(0, p.T, 0, p);
+    return { x0: x0s, Fx0: fx0, rho, F0: f0, x_star: f0 / (1 - rho) };
+  }
+
+  // Capa de comunicacion con fallback transparente
+  const IS_HTTP = window.location.protocol.startsWith("http");
+
+  async function apiGet(path, params) {
+    if (!IS_HTTP) throw new Error("Modo offline file://");
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    const resp = await fetch(path + qs, { cache: "no-store" });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    return await resp.json();
+  }
+
+  async function simulate(p) {
+    try {
+      return await apiGet("/api/simulate", p);
+    } catch (_) {
+      const t0 = performance.now();
+      const pw = simulateV0Local(p, 320, 3, "piecewise");
+      const sm = simulateV0Local(p, 320, 3, "smooth");
+      const ln = simulateV0Local(p, 320, 3, "linear");
+      const it = simulateIturLocal(p, 320);
+      const v1 = simulateV1Local(p, 200, 0.5);
+      return {
+        params: p,
+        v0_lenses: { piecewise: pw, smooth: sm, linear: ln, itur: it },
+        v1,
+        stroboscopic: stroboscopicLocal(p),
+        cobweb: cobwebLocal(p, 35, 0.5),
+        compute_ms: Number((performance.now() - t0).toFixed(3)),
+        solver: "JS HORIZON-Core Portable (Paridad 1:1 offline)",
+      };
+    }
+  }
+
+  async function compare(modelA, modelB, p) {
+    try {
+      return await apiGet("/api/compare", { ...p, model_a: modelA, model_b: modelB });
+    } catch (_) {
+      const runOne = (id) => {
+        if (id === "lit-ITUR-P526") return simulateIturLocal(p, 320);
+        if (id === "v1") {
+          const v1 = simulateV1Local(p, 200, 0.5);
+          const v0 = simulateV0Local(p, 320, 3, "piecewise");
+          const M = v0.M.map((m) => m + v1.p_final);
+          return { t: v0.t, h: v0.h, M, M_min: Math.min(...M), outage_pct: (100 * M.filter((m) => m < 0).length) / M.length, decision: v1.regime };
+        }
+        return simulateV0Local(p, 320, 3, "piecewise");
+      };
+      const a = runOne(modelA), b = runOne(modelB);
+      const diff = a.M.map((v, i) => (b.M[i] ?? b.M[b.M.length - 1]) - v);
+      const maxAbs = Math.max(...diff.map(Math.abs));
+      return {
+        model_a: { id: modelA, ...a },
+        model_b: { id: modelB, ...b },
+        t_common: a.t, M_a_common: a.M, M_b_common: b.M, diff_M_dB: diff,
+        max_abs_diff_dB: maxAbs,
+        rms_diff_dB: Math.sqrt(diff.reduce((s, d) => s + d * d, 0) / diff.length),
+        delta_M_min_dB: b.M_min - a.M_min,
+        delta_outage_pct: b.outage_pct - a.outage_pct,
+        identity_check_pass: modelA === modelB ? maxAbs < 1e-12 : null,
+      };
+    }
+  }
+
+  async function advanced(kind, p) {
+    try {
+      return await apiGet("/api/advanced", { ...p, kind });
+    } catch (_) {
+      const out = { params: p };
+      if (kind === "all" || kind === "continuation") {
+        const bs = [], pwF = [], pwR = [], pwO = [], bSm = [], smF = [], smR = [];
+        for (let i = 0; i <= 60; i++) bs.push(-1.15 + (2.3 * i) / 60);
+        let xf = 0.01;
+        bs.forEach((bv) => { const r = simulateV0Local({ ...p, b: bv }, 100, 3, "piecewise", xf); pwF.push(r.M_min); pwO.push(r.outage_pct); xf = r.x[r.x.length - 1]; });
+        let xr = 1.0;
+        [...bs].reverse().forEach((bv) => { const r = simulateV0Local({ ...p, b: bv }, 100, 3, "piecewise", xr); pwR.push(r.M_min); xr = r.x[r.x.length - 1]; });
+        pwR.reverse();
+        bs.filter((_, i) => i % 2 === 0).forEach((bv) => { bSm.push(bv); const r = simulateV0Local({ ...p, b: bv }, 80, 3, "smooth"); smF.push(r.M_min); smR.push(r.M_min); });
+        out.continuation = { b: bs, pw_fwd: pwF, pw_rev: pwR, pw_outage_pct: pwO, b_smooth: bSm, sm_fwd: smF, sm_rev: smR, max_hysteresis_pw_dB: Math.max(...pwF.map((v, i) => Math.abs(v - pwR[i]))), a: p.a, b_crit: analyticBCritV0(p, 0) };
+      }
+      if (kind === "all" || kind === "bifurcation") {
+        const ratio = [], pU = [], pL = [], lyap = [];
+        for (let i = 0; i <= 56; i++) {
+          const r = 0.4 + (2.8 * i) / 56;
+          const res = simulateV1Local({ ...p, K: r * p.Es }, 150, 0.5);
+          ratio.push(r); pU.push(res.p_tail_max); pL.push(res.p_tail_min); lyap.push(res.lyapunov);
+        }
+        out.bifurcation = { ratio, p_upper: pU, p_lower: pL, lyapunov: lyap, flip_crit: 2.0, p_max: p.p_max };
+      }
+      if (kind === "all" || kind === "codim2") {
+        const bs = [], avs = [], rats = [], zM = [], zR0 = [], zP = [], zV1 = [];
+        for (let i = 0; i < 25; i++) bs.push(-1.0 + (2.0 * i) / 24);
+        for (let j = 0; j < 19; j++) { avs.push(0.05 + (0.85 * j) / 18); rats.push(0.5 + (2.5 * j) / 18); }
+        avs.forEach((av) => {
+          const rm = [], rr = [], rp = [];
+          bs.forEach((bv) => {
+            const m = analyticPeriodicV0({ ...p, b: bv, a: av }).Mmin;
+            rm.push(Number(m.toFixed(3))); rr.push(bv >= av ? 2 : bv <= -av ? 0 : 1); rp.push(Number(Math.max(0, p.mr - m).toFixed(3)));
+          });
+          zM.push(rm); zR0.push(rr); zP.push(rp);
+        });
+        const cmap = { SATURADO_CAIDA: 0, SATURADO_BORDE: 1, FLIP_P2: 2, FLIP_OSC: 2, RESCATADO_APC: 3, ESTABLE_LIBRE: 4 };
+        rats.forEach((rv) => {
+          const row = [];
+          bs.forEach((bv) => row.push(cmap[simulateV1Local({ ...p, b: bv, K: rv * p.Es }, 70, 0.5).regime_code] ?? 3));
+          zV1.push(row);
+        });
+        out.codim2 = { b: bs, a: avs, ratio: rats, z_Mmin_ba: zM, z_regime_ba: zR0, z_preq_ba: zP, z_regime_v1: zV1, p_max: p.p_max };
+      }
+      return out;
+    }
+  }
+
+  async function advisor(constraints, p) {
+    try {
+      return await apiGet("/api/advisor", { ...p, ...constraints });
+    } catch (_) {
+      const mReq = Number(constraints.M_min_req ?? 0);
+      const mrT = Number(constraints.mr_target ?? 3);
+      const pAvail = Number(constraints.p_max_avail ?? 8);
+      const v0 = simulateV0Local(p, 240, 3, "piecewise");
+      const bCritMr = analyticBCritV0(p, mrT);
+      const apc = simulateV1Local({ ...p, mr: mrT, K: 2.8, Es: 2.0, p_max: pAvail }, 160, 0.5);
+      const pareto = [];
+      for (let i = 0; i <= 30; i++) {
+        const bv = -0.2 + ((p.a + 0.2) * i) / 30;
+        const m0 = analyticPeriodicV0({ ...p, b: bv }).Mmin;
+        const preq = Math.max(0, mrT - m0);
+        pareto.push({ b_m: Number(bv.toFixed(4)), p_req_dB: Number(preq.toFixed(3)), feasible: preq <= pAvail });
+      }
+      return {
+        any_feasible: v0.M_min >= mReq || !isNaN(bCritMr) || apc.M_steady_min >= mReq,
+        aviso_metodologico: "Decisiones condicionadas al modelo HORIZON y sus supuestos.",
+        alternatives: [
+          { id: "conservar_v0", estrategia: "Conservar geometria (solo filtro v0)", factible: v0.M_min >= mReq, b_m: p.b, delta_h_vs_actual_cm: 0, p_boost_dB: 0, K_Es: 0, M_min_dB: Number(v0.M_min.toFixed(3)), osc_dB: 0, costo_estimado: "No declarado", nota: v0.decision },
+          { id: "modificar_altura", estrategia: "Modificar altura (solo filtro v0)", factible: !isNaN(bCritMr), b_m: Number(Math.max(p.b, bCritMr).toFixed(4)), delta_h_vs_actual_cm: Number(((Math.max(p.b, bCritMr) - p.b) * 100).toFixed(1)), p_boost_dB: 0, K_Es: 0, M_min_dB: mrT, osc_dB: 0, costo_estimado: "No declarado", nota: "Ajuste de altura sobre b actual" },
+          { id: "ajustar_apc", estrategia: "Conservar geometria + APC (K/Es = 1.40)", factible: apc.M_steady_min >= mReq && !apc.flip_active, b_m: p.b, delta_h_vs_actual_cm: 0, p_boost_dB: Number(apc.p_final.toFixed(2)), K_Es: 1.4, M_min_dB: Number(apc.M_steady_min.toFixed(3)), osc_dB: Number(apc.amp_osc_db.toFixed(4)), costo_estimado: "No declarado", nota: apc.regime },
+        ],
+        pareto,
+      };
+    }
+  }
+
+  global.HorizonEngine = {
+    IS_HTTP,
+    apiGet,
+    simulate,
+    compare,
+    advanced,
+    advisor,
+    holgura,
+    fresnelRadius,
+    kedLossDb,
+  };
+})(window);
+
+</script>
+  <script>
+/* app.js · Controlador principal de HORIZON RF Dynamics Studio (Estilo EDA Keysight ADS) */
+(function () {
+  "use strict";
+
+  const PALETTE = {
+    primary: "#0D2B45",
+    secondary: "#008073",
+    accent: "#D98A16",
+    c1s: "#2A7DB8",
+    c1n: "#B5801E",
+    c2s: "#7C6BB0",
+    c2n: "#C2566B",
+    err: "#B91C1C",
+    ok: "#15803D",
+  };
+
+  const DEFAULT_PARAMS = {
+    b: 0.439, a: 0.60, T: 4.0, tau: 0.25,
+    DeltaL: 20.0, M0: 15.0, Aa: 0.0, eps: 0.08,
+    f_ghz: 26.0, d_m: 200.0,
+    mr: 3.0, K: 3.0, Es: 2.0, p_min: 0.0, p_max: 12.0,
+  };
+
+  const PARAM_SPECS = {
+    geom: [
+      { key: "b", label: "Holgura nominal b", unit: "m", min: -1.15, max: 1.15, step: 0.005 },
+      { key: "a", label: "Amplitud obstaculo a", unit: "m", min: 0.0, max: 0.90, step: 0.01 },
+      { key: "T", label: "Periodo T", unit: "s", min: 1.0, max: 10.0, step: 0.1 },
+    ],
+    filter: [
+      { key: "tau", label: "Constante filtro tau", unit: "s", min: 0.05, max: 1.0, step: 0.01 },
+      { key: "DeltaL", label: "Perdida bloqueo DeltaL", unit: "dB", min: 5.0, max: 35.0, step: 0.5 },
+      { key: "M0", label: "Margen nominal M0", unit: "dB", min: 5.0, max: 25.0, step: 0.5 },
+      { key: "Aa", label: "Atenuacion adicional Aa", unit: "dB", min: 0.0, max: 10.0, step: 0.2 },
+      { key: "eps", label: "Suavizado tanh eps", unit: "m", min: 0.01, max: 0.30, step: 0.01 },
+    ],
+    apc: [
+      { key: "K", label: "Ganancia APC K", unit: "dB", min: 0.2, max: 7.0, step: 0.1 },
+      { key: "Es", label: "Escala error Es", unit: "dB", min: 0.5, max: 4.0, step: 0.1 },
+      { key: "mr", label: "Margen objetivo mr", unit: "dB", min: 0.0, max: 10.0, step: 0.2 },
+      { key: "p_max", label: "Techo saturacion p_max", unit: "dB", min: 2.0, max: 18.0, step: 0.5 },
+      { key: "p_min", label: "Piso refuerzo p_min", unit: "dB", min: 0.0, max: 5.0, step: 0.2 },
+    ],
+    itur: [
+      { key: "f_ghz", label: "Frecuencia f (ITU-R)", unit: "GHz", min: 3.5, max: 60.0, step: 0.5 },
+      { key: "d_m", label: "Distancia enlace d", unit: "m", min: 50.0, max: 2000.0, step: 10.0 },
+    ],
+  };
+
+  const BLOCK_DOCS = {
+    tx: {
+      title: "Tx Enlace Fijo (26 GHz)",
+      version: "v0 / v1",
+      eq: "P_tx,k = P_tx,0 + p_k [dB], con p_k in [p_min, p_max]",
+      inputs: "Refuerzo p_k desde lazo APC (0 dB en v0)",
+      outputs: "Potencia transmitida hacia el canal radioelectrico",
+      assumptions: "Antenas fijas; frecuencia f_ghz y distancia d_m definen el radio de Fresnel F1 en la referencia ITU-R P.526-15.",
+    },
+    canal: {
+      title: "Canal Radioelectrico y Obstruccion",
+      version: "v0 (3 lentes) / ITU-R P.526-15",
+      eq: "h(t) = b + a*cos(2*pi*t/T); guarda h(t) = 0; u_pw = r si h < 0, 1 si h >= 0; u_sm = r + (1-r)*0.5*(1+tanh(h/eps))",
+      inputs: "b [m], a [m], T [s], DeltaL [dB], eps [m]",
+      outputs: "Holgura h(t) [m] y potencia incidente normalizada u(t) in [r, 1]",
+      assumptions: "Obstruccion periodica determinista; r = 10^(-DeltaL/10). Contacto geometrico en b = +-a.",
+    },
+    filtro: {
+      title: "Filtro Pasabajas de Potencia Lineal",
+      version: "v0 / v1",
+      eq: "tau * dx/dt = u(h(t)) - x(t); solucion analitica exacta por tramos; rho = exp(-T/tau)",
+      inputs: "Entrada normalizada u(t), constante de tiempo tau [s]",
+      outputs: "Potencia filtrada normalizada x(t) in [r, 1]",
+      assumptions: "El filtro actua sobre potencia lineal x(t) ANTES de convertir a dB (correccion historica clave de Semana 1).",
+    },
+    margen: {
+      title: "Calculo de Margen Neto M(t)",
+      version: "v0 / v1",
+      eq: "M_v0(t) = M0 + 10*log10(x(t)) - Aa; M_v1,k = M_min,v0 + p_k",
+      inputs: "x(t), M0 [dB], Aa [dB], p_k [dB]",
+      outputs: "Margen efectivo M(t) [dB], M_min [dB], duracion bajo 0 dB",
+      assumptions: "Umbral de servicio filtrado en M = 0 dB. Distingue frontera geometrica b = a de frontera de servicio b_crit.",
+    },
+    decision: {
+      title: "Modulo de Decision de Infraestructura",
+      version: "v0 / v1 / Design Advisor",
+      eq: "Conservar si M_min >= 0 dB y sin flip; modificar altura o activar APC en caso contrario",
+      inputs: "M_min [dB], regimen APC, restricciones de Design Advisor",
+      outputs: "Veredicto operativo condicionado al modelo",
+      assumptions: "Decision condicionada a supuestos del modelo; no sustituye validacion de campo TRL 5.",
+    },
+    apc: {
+      title: "Controlador Adaptativo de Potencia (APC)",
+      version: "v1.1.0",
+      eq: "p_{k+1} = sat_{[p_min, p_max]}(p_k + K * tanh((mr - (M_v0 + p_k)) / Es)); Flip interior en K/Es = 2",
+      inputs: "Error e_k = mr - M_k, ganancia K [dB], escala Es [dB], limites [p_min, p_max]",
+      outputs: "Refuerzo aplicado p_{k+1} [dB], diagnostico de periodo 1/2 y saturacion",
+      assumptions: "K y Es separados (Es = 2 dB). El criterio flip K/Es = 2 aplica al equilibrio interior no saturado.",
+    },
+  };
+
+  // 10 escenarios verificados del Modo Sustentacion (Shark Tank · Seccion 16)
+  const SHARK_SCENARIOS = [
+    { title: "Enlace inicialmente estable", tab: "schematic", params: { b: 0.70, a: 0.60, K: 3.0, Es: 2.0, p_max: 12.0, Aa: 0.0 }, desc: "b = 0.70 m > a = 0.60 m: linea de vista siempre libre, M_min = 15.0 dB." },
+    { title: "Cruce de frontera geometrica", tab: "datadisplay", params: { b: 0.50, a: 0.60, K: 3.0, Es: 2.0, p_max: 12.0, Aa: 0.0 }, desc: "b = 0.50 m < a: el obstaculo cruza la linea de vista pero el filtro sostiene M_min = 2.79 dB." },
+    { title: "Limite de servicio de v0", tab: "datadisplay", params: { b: 0.439, a: 0.60, K: 3.0, Es: 2.0, p_max: 12.0, Aa: 0.0 }, desc: "b = 0.439 m (b_crit = 0.43867 m): M_min = +0.012 dB, reduccion teorica de 16.13 cm frente a b = a." },
+    { title: "Configuracion bajo el umbral", tab: "datadisplay", params: { b: 0.20, a: 0.60, K: 3.0, Es: 2.0, p_max: 12.0, Aa: 0.0 }, desc: "b = 0.20 m: en v0 el margen cae a -4.25 dB y el enlace incumple el umbral de 0 dB." },
+    { title: "Activacion del lazo APC (v1)", tab: "datadisplay", params: { b: 0.20, a: 0.60, K: 3.8, Es: 2.0, p_max: 12.0, mr: 3.0, Aa: 0.0 }, desc: "v1 con K/Es = 1.9: converge establemente a p* = 7.25 dB y recupera el margen objetivo mr = 3.0 dB." },
+    { title: "Cruce del umbral Flip (K/Es > 2)", tab: "dynamics", params: { b: 0.20, a: 0.60, K: 4.2, Es: 2.0, p_max: 12.0, mr: 3.0, Aa: 0.0 }, desc: "K/Es = 2.1: bifurcacion flip con orbita de periodo 2 estable entre 6.48 y 8.03 dB." },
+    { title: "Saturacion en borde de hardware", tab: "datadisplay", params: { b: 0.0, a: 0.60, K: 2.5, Es: 2.0, p_max: 5.0, mr: 3.0, Aa: 0.0 }, desc: "b = 0 m, p_max = 5 dB: incumple mr = 3 dB, pero M_final = +0.14 dB permanece positivo (sin caida)." },
+    { title: "Design Advisor y frente de Pareto", tab: "advisor", params: { b: 0.20, a: 0.60, K: 3.0, Es: 2.0, p_max: 8.0, mr: 3.0, Aa: 0.0 }, desc: "Comparacion cuantitativa entre conservar geometria, elevar mastil, ajustar APC o ampliar p_max." },
+    { title: "Contraste con literatura y pruebas", tab: "validation", params: { b: 0.439, a: 0.60, K: 3.0, Es: 2.0, p_max: 12.0, Aa: 0.0 }, desc: "ITU-R P.526-15, articulos 26 GHz (Wang/Zhao 2017) y contraste KU Leuven (RMSE prueba 1.72-1.84 dB)." },
+    { title: "TRL actual, limitaciones e hitos", tab: "trl", params: { b: 0.439, a: 0.60, K: 3.0, Es: 2.0, p_max: 12.0, Aa: 0.0 }, desc: "TRL 4 auditado honestamente y ruta verificable hacia TRL 5 (campo costero + PER) y TRL 6." },
+  ];
+
+  const state = {
+    params: { ...DEFAULT_PARAMS },
+    activeTab: "schematic",
+    selectedBlock: "tx",
+    lens: "piecewise",
+    theme: "light",
+    sharkMode: false,
+    sharkIdx: 0,
+    simData: null,
+    advData: null,
+    p3Data: null,
+    models: [],
+    clock: { running: false, t: 0.0, k: 0, speed: 1.0, rafId: null, lastTs: null },
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function plotLayoutBase(title, xTitle, yTitle) {
+    const dark = state.theme === "dark";
+    return {
+      margin: { l: 52, r: 18, t: 26, b: 40 },
+      paper_bgcolor: dark ? "#181e27" : "#ffffff",
+      plot_bgcolor: dark ? "#181e27" : "#ffffff",
+      font: { family: "Inter, Segoe UI, sans-serif", size: 11, color: dark ? "#e2e8f0" : "#0f172a" },
+      title: title ? { text: title, font: { size: 11.5 } } : undefined,
+      xaxis: { title: xTitle, gridcolor: dark ? "#2b3646" : "#e2e8f0", zerolinecolor: "#94a3b8", showline: true, linecolor: "#94a3b8" },
+      yaxis: { title: yTitle, gridcolor: dark ? "#2b3646" : "#e2e8f0", zerolinecolor: "#94a3b8", showline: true, linecolor: "#94a3b8" },
+      legend: { orientation: "h", y: 1.13, x: 0, font: { size: 10 } },
+    };
+  }
+
+  function plotConfig() {
+    return { responsive: true, displaylogo: false, modeBarButtonsToRemove: ["lasso2d", "select2d"] };
+  }
+
+  // --- CONSTRUCCION DE CONTROLES TUNING ---
+  function buildTuningPanel() {
+    Object.entries(PARAM_SPECS).forEach(([group, specs]) => {
+      const container = $("tuning-" + group);
+      container.innerHTML = "";
+      specs.forEach((sp) => {
+        const row = document.createElement("div");
+        row.className = "param-row";
+        row.innerHTML = `
+          <div class="param-row-top">
+            <span class="param-label">${sp.label}</span>
+            <span class="param-input-wrap">
+              <input type="number" class="param-num" data-pkey="${sp.key}" value="${state.params[sp.key]}" min="${sp.min}" max="${sp.max}" step="${sp.step}" />
+              <span class="param-unit">${sp.unit}</span>
+            </span>
+          </div>
+          <input type="range" class="param-slider" data-pkey="${sp.key}" value="${state.params[sp.key]}" min="${sp.min}" max="${sp.max}" step="${sp.step}" />
+        `;
+        container.appendChild(row);
+      });
+    });
+
+    let debounceTimer = null;
+    document.querySelectorAll(".param-slider, .param-num").forEach((el) => {
+      el.addEventListener("input", (e) => {
+        const key = e.target.dataset.pkey;
+        const val = parseFloat(e.target.value);
+        if (isNaN(val)) return;
+        state.params[key] = val;
+        syncTuningInputs();
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => runSimulation(), 45);
+      });
+    });
+  }
+
+  function syncTuningInputs() {
+    document.querySelectorAll("[data-pkey]").forEach((el) => {
+      const k = el.dataset.pkey;
+      if (state.params[k] !== undefined) el.value = state.params[k];
+    });
+  }
+
+  // --- CARGA DE DATOS P3 (M1, M5, M6, M7, M8) ---
+  async function loadP3Metadata() {
+    try {
+      const [p3, mResp] = await Promise.all([
+        window.__HORIZON_P3_DATA__ ? Promise.resolve(window.__HORIZON_P3_DATA__) : HorizonEngine.apiGet("/api/p3_data"),
+        window.__HORIZON_MODELS__ ? Promise.resolve({ models: window.__HORIZON_MODELS__ }) : HorizonEngine.apiGet("/api/models"),
+      ]);
+      state.p3Data = p3;
+      state.models = mResp.models || [];
+    } catch (_) {
+      state.models = [
+        { id: "v0", semver: "0.2.0", nombre: "HORIZON-Core v0 (Modelo Semilla)" },
+        { id: "v1", semver: "1.1.0", nombre: "HORIZON-Core v1.1.0 (APC)" },
+        { id: "lit-ITUR-P526", semver: "P.526-15", nombre: "ITU-R P.526-15 (Difraccion estatica)" },
+      ];
+    }
+    renderP3Views();
+    populateCompareSelects();
+  }
+
+  function renderP3Views() {
+    if (!state.p3Data) return;
+    const { identidad, literatura, metricas, trl, bibtex } = state.p3Data;
+
+    // M1 Header + Explorer
+    if (identidad) {
+      $("hdr-title").textContent = identidad.nombre_interfaz;
+      $("hdr-package").textContent = `${identidad.marca_madre} ${identidad.version_paquete} · ${identidad.codigo_estudiante}`;
+      $("hdr-doi").textContent = `DOI: ${identidad.doi_zenodo}`;
+      $("m1-user").textContent = identidad.usuario_decide;
+      $("m1-decision").textContent = identidad.decision_una_frase;
+      $("m1-purpose").textContent = identidad.proposito_35_palabras;
+      $("m1-backing").textContent = identidad.respaldo;
+    }
+
+    // M8 TRL
+    if (trl) {
+      $("hdr-trl").textContent = `TRL ${trl.trl_actual} (meta ${trl.trl_meta_feria})`;
+      $("trl-audit-note").innerHTML = `<strong>Auditoria TRL ${trl.trl_actual}:</strong> ${trl.auditoria_honesta}`;
+      const tbLvl = $("tbl-trl-levels").querySelector("tbody");
+      tbLvl.innerHTML = trl.niveles.map((n) => `
+        <tr>
+          <td class="mono"><strong>TRL ${n.nivel}</strong></td>
+          <td>${n.nombre}</td>
+          <td class="mono">${n.estado.toUpperCase()}</td>
+          <td>${n.evidencia}</td>
+          <td class="mono">${(n.enlaces || []).join("<br/>")}</td>
+        </tr>
+      `).join("");
+
+      const tbMil = $("tbl-trl-milestones").querySelector("tbody");
+      tbMil.innerHTML = trl.siguientes_hitos.map((h) => `
+        <tr>
+          <td><strong>${h.hito}</strong></td>
+          <td>${h.entregable}</td>
+          <td>${h.criterio_medible}</td>
+          <td class="mono">${h.fecha_objetivo}</td>
+          <td>${h.riesgo_principal}</td>
+          <td><strong>H:</strong> ${h.recursos_hmp.humanos}<br/><strong>M:</strong> ${h.recursos_hmp.materiales}<br/><strong>P:</strong> ${h.recursos_hmp.presupuesto}</td>
+        </tr>
+      `).join("");
+    }
+
+    // M6 Literatura + KU Leuven 26 GHz
+    if (literatura) {
+      const ref = literatura.modelo_referencia_implementado;
+      let html = `<p><strong>Modelo implementado (${ref.id_registro}):</strong> ${ref.cita_apa7}</p>
+        <p class="mono" style="font-size:10.5px;color:var(--text-muted)">Tipo: ${ref.tipo_fuente}</p>
+        <p class="mono" style="font-size:10.5px">${ref.ecuacion_reproducida}</p>
+        <p>${ref.verificacion_reproduccion}</p><hr/>
+        <p><strong>Articulos revisados por pares verificados (26 GHz):</strong></p>`;
+      literatura.articulos_revisados_por_pares.forEach((a) => {
+        html += `<p style="margin-bottom:6px">${a.cita_apa7}<br/><span style="color:var(--text-muted)">${a.alcance} [${a.estado_implementacion}]</span></p>`;
+      });
+      $("lit-citations-box").innerHTML = html;
+
+      $("tbl-equiv").querySelector("tbody").innerHTML = literatura.tabla_equivalencia_variables.map((r) => `
+        <tr><td class="mono">${r.variable_horizon}</td><td class="mono">${r.equivalente_itur}</td><td>${r.nota}</td></tr>
+      `).join("");
+
+      const kl = literatura.contraste_experimental_kuleuven;
+      $("kl-meta").innerHTML = `<strong>${kl.dataset}</strong> (DOI: ${kl.doi}) · ${kl.split} · RX = ${kl.rx_seleccionado_base0} · Pulso: A = ${kl.amplitud_A_dB.toFixed(2)} dB, sigma = ${kl.ancho_sigma_s.toFixed(3)} s · Simulink err max = ${kl.simulink_verificacion.error_maximo.toExponential(2)}.<br/>${kl.tipo_evidencia}`;
+      $("tbl-kuleuven").querySelector("tbody").innerHTML = kl.registros.map((r) => `
+        <tr><td class="mono">${r.rep}</td><td>${r.grupo}</td><td class="mono">${r.datafile_id}</td><td class="num">${r.centro_s.toFixed(3)}</td><td class="num">${r.rmse_dB.toFixed(4)}</td><td class="num">${r.mae_dB.toFixed(4)}</td></tr>
+      `).join("");
+      renderKuLeuvenPlot(kl);
+    }
+    if (bibtex) $("bibtex-box").textContent = bibtex;
+
+    // M7 Metricas
+    if (metricas) {
+      const env = metricas.entorno;
+      $("m7-env").textContent = `${env.sistema_operativo} (${env.arquitectura}) · Python ${env.python_version} · ${metricas.fecha_generacion}`;
+      const tb = $("tbl-m7").querySelector("tbody");
+      tb.innerHTML = Object.entries(metricas.metricas).map(([k, m]) => `
+        <tr>
+          <td><strong>${k.toUpperCase()}</strong></td>
+          <td>${m.definicion}<br/><span class="mono" style="font-size:10.5px">${m.formula}</span></td>
+          <td class="mono">${m.umbral_aceptacion}</td>
+          <td class="mono">${Object.entries(m.valores).map(([vk, vv]) => `${vk}: ${typeof vv === "number" ? Number(vv).toPrecision(5) : vv}`).join("<br/>")}</td>
+          <td class="mono">${m.cumple ? "CUMPLE" : "PENDIENTE"}</td>
+          <td class="mono">${m.script}<br/>${m.fecha}</td>
+        </tr>
+      `).join("");
+      renderRadarM7(metricas.radar_normalizado);
+    }
+  }
+
+  function renderKuLeuvenPlot(kl) {
+    if (typeof Plotly === "undefined") return;
+    const regs = kl.registros;
+    Plotly.newPlot("plot-kuleuven", [
+      { x: regs.map((r) => `Rep ${r.rep} (${r.grupo[0]})`), y: regs.map((r) => r.rmse_dB), name: "RMSE [dB]", type: "bar", marker: { color: regs.map((r) => r.grupo === "Prueba" ? PALETTE.c2n : PALETTE.c1s) } },
+      { x: regs.map((r) => `Rep ${r.rep} (${r.grupo[0]})`), y: regs.map((r) => r.mae_dB), name: "MAE [dB]", type: "bar", marker: { color: PALETTE.secondary } },
+    ], { ...plotLayoutBase("Error por repeticion (Calibracion 1-3 vs Prueba 4-5)", "Registro KU Leuven 26 GHz", "Error [dB]"), barmode: "group" }, plotConfig());
+  }
+
+  function renderRadarM7(radar) {
+    if (typeof Plotly === "undefined" || !radar) return;
+    const rVals = [...radar.valores_0_1, radar.valores_0_1[0]];
+    const tVals = [...radar.ejes, radar.ejes[0]];
+    const dark = state.theme === "dark";
+    Plotly.newPlot("plot-radar-m7", [{
+      type: "scatterpolar", r: rVals, theta: tVals, fill: "toself",
+      line: { color: PALETTE.primary, width: 2 },
+      fillcolor: "rgba(13, 43, 69, 0.16)",
+      name: "HORIZON v1.0.0-rc",
+    }], {
+      margin: { l: 45, r: 45, t: 25, b: 25 },
+      paper_bgcolor: dark ? "#181e27" : "#ffffff",
+      font: { size: 11, color: dark ? "#e2e8f0" : "#0f172a" },
+      polar: { radialaxis: { visible: true, range: [0, 1], gridcolor: dark ? "#2b3646" : "#cbd5e1" } },
+      showlegend: false,
+    }, plotConfig());
+  }
+
+  function populateCompareSelects() {
+    const selA = $("cmp-a"), selB = $("cmp-b");
+    if (!selA || !selB) return;
+    const opts = state.models.map((m) => `<option value="${m.id}">${m.id} · ${m.semver}</option>`).join("");
+    selA.innerHTML = opts;
+    selB.innerHTML = opts;
+    if (state.models.some((m) => m.id === "v0")) selA.value = "v0";
+    if (state.models.some((m) => m.id === "lit-ITUR-P526")) selB.value = "lit-ITUR-P526";
+  }
+
+  // --- SIMULACION PRINCIPAL ---
+  async function runSimulation() {
+    const data = await HorizonEngine.simulate(state.params);
+    state.simData = data;
+    updateGlobalReadouts();
+    renderSchematicLive();
+    renderDataDisplay();
+    if (state.activeTab === "compare") runCompare();
+  }
+
+  function updateGlobalReadouts() {
+    const d = state.simData;
+    if (!d) return;
+    const pw = d.v0_lenses.piecewise;
+    const v1 = d.v1;
+    const it = d.v0_lenses.itur;
+
+    $("kpi-v0-mmin").textContent = `${pw.M_min.toFixed(3)} dB`;
+    $("kpi-v0-sub").textContent = `b_crit: ${isNaN(pw.b_crit) ? "--" : pw.b_crit.toFixed(4)} m | rho: ${pw.rho.toExponential(2)}`;
+    $("kpi-v1-msteady").textContent = `${v1.M_steady_min.toFixed(3)} dB (${v1.regime_code})`;
+    $("kpi-v1-sub").textContent = `p*: ${v1.p_final.toFixed(2)} dB (req ${v1.p_req.toFixed(2)}) | K/Es: ${v1.gain_ratio.toFixed(2)}`;
+    $("kpi-itur-f1").textContent = `F1 = ${it.F1_m.toFixed(3)} m`;
+    $("kpi-itur-sub").textContent = `0.6*F1: ${it.clearance_60_m.toFixed(3)} m | M_min: ${it.M_min.toFixed(2)} dB`;
+    $("kpi-verdict").textContent = v1.regime;
+    $("kpi-verdict-sub").textContent = `Bloqueo: ${pw.blockage_pct.toFixed(1)} % | Caida v0: ${pw.outage_duration_s.toFixed(2)} s`;
+
+    $("st-solver").textContent = `Solver: ${d.solver}`;
+    $("st-time").textContent = `Computo: ${d.compute_ms} ms`;
+    $("st-regime").textContent = `Regimen: ${v1.regime_code} | Per=${v1.period} | Lyap=${v1.lyapunov.toFixed(3)}`;
+
+    // Actualizar textos del Schematic
+    $("sch-tx-f").textContent = `f=${state.params.f_ghz} GHz, d=${state.params.d_m} m`;
+    $("sch-tx-p").textContent = `p_tx = +${v1.p_final.toFixed(2)} dB`;
+    $("sch-filtro-tau").textContent = `tau=${state.params.tau} s | rho=${pw.rho.toExponential(1)}`;
+    $("sch-margen-val").textContent = `M_min v0=${pw.M_min.toFixed(2)} dB`;
+    $("sch-dec-val").textContent = v1.outage ? "SUBIR MASTIL" : "SOSTENIDO";
+    $("sch-apc-val").textContent = `K/Es=${v1.gain_ratio.toFixed(2)} | p_max=${state.params.p_max} dB`;
+
+    // Tabla de eventos
+    const crosses = pw.guard_crossings.length
+      ? pw.guard_crossings.map(([t, lbl]) => `${lbl}: ${t.toFixed(4)} s`).join(" | ")
+      : "Sin cruces de guarda en el ciclo";
+    const evRows = [
+      ["Regimen geometrico", pw.geom_regime, `b = ${state.params.b.toFixed(3)} m vs a = ${state.params.a.toFixed(2)} m`],
+      ["Cruces de guarda h(t)=0", crosses, "Deteccion analitica exacta"],
+      ["Duracion de bloqueo h < 0", `${pw.blockage_duration_s.toFixed(4)} s`, `${pw.blockage_pct.toFixed(2)} % del ciclo T`],
+      ["Duracion bajo umbral M < 0 (v0)", `${pw.outage_duration_s.toFixed(4)} s`, `${pw.outage_pct.toFixed(2)} % del ciclo`],
+      ["Tiempo de recuperacion", `${pw.recovery_s.toFixed(4)} s`, "Desde salida de guarda hasta M >= 0 dB"],
+      ["b_critico (v0, M_min=0 dB)", isNaN(pw.b_crit) ? "N/A" : `${pw.b_crit.toFixed(6)} m`, `Reduccion vs b=a: ${pw.height_saving_vs_a_cm.toFixed(2)} cm`],
+      ["Multiplicador interior APC", `${v1.multiplier_interior.toFixed(4)}`, `Flip en 1 - K/Es = -1 (K/Es = 2.0)`],
+      ["Potencia requerida vs aplicada", `${v1.p_req.toFixed(3)} / ${v1.p_final.toFixed(3)} dB`, `Deficit objetivo: ${v1.deficit_target_db.toFixed(3)} dB`],
+    ];
+    $("tbl-events").querySelector("tbody").innerHTML = evRows
+      .map(([k, v, n]) => `<tr><td>${k}</td><td class="mono">${v}</td><td>${n}</td></tr>`).join("");
+
+    // Inspector vars
+    $("tbl-inspector-vars").querySelector("tbody").innerHTML = [
+      ["M_min v0 (analitico)", `${pw.M_min_analytic.toFixed(5)} dB`],
+      ["M_min v0 (numerico)", `${pw.M_min.toFixed(5)} dB`],
+      ["x_min (potencia lineal)", pw.x_min_analytic.toExponential(4)],
+      ["p* final v1", `${v1.p_final.toFixed(5)} dB`],
+      ["M_final v1", `${v1.M_final.toFixed(5)} dB`],
+      ["Oscilacion cola v1", `${v1.amp_osc_db.toFixed(5)} dB`],
+      ["Periodo detectado v1", `${v1.period}`],
+      ["Lyapunov discreto v1", `${v1.lyapunov.toFixed(4)}`],
+    ].map(([k, v]) => `<tr><td>${k}</td><td class="num">${v}</td></tr>`).join("");
+  }
+
+  function renderInspectorBlock(blockKey) {
+    state.selectedBlock = blockKey;
+    document.querySelectorAll(".sch-block").forEach((el) => el.classList.toggle("selected", el.dataset.block === blockKey));
+    const doc = BLOCK_DOCS[blockKey] || BLOCK_DOCS.tx;
+    $("insp-title").textContent = `Bloque: ${doc.title}`;
+    $("insp-content").innerHTML = `
+      <p><strong>Version:</strong> <span class="mono">${doc.version}</span></p>
+      <p><strong>Ecuacion:</strong><br/><span class="mono" style="font-size:10.5px">${doc.eq}</span></p>
+      <p><strong>Entradas:</strong> ${doc.inputs}</p>
+      <p><strong>Salidas:</strong> ${doc.outputs}</p>
+      <p><strong>Supuestos:</strong> ${doc.assumptions}</p>
+    `;
+  }
+
+  function interpVal(xs, ys, xq) {
+    if (!xs || !xs.length) return 0;
+    if (xq <= xs[0]) return ys[0];
+    if (xq >= xs[xs.length - 1]) return ys[ys.length - 1];
+    let lo = 0, hi = xs.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (xs[mid] <= xq) lo = mid; else hi = mid;
+    }
+    const alpha = (xq - xs[lo]) / Math.max(xs[hi] - xs[lo], 1e-12);
+    return ys[lo] + alpha * (ys[hi] - ys[lo]);
+  }
+
+  function renderSchematicLive() {
+    const d = state.simData;
+    if (!d || typeof Plotly === "undefined") return;
+    const pw = d.v0_lenses.piecewise;
+    const it = d.v0_lenses.itur;
+    const tSim = state.clock.t % state.params.T;
+    const hNow = HorizonEngine.holgura(tSim, state.params);
+    const mNow = interpVal(pw.t, pw.M, tSim);
+    $("clk-t").textContent = `${tSim.toFixed(3)} s`;
+    $("clk-h").textContent = `${hNow.toFixed(3)} m`;
+    $("clk-m").textContent = `${mNow.toFixed(2)} dB`;
+    $("clk-k").textContent = String(state.clock.k);
+    $("sch-canal-h").textContent = `h(${tSim.toFixed(2)}s)=${hNow.toFixed(2)} m`;
+
+    Plotly.react("plot-sch-profile", [
+      { x: pw.t, y: pw.h, name: "h(t) [m]", line: { color: PALETTE.c1s, width: 1.8 } },
+      { x: [0, state.params.T], y: [0, 0], name: "Guarda h = 0", line: { color: PALETTE.err, width: 1.2, dash: "dash" } },
+      { x: [0, state.params.T], y: [it.clearance_60_m, it.clearance_60_m], name: "0.6*F1 (ITU-R)", line: { color: PALETTE.c1n, width: 1.2, dash: "dot" } },
+      { x: [tSim], y: [hNow], name: "t_sim", mode: "markers", marker: { size: 9, color: PALETTE.primary } },
+    ], plotLayoutBase(null, "Tiempo t [s]", "Holgura h(t) [m]"), plotConfig());
+  }
+
+  // --- DATA DISPLAY (PLOTLY ESTILO MATLAB / ADS + MARCADORES M1/M2) ---
+  function renderDataDisplay() {
+    const d = state.simData;
+    if (!d || typeof Plotly === "undefined") return;
+    const pw = d.v0_lenses.piecewise;
+    const sm = d.v0_lenses.smooth;
+    const ln = d.v0_lenses.linear;
+    const it = d.v0_lenses.itur;
+    const v1 = d.v1;
+
+    const m1t = parseFloat($("m1-t").value) || 1.3;
+    const m2t = parseFloat($("m2-t").value) || 2.0;
+    const activeSeries = state.lens === "smooth" ? sm : state.lens === "linear" ? ln : pw;
+    const m1y = interpVal(activeSeries.t, activeSeries.M, m1t);
+    const m2y = interpVal(activeSeries.t, activeSeries.M, m2t);
+    $("marker-readout").textContent = `M1(${m1t.toFixed(2)}s)=${m1y.toFixed(3)} dB | M2(${m2t.toFixed(2)}s)=${m2y.toFixed(3)} dB | dt=${(m2t - m1t).toFixed(3)} s | dM=${(m2y - m1y).toFixed(3)} dB`;
+
+    // 1. Grafica de Margen M(t)
+    const tracesM = [];
+    if (state.lens === "all" || state.lens === "piecewise") tracesM.push({ x: pw.t, y: pw.M, name: "v0 Por tramos", line: { color: PALETTE.primary, width: 2 } });
+    if (state.lens === "all" || state.lens === "smooth") tracesM.push({ x: sm.t, y: sm.M, name: "v0 Suave (tanh)", line: { color: PALETTE.c1s, width: 1.6, dash: "dash" } });
+    if (state.lens === "all" || state.lens === "linear") tracesM.push({ x: ln.t, y: ln.M, name: "v0 Lineal", line: { color: PALETTE.c2s, width: 1.4, dash: "dot" } });
+    tracesM.push({ x: it.t, y: it.M, name: "ITU-R P.526-15", line: { color: PALETTE.c1n, width: 1.3, dash: "dashdot" } });
+    tracesM.push({ x: [0, state.params.T], y: [0, 0], name: "Umbral 0 dB", line: { color: PALETTE.err, width: 1, dash: "dot" } });
+    tracesM.push({
+      x: [activeSeries.t_M_min, m1t, m2t], y: [activeSeries.M_min, m1y, m2y],
+      text: ["M_min", "M1", "M2"], textposition: "top center",
+      mode: "markers+text", name: "Marcadores",
+      marker: { size: [8, 9, 9], symbol: ["diamond", "triangle-up", "triangle-down"], color: [PALETTE.err, PALETTE.secondary, PALETTE.accent] },
+    });
+
+    const shapesM = pw.guard_crossings.map(([tc]) => ({
+      type: "line", x0: tc, x1: tc, y0: 0, y1: 1, yref: "paper",
+      line: { color: "#94a3b8", width: 1, dash: "dash" },
+    }));
+    Plotly.react("plot-margin", tracesM, { ...plotLayoutBase(null, "Tiempo t [s]", "Margen M(t) [dB]"), shapes: shapesM }, plotConfig());
+
+    // 2. Grafica de potencia u(t), x(t) y h(t)
+    Plotly.react("plot-power", [
+      { x: activeSeries.t, y: activeSeries.u, name: "u(t) entrada", line: { color: "#94a3b8", width: 1.3, dash: "dot" } },
+      { x: activeSeries.t, y: activeSeries.x, name: "x(t) potencia filtrada", line: { color: PALETTE.secondary, width: 2 } },
+      { x: activeSeries.t, y: activeSeries.h, name: "h(t) holgura [m]", yaxis: "y2", line: { color: PALETTE.c1s, width: 1.4 } },
+    ], {
+      ...plotLayoutBase(null, "Tiempo t [s]", "Potencia normalizada [u, x]"),
+      yaxis2: { title: "h(t) [m]", overlaying: "y", side: "right", showgrid: false },
+    }, plotConfig());
+
+    // 3. Grafica APC v1 (p_k, M_k, e_k)
+    const kShow = Math.min(80, v1.k.length);
+    Plotly.react("plot-apc", [
+      { x: v1.k.slice(0, kShow), y: v1.p_tx.slice(0, kShow), name: "p_k refuerzo [dB]", mode: "lines+markers", marker: { size: 4 }, line: { color: PALETTE.primary, width: 1.7 } },
+      { x: v1.k.slice(0, kShow), y: v1.M_cycle.slice(0, kShow), name: "M_k margen [dB]", mode: "lines", line: { color: PALETTE.secondary, width: 1.7 } },
+      { x: v1.k.slice(0, kShow), y: v1.error_cycle.slice(0, kShow), name: "e_k = mr - M_k", mode: "lines", line: { color: PALETTE.c2n, width: 1.3, dash: "dot" } },
+      { x: [0, kShow - 1], y: [state.params.p_max, state.params.p_max], name: "p_max", line: { color: PALETTE.err, width: 1, dash: "dash" } },
+    ], plotLayoutBase(null, "Ciclo discreto k", "Nivel [dB]"), plotConfig());
+
+    // 4. Cobweb diagram
+    const cw = d.cobweb;
+    Plotly.react("plot-cobweb", [
+      { x: cw.p_grid, y: cw.p_grid, name: "Identidad p_{k+1}=p_k", line: { color: "#94a3b8", width: 1.2, dash: "dash" } },
+      { x: cw.p_grid, y: cw.F_grid, name: "Mapa F(p_k)", line: { color: PALETTE.primary, width: 2 } },
+      { x: cw.cobweb_x, y: cw.cobweb_y, name: "Trayectoria telarana", line: { color: PALETTE.c2n, width: 1.4 } },
+    ], plotLayoutBase(null, "p_k [dB]", "p_{k+1} [dB]"), plotConfig());
+  }
+
+  // --- COMPARADOR M5 ---
+  async function runCompare(forceSame = false) {
+    const selA = $("cmp-a"), selB = $("cmp-b");
+    if (forceSame) selB.value = selA.value;
+    const ma = selA.value || "v0", mb = selB.value || "lit-ITUR-P526";
+    const res = await HorizonEngine.compare(ma, mb, state.params);
+
+    const badge = $("cmp-badge");
+    if (ma === mb) {
+      badge.textContent = `Prueba A=B: max|diff| = ${res.max_abs_diff_dB.toExponential(2)} dB (${res.identity_check_pass ? "PASS < 1e-12" : "FAIL"})`;
+      badge.className = "badge-pill " + (res.identity_check_pass ? "badge-ok" : "badge-err");
+    } else {
+      badge.textContent = `Delta M_min = ${res.delta_M_min_dB.toFixed(3)} dB | RMS diff = ${res.rms_diff_dB.toFixed(3)} dB`;
+      badge.className = "badge-pill";
+    }
+
+    if (typeof Plotly !== "undefined") {
+      Plotly.react("plot-cmp-overlay", [
+        { x: res.t_common, y: res.M_a_common, name: `A: ${ma}`, line: { color: PALETTE.primary, width: 2 } },
+        { x: res.t_common, y: res.M_b_common, name: `B: ${mb}`, line: { color: PALETTE.c1n, width: 1.8, dash: "dash" } },
+        { x: [0, state.params.T], y: [0, 0], name: "0 dB", line: { color: PALETTE.err, width: 1, dash: "dot" } },
+      ], plotLayoutBase(null, "Tiempo t [s]", "Margen M(t) [dB]"), plotConfig());
+
+      Plotly.react("plot-cmp-diff", [
+        { x: res.t_common, y: res.diff_M_dB, name: `M_${mb} - M_${ma}`, fill: "tozeroy", line: { color: PALETTE.secondary, width: 1.6 }, fillcolor: "rgba(0,128,115,0.12)" },
+      ], plotLayoutBase(null, "Tiempo t [s]", "Diferencia Delta M(t) [dB]"), plotConfig());
+    }
+
+    $("tbl-cmp-summary").querySelector("tbody").innerHTML = [
+      ["Identificador y version", `${res.model_a.id} (${res.model_a.semver || "--"})`, `${res.model_b.id} (${res.model_b.semver || "--"})`, ma === mb ? "Identicos" : "Contraste"],
+      ["Margen minimo M_min [dB]", res.model_a.M_min.toFixed(4), res.model_b.M_min.toFixed(4), res.delta_M_min_dB.toFixed(4)],
+      ["Fraccion bajo 0 dB [%]", res.model_a.outage_pct.toFixed(2), res.model_b.outage_pct.toFixed(2), res.delta_outage_pct.toFixed(2)],
+      ["Decision operativa", res.model_a.decision, res.model_b.decision, "--"],
+      ["Error maximo |M_B - M_A|", "--", "--", `${res.max_abs_diff_dB.toExponential(3)} dB`],
+    ].map(([k, a, b, d]) => `<tr><td>${k}</td><td class="mono">${a}</td><td class="mono">${b}</td><td class="mono">${d}</td></tr>`).join("");
+  }
+
+  // --- DINAMICA NO LINEAL Y ATLAS ---
+  async function runDynamics() {
+    $("dyn-status").textContent = "Calculando barridos...";
+    const adv = await HorizonEngine.advanced("all", state.params);
+    state.advData = adv;
+    $("dyn-status").textContent = `Actualizado (${adv.compute_ms || "--"} ms)`;
+    if (typeof Plotly === "undefined") return;
+
+    // 1. Continuacion ida/vuelta (A1/A2)
+    if (adv.continuation) {
+      const c = adv.continuation;
+      Plotly.react("plot-continuation", [
+        { x: c.b, y: c.pw_fwd, name: "No suave Ida", line: { color: PALETTE.primary, width: 2 } },
+        { x: c.b.filter((_, i) => i % 3 === 0), y: c.pw_rev.filter((_, i) => i % 3 === 0), name: "No suave Vuelta", mode: "markers", marker: { size: 5, color: PALETTE.c1n } },
+        { x: c.b_smooth, y: c.sm_fwd, name: "Suave (tanh)", line: { color: PALETTE.c1s, width: 1.5, dash: "dash" } },
+        { x: [-1.15, 1.15], y: [0, 0], name: "0 dB", line: { color: PALETTE.err, width: 1, dash: "dot" } },
+      ], plotLayoutBase(`Max histeresis v0 = ${c.max_hysteresis_pw_dB.toExponential(2)} dB`, "Holgura media b [m]", "Margen minimo [dB]"), plotConfig());
+    }
+
+    // 2. Mapa estroboscopico
+    if (state.simData && state.simData.stroboscopic) {
+      const st = state.simData.stroboscopic;
+      Plotly.react("plot-strobo", [
+        { x: st.x0, y: st.x0, name: "Identidad y=x", line: { color: "#94a3b8", dash: "dash" } },
+        { x: st.x0, y: st.Fx0, name: "P(x_0) = x(T)", line: { color: PALETTE.primary, width: 2 } },
+        { x: [st.x_star], y: [st.x_star], name: "Punto fijo x*", mode: "markers", marker: { size: 8, color: PALETTE.secondary } },
+      ], plotLayoutBase(`Multiplicador rho = ${st.rho.toExponential(2)}`, "x_0", "P(x_0)"), plotConfig());
+    }
+
+    // 3. Bifurcacion Flip (A6) + Lyapunov
+    if (adv.bifurcation) {
+      const bf = adv.bifurcation;
+      Plotly.react("plot-bifurcation", [
+        { x: bf.ratio, y: bf.p_upper, name: "p_max cola [dB]", line: { color: PALETTE.c2s, width: 2 } },
+        { x: bf.ratio, y: bf.p_lower, name: "p_min cola [dB]", line: { color: PALETTE.c2n, width: 2 } },
+        { x: bf.ratio, y: bf.lyapunov, name: "Lyapunov", yaxis: "y2", line: { color: PALETTE.secondary, width: 1.3, dash: "dot" } },
+        { x: [2.0, 2.0], y: [0, bf.p_max], name: "Flip K/Es = 2", line: { color: PALETTE.err, width: 1.3, dash: "dash" } },
+      ], {
+        ...plotLayoutBase(null, "Razon de ganancia K / Es", "Refuerzo p_k [dB]"),
+        yaxis2: { title: "Lyapunov", overlaying: "y", side: "right", showgrid: false },
+      }, plotConfig());
+    }
+
+    // 4. Codim-2 v1 (A8) + 3D surface M_min(b,a) + Codim-2 v0 (A4)
+    if (adv.codim2) {
+      const cm = adv.codim2;
+      Plotly.react("plot-codim2-v1", [{
+        type: "heatmap", x: cm.b, y: cm.ratio, z: cm.z_regime_v1,
+        colorscale: [[0, "#b91c1c"], [0.25, "#d98a16"], [0.5, "#7c6bb0"], [0.75, "#008073"], [1, "#2a7db8"]],
+        colorbar: { tickvals: [0, 1, 2, 3, 4], ticktext: ["Sat Caida", "Sat Borde", "Flip P2", "APC OK", "Libre"], len: 0.85 },
+      }, {
+        x: [state.params.b], y: [state.params.K / state.params.Es], mode: "markers", name: "Punto actual",
+        marker: { size: 10, color: "#ffffff", line: { color: "#000000", width: 2 } },
+      }], plotLayoutBase(null, "Holgura b [m]", "K / Es"), plotConfig());
+
+      Plotly.react("plot-surface-3d", [{
+        type: "surface", x: cm.b, y: cm.a, z: cm.z_Mmin_ba,
+        colorscale: "Viridis", colorbar: { title: "M_min [dB]", len: 0.75 },
+      }], {
+        margin: { l: 10, r: 10, t: 25, b: 10 },
+        paper_bgcolor: state.theme === "dark" ? "#181e27" : "#ffffff",
+        scene: { xaxis: { title: "b [m]" }, yaxis: { title: "a [m]" }, zaxis: { title: "M_min [dB]" } },
+      }, plotConfig());
+
+      Plotly.react("plot-codim2-v0", [{
+        type: "contour", x: cm.b, y: cm.a, z: cm.z_preq_ba,
+        colorscale: "YlGnBu", contours: { coloring: "heatmap", showlabels: true },
+        colorbar: { title: "p_req [dB]", len: 0.85 },
+      }, {
+        x: cm.a, y: cm.a, name: "b = a", line: { color: "#ffffff", dash: "dash", width: 1.5 },
+      }, {
+        x: cm.a.map((v) => -v), y: cm.a, name: "b = -a", line: { color: "#ffffff", dash: "dash", width: 1.5 },
+      }], plotLayoutBase("Potencia requerida p_req(b,a) y fronteras b = +-a", "Holgura b [m]", "Amplitud a [m]"), plotConfig());
+    }
+
+    // Galeria de laminas originales A1-A9 (solo si estamos en HTTP)
+    const gal = $("atlas-gallery");
+    if (gal && !gal.dataset.loaded) {
+      gal.dataset.loaded = "1";
+      const items = [
+        ["A1_suave.jpg", "A1 · Barrido suave (MATLAB)"],
+        ["A2_no_suave.jpg", "A2 · Barrido no suave ida/vuelta"],
+        ["A4_plano_2D.jpg", "A4 · Mapa de regimenes (b, a)"],
+        ["A5_galeria.jpg", "A5 · Galeria Visible/Alterna/Sombra"],
+        ["A6_v1_flip.svg", "A6 · Bifurcacion Flip v1"],
+        ["A7_v1_saturacion.svg", "A7 · Colision con saturacion"],
+        ["A8_v1_mapa_codim2.svg", "A8 · Mapa codimension 2 v1"],
+        ["A9_v1_contraste_itur.svg", "A9 · Contraste v0/v1/ITU-R"],
+      ];
+      gal.innerHTML = items.map(([f, cap]) => `
+        <div class="atlas-item">
+          <img src="/atlas/${f}" alt="${cap}" onerror="this.style.display='none'" />
+          <div class="cap">${cap}</div>
+        </div>
+      `).join("");
+    }
+  }
+
+  // --- DESIGN ADVISOR ---
+  async function runAdvisor() {
+    const constraints = {
+      M_min_req: $("adv-mmin").value,
+      mr_target: $("adv-mr").value,
+      p_max_avail: $("adv-pmax").value,
+      max_osc_db: $("adv-osc").value,
+      cost_per_m: $("adv-cost").value,
+    };
+    const res = await HorizonEngine.advisor(constraints, state.params);
+    $("adv-notice").textContent = res.aviso_metodologico + (res.any_feasible ? "" : " ATENCION: No existe configuracion factible bajo estas restricciones.");
+    $("tbl-advisor").querySelector("tbody").innerHTML = res.alternatives.map((a) => `
+      <tr>
+        <td><strong>${a.estrategia}</strong></td>
+        <td class="mono">${a.factible ? "SI" : "NO"}</td>
+        <td class="num">${a.b_m ?? "--"}</td>
+        <td class="num">${a.delta_h_vs_actual_cm ?? "--"}</td>
+        <td class="num">${a.p_boost_dB ?? "--"}</td>
+        <td class="num">${a.M_min_dB ?? "--"}</td>
+        <td class="mono">${a.costo_estimado}</td>
+        <td>${a.nota}</td>
+      </tr>
+    `).join("");
+
+    if (typeof Plotly !== "undefined" && res.pareto) {
+      const fPts = res.pareto.filter((p) => p.feasible);
+      const infPts = res.pareto.filter((p) => !p.feasible);
+      Plotly.react("plot-pareto", [
+        { x: fPts.map((p) => p.b_m), y: fPts.map((p) => p.p_req_dB), name: "Factible (<= p_max)", mode: "lines+markers", line: { color: PALETTE.secondary, width: 2 }, marker: { size: 5 } },
+        { x: infPts.map((p) => p.b_m), y: infPts.map((p) => p.p_req_dB), name: "Infactible (> p_max)", mode: "lines+markers", line: { color: PALETTE.err, width: 1.5, dash: "dash" }, marker: { size: 4 } },
+        { x: [-0.2, state.params.a], y: [Number(constraints.p_max_avail), Number(constraints.p_max_avail)], name: "Limite p_max", line: { color: PALETTE.c1n, dash: "dot" } },
+      ], plotLayoutBase("Compromiso altura de mastil (b) vs refuerzo requerido (p_req)", "Holgura nominal b [m]", "Potencia requerida p_req [dB]"), plotConfig());
+    }
+
+    // Tornado sensitivity
+    try {
+      const sData = await HorizonEngine.advanced("sensitivity", state.params);
+      if (sData.sensitivity && typeof Plotly !== "undefined") {
+        const torn = sData.sensitivity.tornado;
+        Plotly.react("plot-tornado", [{
+          type: "bar", orientation: "h",
+          y: torn.map((r) => r.param), x: torn.map((r) => r.span_dB),
+          marker: { color: PALETTE.primary }, name: "Rango +-15 % [dB]",
+        }], plotLayoutBase("Impacto de perturbacion +-15 % en M_steady_min", "Variacion |M_hi - M_lo| [dB]", "Parametro"), plotConfig());
+      }
+    } catch (_) {}
+  }
+
+  // --- VERIFICACION EN VIVO ---
+  async function runVerifySuite() {
+    $("verify-output").textContent = "Ejecutando 7 scripts de verificacion en Python...";
+    try {
+      const res = await HorizonEngine.apiGet("/api/verify");
+      $("hdr-verify").textContent = `${res.passed}/${res.total} PASS`;
+      $("hdr-verify").className = "badge-pill " + (res.all_pass ? "badge-ok" : "badge-err");
+      $("verify-output").textContent = res.results.map((r) => `[${r.pass ? "PASS" : "FAIL"}] ${r.script}\n${r.output}`).join("\n\n");
+      // Recargar metricas.json recien regenerado
+      await loadP3Metadata();
+    } catch (e) {
+      $("verify-output").textContent = "Suite disponible con backend Python local (python p3_dashboard/backend/server.py). Error: " + e.message;
+    }
+  }
+
+  // --- RELOJ FISICO SIMULADO ---
+  function clockTick(ts) {
+    if (!state.clock.running) return;
+    if (state.clock.lastTs !== null) {
+      const dtReal = Math.min((ts - state.clock.lastTs) / 1000.0, 0.1);
+      state.clock.t = (state.clock.t + dtReal * state.clock.speed) % state.params.T;
+      renderSchematicLive();
+    }
+    state.clock.lastTs = ts;
+    state.clock.rafId = requestAnimationFrame(clockTick);
+  }
+
+  function toggleClock() {
+    state.clock.running = !state.clock.running;
+    $("clk-play").textContent = state.clock.running ? "Pausar" : "Reproducir";
+    if (state.clock.running) {
+      state.clock.lastTs = null;
+      state.clock.rafId = requestAnimationFrame(clockTick);
+    } else if (state.clock.rafId) {
+      cancelAnimationFrame(state.clock.rafId);
+    }
+  }
+
+  // --- NAVEGACION DE PESTANAS Y MODO SHARK TANK ---
+  function switchTab(tabId) {
+    state.activeTab = tabId;
+    document.querySelectorAll(".doc-tab, .tree-node").forEach((el) => el.classList.toggle("active", el.dataset.tab === tabId));
+    document.querySelectorAll(".tab-view").forEach((el) => el.classList.toggle("active", el.id === "view-" + tabId));
+    if (tabId === "datadisplay") renderDataDisplay();
+    if (tabId === "compare") runCompare();
+    if (tabId === "dynamics") runDynamics();
+    if (tabId === "advisor") runAdvisor();
+    if (tabId === "metrics" && state.p3Data && state.p3Data.metricas) renderRadarM7(state.p3Data.metricas.radar_normalizado);
+    if (tabId === "validation" && state.p3Data && state.p3Data.literatura) renderKuLeuvenPlot(state.p3Data.literatura.contraste_experimental_kuleuven);
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 40);
+  }
+
+  function applySharkScenario(idx) {
+    state.sharkIdx = Math.max(0, Math.min(SHARK_SCENARIOS.length - 1, idx));
+    const sc = SHARK_SCENARIOS[state.sharkIdx];
+    Object.assign(state.params, sc.params);
+    syncTuningInputs();
+    $("shark-step-num").textContent = `ESCENARIO ${state.sharkIdx + 1}/${SHARK_SCENARIOS.length}`;
+    $("shark-step-title").textContent = sc.title;
+    $("shark-step-desc").textContent = sc.desc;
+    switchTab(sc.tab);
+    runSimulation().then(() => {
+      if (sc.tab === "dynamics") runDynamics();
+      if (sc.tab === "advisor") runAdvisor();
+    });
+  }
+
+  function setSharkMode(enabled) {
+    state.sharkMode = enabled;
+    $("shark-bar").classList.toggle("visible", enabled);
+    $("btn-mode-shark").classList.toggle("active", enabled);
+    $("btn-mode-research").classList.toggle("active", !enabled);
+    $("st-mode").textContent = enabled ? "Modo: Sustentacion (Shark Tank)" : "Modo: Investigador";
+    if (enabled) applySharkScenario(0);
+  }
+
+  // --- EXPORTACION ---
+  function downloadBlob(content, filename, mime) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+    a.download = filename;
+    a.click();
+  }
+
+  function exportCSV() {
+    if (!state.simData) return;
+    const pw = state.simData.v0_lenses.piecewise;
+    const rows = ["t_s,h_m,u_lin,x_lin,M_v0_dB"];
+    for (let i = 0; i < pw.t.length; i++) {
+      rows.push([pw.t[i], pw.h[i], pw.u[i], pw.x[i], pw.M[i]].map((v) => Number(v).toFixed(6)).join(","));
+    }
+    downloadBlob(rows.join("\n"), "HORIZON_M_t_export.csv", "text/csv;charset=utf-8");
+  }
+
+  function exportJSON() {
+    downloadBlob(JSON.stringify({ params: state.params, simulation: state.simData }, null, 2), "HORIZON_experimento.json", "application/json");
+  }
+
+  // --- EVENTOS DE UI ---
+  function wireEvents() {
+    // Menus desplegables
+    document.querySelectorAll(".menu-item").forEach((mi) => {
+      mi.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const wasOpen = mi.classList.contains("open");
+        document.querySelectorAll(".menu-item").forEach((x) => x.classList.remove("open"));
+        if (!wasOpen) mi.classList.add("open");
+      });
+    });
+    document.addEventListener("click", () => document.querySelectorAll(".menu-item").forEach((x) => x.classList.remove("open")));
+
+    const actions = {
+      "export-json": exportJSON,
+      "export-csv": exportCSV,
+      "download-bib": () => state.p3Data && downloadBlob(state.p3Data.bibtex || "", "referencia.bib", "text/plain"),
+      "print-view": () => window.print(),
+      "preset-v0-base": () => { Object.assign(state.params, DEFAULT_PARAMS); syncTuningInputs(); runSimulation(); },
+      "preset-v1-stable": () => { Object.assign(state.params, { b: 0.20, K: 3.8, Es: 2.0, p_max: 12.0, mr: 3.0 }); syncTuningInputs(); runSimulation(); },
+      "preset-v1-flip": () => { Object.assign(state.params, { b: 0.20, K: 4.2, Es: 2.0, p_max: 12.0, mr: 3.0 }); syncTuningInputs(); runSimulation(); },
+      "preset-v1-sat": () => { Object.assign(state.params, { b: 0.0, K: 2.5, Es: 2.0, p_max: 5.0, mr: 3.0 }); syncTuningInputs(); runSimulation(); },
+      "reset-params": () => { state.params = { ...DEFAULT_PARAMS }; syncTuningInputs(); runSimulation(); },
+      "toggle-theme": () => {
+        state.theme = state.theme === "light" ? "dark" : "light";
+        document.body.classList.toggle("theme-dark", state.theme === "dark");
+        $("btn-theme").textContent = state.theme === "dark" ? "Tema Claro" : "Tema Oscuro";
+        renderSchematicLive(); renderDataDisplay();
+      },
+      "toggle-explorer": () => $("eda-workspace").classList.toggle("explorer-hidden"),
+      "toggle-inspector": () => $("eda-workspace").classList.toggle("inspector-hidden"),
+      "mode-research": () => setSharkMode(false),
+      "mode-shark": () => setSharkMode(true),
+      "run-sim": runSimulation,
+      "clock-toggle": toggleClock,
+      "clock-cycle": () => { state.clock.k += 1; renderSchematicLive(); },
+      "run-verify": () => { switchTab("metrics"); runVerifySuite(); },
+      "goto-datadisplay": () => switchTab("datadisplay"),
+      "goto-compare": () => switchTab("compare"),
+      "goto-dynamics": () => switchTab("dynamics"),
+      "goto-validation": () => switchTab("validation"),
+      "goto-advisor": () => switchTab("advisor"),
+      "run-advisor": () => { switchTab("advisor"); runAdvisor(); },
+      "goto-metrics": () => switchTab("metrics"),
+      "goto-trl": () => switchTab("trl"),
+    };
+
+    document.querySelectorAll("[data-action]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.querySelectorAll(".menu-item").forEach((x) => x.classList.remove("open"));
+        const fn = actions[btn.dataset.action];
+        if (fn) fn();
+      });
+    });
+
+    // Tabs y tree
+    document.querySelectorAll(".doc-tab, .tree-node").forEach((el) => el.addEventListener("click", () => switchTab(el.dataset.tab)));
+    document.querySelectorAll(".right-tab").forEach((rt) => {
+      rt.addEventListener("click", () => {
+        document.querySelectorAll(".right-tab").forEach((x) => x.classList.remove("active"));
+        document.querySelectorAll(".right-section").forEach((x) => x.classList.remove("active"));
+        rt.classList.add("active");
+        $("rtab-" + rt.dataset.rtab).classList.add("active");
+      });
+    });
+
+    // Bloques Schematic
+    document.querySelectorAll(".sch-block").forEach((bl) => {
+      bl.addEventListener("click", () => {
+        renderInspectorBlock(bl.dataset.block);
+        document.querySelector('.right-tab[data-rtab="inspector"]').click();
+      });
+    });
+
+    // Toolbar buttons
+    $("btn-run-sim").addEventListener("click", runSimulation);
+    $("btn-run-adv").addEventListener("click", () => { switchTab("dynamics"); runDynamics(); });
+    $("btn-run-verify").addEventListener("click", actions["run-verify"]);
+    $("btn-mode-research").addEventListener("click", () => setSharkMode(false));
+    $("btn-mode-shark").addEventListener("click", () => setSharkMode(true));
+    $("btn-theme").addEventListener("click", actions["toggle-theme"]);
+    $("btn-export-csv").addEventListener("click", exportCSV);
+    $("btn-export-json").addEventListener("click", exportJSON);
+    $("sel-lens").addEventListener("change", (e) => { state.lens = e.target.value; renderDataDisplay(); });
+
+    // Clock
+    $("clk-play").addEventListener("click", toggleClock);
+    $("clk-step").addEventListener("click", () => { state.clock.t = (state.clock.t + 0.05) % state.params.T; renderSchematicLive(); });
+    $("clk-cycle").addEventListener("click", () => { state.clock.k += 1; renderSchematicLive(); });
+    $("clk-reset").addEventListener("click", () => { state.clock.t = 0; state.clock.k = 0; renderSchematicLive(); });
+    $("clk-speed").addEventListener("change", (e) => { state.clock.speed = parseFloat(e.target.value) || 1.0; });
+
+    // Markers M1/M2
+    $("m1-t").addEventListener("input", renderDataDisplay);
+    $("m2-t").addEventListener("input", renderDataDisplay);
+
+    // Compare M5
+    $("btn-run-compare").addEventListener("click", () => runCompare(false));
+    $("btn-test-ab").addEventListener("click", () => runCompare(true));
+
+    // Dynamics, Advisor, Verify, BibTeX
+    $("btn-recompute-dyn").addEventListener("click", runDynamics);
+    $("btn-exec-advisor").addEventListener("click", runAdvisor);
+    $("btn-m7-verify").addEventListener("click", runVerifySuite);
+    $("btn-dl-bib").addEventListener("click", actions["download-bib"]);
+
+    // Shark bar
+    $("shark-prev").addEventListener("click", () => applySharkScenario(state.sharkIdx - 1));
+    $("shark-next").addEventListener("click", () => applySharkScenario(state.sharkIdx + 1));
+    $("shark-reset").addEventListener("click", () => applySharkScenario(0));
+    $("shark-exit").addEventListener("click", () => setSharkMode(false));
+
+    // Export plot / maximize
+    document.querySelectorAll("[data-export-plot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (typeof Plotly !== "undefined") {
+          Plotly.downloadImage(btn.dataset.exportPlot, { format: btn.dataset.fmt, filename: btn.dataset.exportPlot });
+        }
+      });
+    });
+    document.querySelectorAll("[data-maximize]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const win = $(btn.dataset.maximize);
+        win.classList.toggle("maximized");
+        btn.textContent = win.classList.contains("maximized") ? "Rest" : "Max";
+        setTimeout(() => window.dispatchEvent(new Event("resize")), 40);
+      });
+    });
+  }
+
+  // --- INICIALIZACION ---
+  async function init() {
+    buildTuningPanel();
+    wireEvents();
+    renderInspectorBlock("tx");
+    $("btn-mode-research").classList.add("active");
+    await loadP3Metadata();
+    await runSimulation();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+# p3_dashboard/backend/api_fastapi.py · API científica tipada FastAPI sobre HORIZON-Core
+from __future__ import annotations
+
+import asyncio
+import json
+import math
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT))
+
+import p1_modelo  # noqa: F401
+from p1_modelo.models.v0 import (
+    simulate_v0,
+    analytic_periodic_v0,
+    analytic_b_crit_v0,
+    stroboscopic_return_map_v0,
+    holgura,
+)
+from p1_modelo.models.v1 import simulate_v1, cobweb_apc_v1
+from p1_modelo.models.lit_itur_p526 import fresnel_radius, ked_loss_db, simulate_itur
+from p3_dashboard.modules.m5_versiones import list_registered_models, compare_versions
+from p3_dashboard.modules.advanced_analysis import (
+    three_lenses_v0,
+    continuation_sweep_b,
+    bifurcation_flip_sweep,
+    codim2_maps,
+    sensitivity_analysis,
+    design_advisor,
+)
+
+WEB_DIST = ROOT / "p3_dashboard" / "web" / "dist"
+ACADEMICO_DIR = ROOT / "p3_dashboard" / "academico_p3"
+DATA_DIR = ROOT / "p3_dashboard" / "data"
+
+
+class SimulationParams(BaseModel):
+    b: float = Field(0.439, ge=-1.5, le=1.5, description="Holgura nominal [m]")
+    a: float = Field(0.60, ge=0.0, le=1.2, description="Amplitud del obstáculo [m]")
+    T: float = Field(4.0, ge=0.5, le=20.0, description="Período de obstrucción [s]")
+    tau: float = Field(0.25, ge=0.02, le=2.0, description="Constante de tiempo del filtro [s]")
+    DeltaL: float = Field(20.0, ge=1.0, le=45.0, description="Pérdida por bloqueo [dB]")
+    M0: float = Field(15.0, ge=0.0, le=40.0, description="Margen nominal [dB]")
+    Aa: float = Field(0.0, ge=0.0, le=20.0, description="Atenuación adicional [dB]")
+    eps: float = Field(0.08, ge=0.005, le=0.5, description="Escala de suavizado tanh [m]")
+    f_ghz: float = Field(26.0, ge=1.0, le=100.0, description="Frecuencia portadora [GHz]")
+    d_m: float = Field(200.0, ge=20.0, le=5000.0, description="Distancia del radioenlace [m]")
+    mr: float = Field(3.0, ge=0.0, le=15.0, description="Margen objetivo APC [dB]")
+    K: float = Field(3.0, ge=0.05, le=12.0, description="Ganancia APC [dB]")
+    Es: float = Field(2.0, ge=0.2, le=8.0, description="Escala de error APC [dB]")
+    p_min: float = Field(0.0, ge=0.0, le=10.0, description="Piso de refuerzo TX [dB]")
+    p_max: float = Field(12.0, ge=1.0, le=24.0, description="Techo de saturación TX [dB]")
+    p0: float = Field(0.5, ge=0.0, le=24.0, description="Refuerzo inicial APC [dB]")
+    n_iter: int = Field(200, ge=20, le=600, description="Iteraciones discretas APC")
+    run_id: Optional[int] = Field(None, description="Identificador de ejecución para cancelar respuestas obsoletas")
+
+
+class CompareRequest(BaseModel):
+    model_a: str = "v0"
+    model_b: str = "lit-ITUR-P526"
+    params: SimulationParams = Field(default_factory=SimulationParams)
+
+
+class AdvisorRequest(BaseModel):
+    M_min_req: float = 0.0
+    mr_target: float = 3.0
+    p_max_avail: float = 8.0
+    max_osc_db: float = 0.05
+    max_outage_s: float = 0.0
+    cost_per_m: Optional[float] = None
+    params: SimulationParams = Field(default_factory=SimulationParams)
+
+
+def build_link_profile(p: Dict[str, float], t_sim: float = 0.0) -> Dict[str, Any]:
+    """Calcula el perfil físico exacto de la primera zona de Fresnel y el obstáculo en t_sim."""
+    d_m = p["d_m"]
+    f_ghz = p["f_ghz"]
+    lam = 299792458.0 / (f_ghz * 1e9)
+    n_pts = 81
+    xs = [d_m * i / (n_pts - 1) for i in range(n_pts)]
+    f1_upper, f1_lower, f60_lower = [], [], []
+    for x in xs:
+        d1 = x
+        d2 = d_m - x
+        r1 = math.sqrt(lam * d1 * d2 / d_m) if d1 > 0 and d2 > 0 else 0.0
+        f1_upper.append(round(r1, 5))
+        f1_lower.append(round(-r1, 5))
+        f60_lower.append(round(-0.6 * r1, 5))
+
+    f1_mid = fresnel_radius(f_ghz, d_m)
+    h_now = holgura(t_sim, p)
+    loss_itu_now = ked_loss_db(h_now, f_ghz, d_m)
+    return {
+        "x_m": xs,
+        "f1_upper_m": f1_upper,
+        "f1_lower_m": f1_lower,
+        "f60_lower_m": f60_lower,
+        "d_m": d_m,
+        "f_ghz": f_ghz,
+        "lambda_mm": round(lam * 1000.0, 4),
+        "F1_mid_m": round(f1_mid, 5),
+        "clearance_60_m": round(0.6 * f1_mid, 5),
+        "obstacle_x_m": d_m * 0.5,
+        "t_sim_s": t_sim,
+        "h_now_m": round(h_now, 5),
+        "blocked_now": h_now < 0.0,
+        "loss_itu_now_dB": round(loss_itu_now, 4),
+    }
+
+
+def build_scenario_gallery(p: Dict[str, float]) -> List[Dict[str, Any]]:
+    """Galería interactiva equivalente a la lámina A5 (Visible, Alterna, Sombra) calculada en vivo."""
+    cases = [
+        ("Visible (b = +0.90 m)", 0.90),
+        ("Alterna (b = 0.00 m)", 0.00),
+        ("Sombra (b = -0.90 m)", -0.90),
+    ]
+    gallery = []
+    for label, bv in cases:
+        sim = simulate_v0(dict(p, b=bv), n_steps=200, n_cycles=3, lens="piecewise")
+        gallery.append({
+            "label": label,
+            "b": bv,
+            "t": sim["t"],
+            "M": sim["M"],
+            "M_min": sim["M_min"],
+            "outage_pct": sim["outage_pct"],
+        })
+    return gallery
+
+
+app = FastAPI(
+    title="HORIZON-Core Scientific API",
+    description="API numérica tipada para simulación, dinámica no lineal, Atlas de regímenes y optimización de radioenlaces.",
+    version="2.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health")
+def health() -> Dict[str, Any]:
+    return {"status": "ok", "engine": "HORIZON-Core Python", "version": "2.0.0"}
+
+
+@app.get("/api/models")
+def get_models() -> Dict[str, Any]:
+    return {"models": list_registered_models()}
+
+
+@app.post("/api/simulate")
+def run_simulate(req: SimulationParams) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    p = req.model_dump()
+    lenses = three_lenses_v0(p, n_steps=320)
+    v1 = simulate_v1(p, n_iter=req.n_iter, p0=req.p0)
+    strobo = stroboscopic_return_map_v0(p, n_pts=41)
+    cobweb = cobweb_apc_v1(p, n_steps=35, p0=req.p0)
+    link_profile = build_link_profile(p, t_sim=0.0)
+    dt_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+    return {
+        "run_id": req.run_id,
+        "params": p,
+        "v0_lenses": lenses,
+        "v1": v1,
+        "stroboscopic": strobo,
+        "cobweb": cobweb,
+        "link_profile": link_profile,
+        "compute_ms": dt_ms,
+        "solver": "HORIZON-Core (Analítico por tramos + RK4 + Mapa discreto APC)",
+    }
+
+
+@app.post("/api/compare")
+def run_compare(req: CompareRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    p = req.params.model_dump()
+    res = compare_versions(req.model_a, req.model_b, p)
+    res["run_id"] = req.params.run_id
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/dynamics")
+def run_dynamics(req: SimulationParams) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    p = req.model_dump()
+    cont = continuation_sweep_b(p, n_pts=81)
+    bif = bifurcation_flip_sweep(p, n_pts=71)
+    strobo = stroboscopic_return_map_v0(p, n_pts=41)
+    cobweb = cobweb_apc_v1(p, n_steps=40, p0=req.p0)
+    sens = sensitivity_analysis(p)
+    return {
+        "run_id": req.run_id,
+        "continuation": cont,
+        "bifurcation": bif,
+        "stroboscopic": strobo,
+        "cobweb": cobweb,
+        "sensitivity": sens,
+        "compute_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+    }
+
+
+@app.post("/api/atlas")
+def run_atlas(req: SimulationParams) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    p = req.model_dump()
+    cont = continuation_sweep_b(p, n_pts=55)
+    bif = bifurcation_flip_sweep(p, n_pts=55)
+    cm = codim2_maps(p, nb=33, ny=23)
+    gallery = build_scenario_gallery(p)
+    return {
+        "run_id": req.run_id,
+        "continuation": cont,
+        "bifurcation": bif,
+        "codim2": cm,
+        "gallery": gallery,
+        "compute_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+    }
+
+
+@app.post("/api/advisor")
+def run_advisor(req: AdvisorRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    p = req.params.model_dump()
+    constraints = {
+        "M_min_req": req.M_min_req,
+        "mr_target": req.mr_target,
+        "p_max_avail": req.p_max_avail,
+        "max_osc_db": req.max_osc_db,
+        "max_outage_s": req.max_outage_s,
+        "cost_per_m": req.cost_per_m,
+    }
+    res = design_advisor(constraints, p)
+    res["sensitivity"] = sensitivity_analysis(p)
+    res["run_id"] = req.params.run_id
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.get("/api/performance")
+def get_performance() -> Dict[str, Any]:
+    """Expone únicamente los datos numéricos de desempeño calculados para el Radar de desempeño normalizado."""
+    m_path = DATA_DIR / "metricas.json"
+    if not m_path.exists():
+        return {"available": False}
+    raw = json.loads(m_path.read_text(encoding="utf-8"))
+    return {
+        "available": True,
+        "fecha_generacion": raw.get("fecha_generacion"),
+        "entorno": raw.get("entorno"),
+        "radar": {
+            "ejes": ["Error", "Tiempo", "Robustez", "Utilidad"],
+            "valores": raw.get("radar_normalizado", {}).get("valores_0_1", [0, 0, 0, 0]),
+        },
+        "resumen": {
+            "v0_t50_ms": raw["metricas"]["tiempo"]["valores"]["v0_t50_ms"],
+            "v0_t95_ms": raw["metricas"]["tiempo"]["valores"]["v0_t95_ms"],
+            "v1_t50_ms": raw["metricas"]["tiempo"]["valores"]["v1_t50_ms"],
+            "robustez_R": raw["metricas"]["robustez"]["valores"]["R"],
+            "delta_d_cm": raw["metricas"]["utilidad"]["valores"]["delta_d_vs_contacto_cm"],
+            "rmse_26ghz_dB": raw["metricas"]["error"]["valores"]["rmse_kuleuven_prueba_dB"],
+        },
+    }
+
+
+@app.websocket("/ws/sweep")
+async def ws_sweep(websocket: WebSocket):
+    """WebSocket para barridos pesados con reporte real de progreso."""
+    await websocket.accept()
+    try:
+        while True:
+            payload = await websocket.receive_json()
+            p = SimulationParams(**payload.get("params", {})).model_dump()
+            run_id = payload.get("run_id")
+
+            await websocket.send_json({"type": "progress", "run_id": run_id, "pct": 15, "stage": "Continuación ida y vuelta"})
+            cont = await asyncio.to_thread(continuation_sweep_b, p, 81)
+
+            await websocket.send_json({"type": "progress", "run_id": run_id, "pct": 45, "stage": "Bifurcación Flip y Lyapunov"})
+            bif = await asyncio.to_thread(bifurcation_flip_sweep, p, 71)
+
+            await websocket.send_json({"type": "progress", "run_id": run_id, "pct": 75, "stage": "Mapas codimensión 2 y superficie 3D"})
+            cm = await asyncio.to_thread(codim2_maps, p, 39, 27)
+
+            await websocket.send_json({"type": "progress", "run_id": run_id, "pct": 95, "stage": "Galería de regímenes"})
+            gal = await asyncio.to_thread(build_scenario_gallery, p)
+
+            await websocket.send_json({
+                "type": "result",
+                "run_id": run_id,
+                "pct": 100,
+                "data": {"continuation": cont, "bifurcation": bif, "codim2": cm, "gallery": gal},
+            })
+    except WebSocketDisconnect:
+        pass
+
+
+# Ruta independiente opcional para el artefacto de cumplimiento académico P3
+@app.get("/academico-p3")
+def serve_academico_p3():
+    target = ACADEMICO_DIR / "Radar_HORIZON_academico_P3.html"
+    if target.exists():
+        return FileResponse(target)
+    return JSONResponse({"error": "Artefacto académico no encontrado"}, status_code=404)
+
+
+# Servir el frontend React/Vite compilado localmente (sin CDN)
+if WEB_DIST.exists():
+    assets_dir = WEB_DIST / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="web_assets")
+
+    @app.get("/{full_path:path}")
+    def serve_spa(full_path: str):
+        candidate = WEB_DIST / full_path
+        if full_path and candidate.exists() and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(WEB_DIST / "index.html")

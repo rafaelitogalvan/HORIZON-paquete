@@ -1,0 +1,76 @@
+{
+  "escala": "Escala de 6 niveles del curso M&S 2026-II (acumulativa con evidencia enlazada)",
+  "trl_actual": 4,
+  "trl_meta_feria": 4,
+  "auditoria_honesta": "Se mantiene TRL 4 tras auditoria estricta: la nueva interfaz EDA tipo Keysight ADS mejora la inspeccion y usabilidad, pero NO eleva el TRL porque la validacion en entorno costero real con datos de campo propios sigue pendiente (Hito TRL 5).",
+  "niveles": [
+    {
+      "nivel": 1,
+      "nombre": "Principios basicos y formulacion",
+      "estado": "cumplido",
+      "evidencia": "Pregunta Faro, modelo semilla de filtro de potencia en 3 lentes y supuestos declarados.",
+      "enlaces": ["p1_modelo/supuestos.md", "p1_modelo/models/v0.py"]
+    },
+    {
+      "nivel": 2,
+      "nombre": "Concepto tecnologico y analisis matematico",
+      "estado": "cumplido",
+      "evidencia": "Equilibrios, multiplicador estroboscopico rho = exp(-T/tau), bifurcacion flip exacta K/Es = 2 y saturacion en borde p_max.",
+      "enlaces": ["p1_modelo/equilibrios_estabilidad.md", "p2_atlas/W2_Bifurcacion_Protocolo.md"]
+    },
+    {
+      "nivel": 3,
+      "nombre": "Prueba de concepto numerica y verificacion x2",
+      "estado": "cumplido",
+      "evidencia": "Verificacion analitica vs numerica (< 1e-12), paso h vs h/2, 3 CI, ida/vuelta sin histeresis, Simulink (4.02e-7) y Atlas A1-A9.",
+      "enlaces": ["tests/test_aceptacion_cientifica.py", "tests/test_verificacion_x2.py", "p2_atlas/run_atlas_v1.py"]
+    },
+    {
+      "nivel": 4,
+      "nombre": "Validacion de laboratorio y paquete integrado",
+      "estado": "cumplido",
+      "evidencia": "Contraste con dataset publico KU Leuven 26 GHz (DOI 10.48804/UBHZKF, RMSE prueba 1.72-1.84 dB), contraste ITU-R P.526-15, DOI Zenodo 10.5281/zenodo.25129605 y plataforma HORIZON RF Dynamics Studio verificada.",
+      "enlaces": ["p3_dashboard/data/literatura.json", "p3_dashboard/data/metricas.json", "tests/test_m5.py"]
+    },
+    {
+      "nivel": 5,
+      "nombre": "Validacion en entorno relevante (campo costero + paquetes)",
+      "estado": "pendiente",
+      "evidencia": "Pendiente: requiere acoplamiento difraccion-filtro-APC, modelo de perdida de paquetes (PER) y campana de medicion en corredor costero de Santa Marta.",
+      "enlaces": ["p1_modelo/roadmap.md"]
+    },
+    {
+      "nivel": 6,
+      "nombre": "Demostracion de prototipo en entorno operativo",
+      "estado": "pendiente",
+      "evidencia": "Pendiente: integracion con telemetria en vivo de un enlace fijo real y piloto de decision con operador local.",
+      "enlaces": ["p1_modelo/roadmap.md"]
+    }
+  ],
+  "siguientes_hitos": [
+    {
+      "hito": "Hito 1 · Transicion a TRL 5 (Extension experimental v2 + datos costeros)",
+      "entregable": "Modelo HORIZON-Core v2 con acoplamiento difraccion ITU-R P.526 + filtro + APC + modulo de perdida de paquetes (PER) y contraste contra mediciones de campo en relieve costero (tesis GIDEAM).",
+      "criterio_medible": "RMSE de margen predicho <= 2.0 dB sobre al menos 20 eventos de obstruccion real en corredor costero y prediccion de PER con error <= 5 %.",
+      "fecha_objetivo": "2027-03-30 (semestre siguiente de tesis)",
+      "riesgo_principal": "Acceso restringido a equipos de medicion en banda milimetrica (26 GHz) o condiciones meteorologicas extremas durante la campana.",
+      "recursos_hmp": {
+        "humanos": "Investigador tesista (E18) + direccion y codireccion GIDEAM (2 docentes).",
+        "materiales": "Analizador de espectro/receptor SDR banda alta o trazas Ray Tracing calibradas de Santa Marta + estacion meteorologica.",
+        "presupuesto": "Recursos de laboratorio GIDEAM y software academico (sin costo comercial externo adicional)."
+      }
+    },
+    {
+      "hito": "Hito 2 · Transicion a TRL 6 (Piloto operativo con operador local)",
+      "entregable": "Servicio HORIZON conectado a telemetria SNMP/CSV de un enlace microondas fijo con alertas de saturacion APC y recomendaciones auditables de altura.",
+      "criterio_medible": "Operacion continua durante 30 dias con tiempo de respuesta < 100 ms por ciclo y validacion de decisiones por el jefe de infraestructura (concordancia >= 85 %).",
+      "fecha_objetivo": "2027-07-15",
+      "riesgo_principal": "Latencia en lectura de telemetria real o divergencia por lluvia tropical intensa no modelada (requiere ITU-R P.838).",
+      "recursos_hmp": {
+        "humanos": "Tesista + 1 ingeniero de campo del operador aliado.",
+        "materiales": "Servidor ligero de telemetria y enlace fijo piloto con registro de RSSI.",
+        "presupuesto": "Convenio academico Universidad del Magdalena - operador regional."
+      }
+    }
+  ]
+}

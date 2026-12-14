@@ -1,0 +1,536 @@
+/* HORIZON · Tokens de diseño de ingeniería (Onshape / SimScale / MATLAB) */
+:root {
+  --hz-bg-canvas: #f5f7fa;
+  --hz-bg-surface: #ffffff;
+  --hz-bg-subtle: #f8fafc;
+  --hz-bg-hover: #edf2f7;
+  --hz-bg-active: #e6f0f7;
+  --hz-border: #e2e8f0;
+  --hz-border-strong: #cbd5e1;
+
+  --hz-text: #0f172a;
+  --hz-text-secondary: #475569;
+  --hz-text-muted: #64748b;
+
+  /* Azul petróleo reservado para identidad y navegación */
+  --hz-brand: #0d2b45;
+  --hz-brand-hover: #143d61;
+  --hz-brand-soft: #e6f0f7;
+
+  /* Paleta científica reservada para variables y fenómenos */
+  --hz-sci-blue: #0072bd;
+  --hz-sci-orange: #d95319;
+  --hz-sci-gold: #edb120;
+  --hz-sci-purple: #7e2f8e;
+  --hz-sci-green: #008073;
+  --hz-sci-red: #c0392b;
+
+  --hz-radius-sm: 4px;
+  --hz-radius-md: 6px;
+
+  --hz-font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --hz-font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--hz-bg-canvas);
+  color: var(--hz-text);
+  font-family: var(--hz-font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--hz-font-mono);
+}
+
+/* Shell principal moderno */
+.hz-app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+/* Barra superior única y limpia (5 espacios + acciones discretas) */
+.hz-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 14px;
+  background: var(--hz-bg-surface);
+  border-bottom: 1px solid var(--hz-border);
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.hz-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: 0.3px;
+  color: var(--hz-brand);
+  white-space: nowrap;
+}
+
+.hz-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.hz-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: var(--hz-radius-sm);
+  background: transparent;
+  color: var(--hz-text-secondary);
+  font-family: var(--hz-font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.hz-nav-btn:hover {
+  background: var(--hz-bg-hover);
+  color: var(--hz-text);
+}
+
+.hz-nav-btn.active {
+  background: var(--hz-brand);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.hz-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.hz-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--hz-border-strong);
+  border-radius: var(--hz-radius-sm);
+  background: var(--hz-bg-surface);
+  color: var(--hz-text);
+  font-family: var(--hz-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.hz-btn:hover {
+  background: var(--hz-bg-hover);
+  border-color: #94a3b8;
+}
+
+.hz-btn-primary {
+  background: var(--hz-brand);
+  border-color: var(--hz-brand);
+  color: #ffffff;
+}
+
+.hz-btn-primary:hover {
+  background: var(--hz-brand-hover);
+  border-color: var(--hz-brand-hover);
+}
+
+.hz-btn-icon {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* Cuerpo: Área Dockview + Panel lateral de parámetros plegable */
+.hz-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hz-dock-host {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.hz-sidebar {
+  width: 288px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--hz-bg-surface);
+  border-left: 1px solid var(--hz-border);
+  overflow: hidden;
+}
+
+.hz-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--hz-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hz-brand);
+}
+
+.hz-sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+
+.hz-section-title {
+  margin: 12px 0 6px 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--hz-border);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--hz-text-muted);
+}
+
+.hz-section-title:first-child {
+  margin-top: 2px;
+}
+
+.hz-param {
+  margin-bottom: 10px;
+}
+
+.hz-param-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.hz-param-label {
+  font-size: 12px;
+  color: var(--hz-text);
+}
+
+.hz-param-input-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hz-num-input {
+  width: 68px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--hz-border-strong);
+  border-radius: var(--hz-radius-sm);
+  background: var(--hz-bg-subtle);
+  color: var(--hz-text);
+  font-family: var(--hz-font-mono);
+  font-size: 11.5px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.hz-num-input:focus {
+  outline: none;
+  border-color: var(--hz-brand);
+  background: var(--hz-bg-surface);
+}
+
+.hz-unit {
+  font-family: var(--hz-font-mono);
+  font-size: 11px;
+  color: var(--hz-text-muted);
+  min-width: 24px;
+}
+
+/* Radix Slider personalizado */
+.hz-slider-root {
+  position: relative;
+  display: flex;
+  align-items: center;
+  user-select: none;
+  touch-action: none;
+  width: 100%;
+  height: 16px;
+}
+
+.hz-slider-track {
+  background: var(--hz-border);
+  position: relative;
+  flex-grow: 1;
+  border-radius: 999px;
+  height: 4px;
+}
+
+.hz-slider-range {
+  position: absolute;
+  background: var(--hz-brand);
+  border-radius: 999px;
+  height: 100%;
+}
+
+.hz-slider-thumb {
+  display: block;
+  width: 13px;
+  height: 13px;
+  background: var(--hz-bg-surface);
+  border: 2px solid var(--hz-brand);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.hz-slider-thumb:focus {
+  outline: 2px solid var(--hz-brand-soft);
+}
+
+/* Panel interno dentro de Dockview */
+.hz-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--hz-bg-surface);
+  overflow: hidden;
+}
+
+.hz-panel-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--hz-bg-subtle);
+  border-bottom: 1px solid var(--hz-border);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.hz-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+}
+
+.hz-plot-fill {
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+}
+
+/* Tablas técnicas limpias sin desbordamiento */
+.hz-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.hz-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.hz-table th, .hz-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--hz-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.hz-table th {
+  background: var(--hz-bg-subtle);
+  color: var(--hz-text-secondary);
+  font-weight: 600;
+  font-size: 11.5px;
+}
+
+.hz-table td.num {
+  font-family: var(--hz-font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Resumen numérico en línea (no tarjetas gigantes) */
+.hz-metrics-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 10px;
+  background: var(--hz-bg-subtle);
+  border-bottom: 1px solid var(--hz-border);
+  font-size: 12px;
+}
+
+.hz-metric-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.hz-metric-label {
+  color: var(--hz-text-muted);
+  font-size: 11.5px;
+}
+
+.hz-metric-val {
+  font-family: var(--hz-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--hz-text);
+}
+
+/* Select compacto */
+.hz-select {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--hz-border-strong);
+  border-radius: var(--hz-radius-sm);
+  background: var(--hz-bg-surface);
+  color: var(--hz-text);
+  font-family: var(--hz-font-sans);
+  font-size: 12px;
+}
+
+/* Dropdown menu Radix */
+.hz-dropdown-content {
+  min-width: 210px;
+  background: var(--hz-bg-surface);
+  border: 1px solid var(--hz-border-strong);
+  border-radius: var(--hz-radius-md);
+  padding: 4px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  z-index: 900;
+}
+
+.hz-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-radius: var(--hz-radius-sm);
+  font-size: 12px;
+  color: var(--hz-text);
+  cursor: pointer;
+  outline: none;
+}
+
+.hz-dropdown-item:hover, .hz-dropdown-item[data-highlighted] {
+  background: var(--hz-brand-soft);
+  color: var(--hz-brand);
+}
+
+/* Barra inferior de estado discreta */
+.hz-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+  padding: 0 12px;
+  background: var(--hz-brand);
+  color: #e2e8f0;
+  font-family: var(--hz-font-mono);
+  font-size: 11px;
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.hz-status-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Refinamiento de Dockview Light Theme (Onshape / SimScale limpio) */
+.dockview-theme-light {
+  --dv-paneview-header-border-color: var(--hz-border);
+  --dv-tabs-and-actions-container-background-color: #eef2f6;
+  --dv-tabs-and-actions-container-height: 32px;
+  --dv-activegroup-visiblepanel-tab-background-color: #ffffff;
+  --dv-activegroup-visiblepanel-tab-color: var(--hz-brand);
+  --dv-activegroup-hiddenpanel-tab-background-color: #eef2f6;
+  --dv-activegroup-hiddenpanel-tab-color: var(--hz-text-secondary);
+  --dv-inactivegroup-visiblepanel-tab-background-color: #f8fafc;
+  --dv-inactivegroup-visiblepanel-tab-color: var(--hz-text-secondary);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: #eef2f6;
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--hz-text-muted);
+  --dv-group-view-background-color: #ffffff;
+  --dv-separator-border: var(--hz-border-strong);
+  --dv-tabs-container-scrollbar-color: var(--hz-border-strong);
+}
+
+.dockview-theme-light .dv-tabs-and-actions-container {
+  background-color: #eef2f6 !important;
+  border-bottom: 1px solid var(--hz-border) !important;
+}
+
+.dockview-theme-light .dv-tab {
+  color: var(--hz-text-secondary) !important;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.dockview-theme-light .dv-tab.dv-active-tab {
+  background-color: #ffffff !important;
+  color: var(--hz-brand) !important;
+  font-weight: 600;
+  box-shadow: inset 0 2px 0 0 var(--hz-brand);
+}
+
+/* Responsive móvil / pantallas compactas */
+@media (max-width: 900px) {
+  .hz-body {
+    flex-direction: column;
+  }
+  .hz-sidebar {
+    width: 100%;
+    height: 230px;
+    border-left: none;
+    border-top: 1px solid var(--hz-border);
+  }
+  .hz-header {
+    padding: 0 8px;
+  }
+  .hz-brand span {
+    display: none;
+  }
+}

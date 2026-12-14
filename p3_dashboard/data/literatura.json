@@ -1,0 +1,63 @@
+{
+  "modelo_referencia_implementado": {
+    "id_registro": "lit-ITUR-P526",
+    "tipo_fuente": "Recomendacion tecnica normativa (estandar ITU-R, distinto de articulo revisado por pares)",
+    "cita_apa7": "International Telecommunication Union. (2019). Recommendation ITU-R P.526-15: Propagation by diffraction. ITU Radiocommunication Sector.",
+    "url": "https://www.itu.int/rec/R-REC-P.526-15-201910-I/en",
+    "ecuacion_reproducida": "F1 = sqrt(lambda * d1 * d2 / (d1 + d2)); v = -sqrt(2) * h / F1; J(v) = 6.9 + 20 * log10(sqrt((v - 0.1)^2 + 1) + v - 0.1) para v > -0.78",
+    "verificacion_reproduccion": "En h = 0 m (v = 0, roce geometrico exacto), J(0) = 6.026 dB (valor teorico de filo de cuchillo: 6.02 dB). Para f = 26 GHz y d = 200 m, F1 = 0.759 m y criterio clasico 0.6*F1 = 0.456 m."
+  },
+  "articulos_revisados_por_pares": [
+    {
+      "bibtex_key": "Wang2017_26GHz",
+      "cita_apa7": "Wang, Q., Zhao, X., Li, S., Wang, M., Sun, S., & Hong, W. (2017). Attenuation by a Human Body and Trees as well as Material Penetration Loss in 26 and 39 GHz Millimeter Wave Bands. International Journal of Antennas and Propagation, 2017, 2961090. https://doi.org/10.1155/2017/2961090",
+      "doi": "10.1155/2017/2961090",
+      "alcance": "Difraccion cilindrica/filo de cuchillo para bloqueo humano y atenuacion por vegetacion (L_veg = alpha * f^beta * d^gamma) en 26 y 39 GHz.",
+      "estado_implementacion": "Cita y estructura de modelo verificadas; extraccion de tablas completas de coeficientes de regresion pendiente para extension experimental v2."
+    },
+    {
+      "bibtex_key": "Zhao2017_LAWP",
+      "cita_apa7": "Zhao, X., Wang, Q., Li, S., Geng, S., & Hong, W. (2017). Attenuation by Human Bodies at 26- and 39.5-GHz Millimeter Wavebands. IEEE Antennas and Wireless Propagation Letters, 16, 1229-1232. https://doi.org/10.1109/LAWP.2016.2629023",
+      "doi": "10.1109/LAWP.2016.2629023",
+      "alcance": "Medicion y modelado por difraccion de filo de cuchillo multiple (Vogler) para bloqueo humano frontal y lateral a 26 GHz (atenuacion maxima frontal medida: 12.53 dB).",
+      "estado_implementacion": "Valor de referencia experimental a 26 GHz contrastado frente al orden de magnitud de DeltaL y al pulso medido en KU Leuven (9.33 dB)."
+    }
+  ],
+  "tabla_equivalencia_variables": [
+    { "variable_horizon": "h(t) [m]", "equivalente_itur": "h = despeje sobre la linea de vista [m]", "nota": "h > 0 libre, h < 0 obstruido; v = -sqrt(2)*h/F1" },
+    { "variable_horizon": "M(t) [dB]", "equivalente_itur": "M0 - J(v) - Aa [dB]", "nota": "Margen neto instantaneo comparable en dB" },
+    { "variable_horizon": "b_crit (v0) [m]", "equivalente_itur": "0.6 * F1 + a [m] (criterio estatico sin contacto)", "nota": "HORIZON distingue frontera geometrica b = a de frontera de servicio M_min = 0 dB" },
+    { "variable_horizon": "tau = 0.25 s (v0/v1)", "equivalente_itur": "No modelado (estatico, tau = 0)", "nota": "Origen fisico de la ganancia temporal de HORIZON" },
+    { "variable_horizon": "p_k, K, Es, p_max (v1)", "equivalente_itur": "No modelado (sin lazo APC)", "nota": "Introduce bifurcacion flip en K/Es = 2 y saturacion en p_max" }
+  ],
+  "contraste_experimental_kuleuven": {
+    "dataset": "26 GHz Communication Channel Dataset for Domain Shift Invariant Blockage Prediction (KU Leuven)",
+    "doi": "10.48804/UBHZKF",
+    "url": "https://doi.org/10.48804/UBHZKF",
+    "tipo_evidencia": "Contraste de laboratorio historico reproducido en MATLAB (E18_analisis_corregido.m). Los binarios crudos rep1..rep5.bin no se redistribuyen en el repo por tamano (64 MB); se conservan script, parametros y metricas exactas.",
+    "datafile_ids": [27794, 27843, 27183, 27696, 27515],
+    "split": "Calibracion: repeticiones 1-3; Prueba reservada: repeticiones 4-5",
+    "rx_seleccionado_base0": 3,
+    "modelo_fenomenologico": "Pulso gaussiano relativo: y_hat(t) = -A * exp(-0.5 * ((t - t_c) / sigma)^2)",
+    "amplitud_A_dB": 9.33338012,
+    "ancho_sigma_s": 0.22608775,
+    "registros": [
+      { "rep": 1, "grupo": "Calibracion", "datafile_id": 27794, "centro_s": 4.140, "rmse_dB": 1.025779, "mae_dB": 0.326728 },
+      { "rep": 2, "grupo": "Calibracion", "datafile_id": 27843, "centro_s": 3.830, "rmse_dB": 0.636049, "mae_dB": 0.242293 },
+      { "rep": 3, "grupo": "Calibracion", "datafile_id": 27183, "centro_s": 5.290, "rmse_dB": 1.138052, "mae_dB": 0.419376 },
+      { "rep": 4, "grupo": "Prueba",      "datafile_id": 27696, "centro_s": 5.415, "rmse_dB": 1.839134, "mae_dB": 0.604788 },
+      { "rep": 5, "grupo": "Prueba",      "datafile_id": 27515, "centro_s": 5.350, "rmse_dB": 1.716412, "mae_dB": 0.562123 }
+    ],
+    "rmse_promedio_prueba_dB": 1.777773,
+    "simulink_verificacion": {
+      "modelo": "E18_filtro.slx (escalon en 1/(0.2s + 1))",
+      "error_maximo": 4.022542814e-07
+    },
+    "niveles_evidencia_diferenciados": [
+      "1. Verificacion matematica: solucion analitica exacta vs numerica (< 1e-12 en v0 y K/Es = 2 en v1).",
+      "2. Comparacion de implementaciones: Python vs MATLAB R2026b vs Simulink (error max 4.02e-7).",
+      "3. Contraste de laboratorio: dataset publico KU Leuven 26 GHz (RMSE prueba 1.72-1.84 dB en reps 4-5).",
+      "4. Validacion costera real: PENDIENTE (planificada para Hito TRL 5 en entorno costero Santa Marta)."
+    ]
+  }
+}

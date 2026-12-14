@@ -1,0 +1,29 @@
+{
+  "codigo_estudiante": "E18",
+  "autor": "Rafael Andres Galvan Rodriguez",
+  "bina": "E18 + E08 (Laudys Gutierrez)",
+  "triada": "T1",
+  "institucion": "Universidad del Magdalena · Maestria en Ingenieria · Grupo GIDEAM",
+  "curso": "Modelado y Simulacion (M&S 2026-II)",
+  "respaldo": "un paquete M&S 2026-II · PROTOPIA",
+  "marca_madre": "HORIZON",
+  "nombre_interfaz": "HORIZON RF Dynamics Studio",
+  "modelo_p1": "HORIZON-Core",
+  "atlas_p2": "Atlas HORIZON",
+  "dashboard_p3": "Radar HORIZON",
+  "version_paquete": "1.0.0-rc",
+  "doi_zenodo": "10.5281/zenodo.25129605",
+  "url_zenodo": "https://doi.org/10.5281/zenodo.25129605",
+  "url_repositorio": "https://github.com/rafaelitogalvan/HORIZON-paquete",
+  "usuario_decide": "Jefe de infraestructura de radioenlaces fijos costeros (26 GHz)",
+  "decision_una_frase": "Decidir si conservar la geometria actual de las antenas, modificar la altura del mastil o activar control adaptativo de potencia (APC) ante obstrucciones intermitentes.",
+  "proposito_35_palabras": "Para jefes de infraestructura que deciden altura de mastiles costeros, HORIZON simula holgura dinamica filtrada y APC. A diferencia de ITU-R P.526-15 estatico, cuantifica reserva temporal y evita obra civil innecesaria verificando margen >= 0 dB.",
+  "pregunta_faro": "Cuanta holgura nominal b necesita un enlace fijo de 26 GHz con filtro de potencia (tau = 0.25 s) y control adaptativo APC para sostener servicio ante obstrucciones intermitentes sin sobredimensionar la torre?",
+  "biomimesis": {
+    "organismo": "Murcielagos ecolocalizadores (Chiroptera)",
+    "estrategia": "Ajustan frecuencia, duracion y angulo de emision cuando un obstaculo intercepta el eco, evitando redisenar su trayectoria completa.",
+    "mapeo_modelo": "Conecta con la decision entre conservar geometria apoyada en memoria temporal (v0) y control adaptativo de potencia (v1) frente a elevar fisicamente el mastil.",
+    "donde_se_rompe": "El enlace RF fijo no cambia su direccion fisica ni usa ondas acusticas, y su lazo APC discreto sufre bifurcacion flip (K/Es > 2) y saturacion dura de hardware."
+  },
+  "tesis_contexto": "Prediccion continua de perdidas de trayectoria mediante redes convolucionales con supervision auxiliar basada en caracteristicas de propagacion derivadas de Ray Tracing en entornos costeros de relieve complejo (GIDEAM, dir. Luis Leonardo Camargo Ariza, codir. Maira Cecilia Gasca Mantilla)."
+}

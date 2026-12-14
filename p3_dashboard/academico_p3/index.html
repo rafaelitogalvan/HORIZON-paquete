@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HORIZON RF Dynamics Studio · Radar HORIZON (E18)</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+  <div class="eda-shell">
+    <!-- 1. BARRA DE MENU EDA (Archivo, Editar, Ver, Simulacion, Analisis, Optimizacion, Ayuda) -->
+    <header class="eda-menubar">
+      <div class="menubar-left">
+        <span class="brand-mark" id="brand-mark">
+          <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="60" height="60" rx="8" fill="#0D2B45"/>
+            <line x1="10" y1="32" x2="54" y2="32" stroke="#00A896" stroke-width="2.5" stroke-dasharray="4 3"/>
+            <path d="M12 32 C22 14, 42 14, 52 32 C42 50, 22 50, 12 32 Z" stroke="#D98A16" stroke-width="2.5" fill="none"/>
+            <circle cx="12" cy="32" r="3.5" fill="#F4F7FA"/>
+            <circle cx="52" cy="32" r="3.5" fill="#F4F7FA"/>
+          </svg>
+          <span id="hdr-title">HORIZON RF Dynamics Studio</span>
+        </span>
+
+        <div class="menu-item" data-menu="archivo">Archivo
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="export-json">Exportar configuracion y resultados (.json)</button>
+            <button class="menu-action" data-action="export-csv">Exportar serie temporal M(t) (.csv)</button>
+            <div class="menu-sep"></div>
+            <button class="menu-action" data-action="download-bib">Descargar referencias (.bib)</button>
+            <button class="menu-action" data-action="print-view">Imprimir informe actual</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="editar">Editar
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="preset-v0-base">Cargar caso base v0 (b = 0.439 m)</button>
+            <button class="menu-action" data-action="preset-v1-stable">Cargar APC estable (K/Es = 1.9)</button>
+            <button class="menu-action" data-action="preset-v1-flip">Cargar bifurcacion Flip (K/Es = 2.1)</button>
+            <button class="menu-action" data-action="preset-v1-sat">Cargar saturacion en borde (p_max = 5 dB)</button>
+            <div class="menu-sep"></div>
+            <button class="menu-action" data-action="reset-params">Restablecer parametros por defecto</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="ver">Ver
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="toggle-theme">Alternar tema claro / oscuro sobrio</button>
+            <button class="menu-action" data-action="toggle-explorer">Mostrar / ocultar Workspace Explorer</button>
+            <button class="menu-action" data-action="toggle-inspector">Mostrar / ocultar Tuning e Inspector</button>
+            <div class="menu-sep"></div>
+            <button class="menu-action" data-action="mode-research">Modo Investigador</button>
+            <button class="menu-action" data-action="mode-shark">Modo Sustentacion (Shark Tank · 10 pasos)</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="simulacion">Simulacion
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="run-sim">Ejecutar simulacion temporal y APC</button>
+            <button class="menu-action" data-action="clock-toggle">Iniciar / pausar reloj fisico t_sim</button>
+            <button class="menu-action" data-action="clock-cycle">Avanzar 1 ciclo APC (k + 1)</button>
+            <button class="menu-action" data-action="run-verify">Ejecutar suite de verificacion (7 pruebas)</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="analisis">Analisis
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="goto-datadisplay">Data Display (3 lentes y M1/M2)</button>
+            <button class="menu-action" data-action="goto-compare">Comparador de versiones M5 (A vs B)</button>
+            <button class="menu-action" data-action="goto-dynamics">Dinamica no lineal, Bifurcacion y Atlas</button>
+            <button class="menu-action" data-action="goto-validation">Validation Lab (ITU-R + KU Leuven 26 GHz)</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="optimizacion">Optimizacion
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="goto-advisor">Abrir HORIZON Design Advisor</button>
+            <button class="menu-action" data-action="run-advisor">Recalcular frontera factible y Pareto</button>
+          </div>
+        </div>
+
+        <div class="menu-item" data-menu="ayuda">Ayuda
+          <div class="menu-dropdown">
+            <button class="menu-action" data-action="goto-metrics">Metricas de desempeno M7</button>
+            <button class="menu-action" data-action="goto-trl">Roadmap TRL M8 y limitaciones</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="menubar-right">
+        <span id="hdr-package" class="badge-pill">HORIZON · E18</span>
+        <span id="hdr-trl" class="badge-pill">TRL --</span>
+        <span id="hdr-doi" class="badge-pill">DOI: --</span>
+        <span id="hdr-verify" class="badge-pill badge-ok">VERIFICADO</span>
+      </div>
+    </header>
+
+    <!-- 2. BARRA COMPACTA DE HERRAMIENTAS -->
+    <div class="eda-toolbar">
+      <div class="toolbar-group">
+        <button class="tb-btn tb-btn-primary" id="btn-run-sim">Simular</button>
+        <button class="tb-btn" id="btn-run-adv">Barridos / Atlas</button>
+        <button class="tb-btn" id="btn-run-verify">Verificar (7 tests)</button>
+      </div>
+
+      <div class="toolbar-group">
+        <span class="mono" style="color:var(--text-muted)">Lente v0:</span>
+        <select id="sel-lens" class="tb-select">
+          <option value="piecewise">No suave por tramos (guarda h=0)</option>
+          <option value="smooth">No lineal suave (tanh, eps=0.08 m)</option>
+          <option value="linear">Linealizado en guarda</option>
+          <option value="all">Superponer 3 lentes</option>
+        </select>
+      </div>
+
+      <div class="toolbar-group">
+        <button class="tb-btn" id="btn-mode-research">Modo Investigador</button>
+        <button class="tb-btn" id="btn-mode-shark">Modo Sustentacion (Shark Tank)</button>
+        <button class="tb-btn" id="btn-theme">Tema Oscuro</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button class="tb-btn" id="btn-export-csv">CSV</button>
+        <button class="tb-btn" id="btn-export-json">JSON</button>
+      </div>
+    </div>
+
+    <!-- BARRA DISCRETA MODO SUSTENTACION (SHARK TANK · 10 ESCENARIOS EN VIVO) -->
+    <div class="shark-bar" id="shark-bar">
+      <div class="shark-step-info">
+        <span class="shark-step-num" id="shark-step-num">ESCENARIO 1/10</span>
+        <span class="shark-step-title" id="shark-step-title">--</span>
+        <span class="shark-step-desc" id="shark-step-desc">--</span>
+      </div>
+      <div class="toolbar-group" style="border:none">
+        <button class="tb-btn" id="shark-prev">Anterior</button>
+        <button class="tb-btn tb-btn-primary" id="shark-next">Siguiente</button>
+        <button class="tb-btn" id="shark-reset">Reiniciar</button>
+        <button class="tb-btn" id="shark-exit">Modo Investigador</button>
+      </div>
+    </div>
+
+    <!-- 3. AREA DE TRABAJO DE 3 PANELES -->
+    <div class="eda-workspace" id="eda-workspace">
+      <!-- PANEL IZQUIERDO: WORKSPACE EXPLORER -->
+      <aside class="pane-explorer">
+        <div class="pane-header">
+          <span>Workspace Explorer</span>
+          <span class="mono">E18</span>
+        </div>
+        <div class="pane-body">
+          <div class="tree-group">
+            <div class="tree-folder">Diseno y Simulacion</div>
+            <button class="tree-node active" data-tab="schematic"><span>Schematic (Bloques)</span><span class="tree-tag">SCH</span></button>
+            <button class="tree-node" data-tab="datadisplay"><span>Data Display (Temporal)</span><span class="tree-tag">DDS</span></button>
+            <button class="tree-node" data-tab="compare"><span>Comparador M5 (A vs B)</span><span class="tree-tag">M5</span></button>
+          </div>
+
+          <div class="tree-group">
+            <div class="tree-folder">Dinamica y Optimizacion</div>
+            <button class="tree-node" data-tab="dynamics"><span>Dinamica, Bifurcacion &amp; Atlas</span><span class="tree-tag">A1-A9</span></button>
+            <button class="tree-node" data-tab="advisor"><span>Design Advisor &amp; Pareto</span><span class="tree-tag">OPT</span></button>
+          </div>
+
+          <div class="tree-group">
+            <div class="tree-folder">Evidencia y Gobernanza P3</div>
+            <button class="tree-node" data-tab="validation"><span>Validation Lab (Lit + 26 GHz)</span><span class="tree-tag">M6</span></button>
+            <button class="tree-node" data-tab="metrics"><span>Metricas de Desempeno</span><span class="tree-tag">M7</span></button>
+            <button class="tree-node" data-tab="trl"><span>Roadmap TRL y Limites</span><span class="tree-tag">M8</span></button>
+          </div>
+
+          <!-- M1: Identidad dinamica leida desde identidad.json -->
+          <div class="m1-box" id="m1-explorer-box">
+            <h4>Identidad M1 (Dinamica)</h4>
+            <p><strong>Usuario:</strong> <span id="m1-user">Cargando...</span></p>
+            <p><strong>Decision:</strong> <span id="m1-decision">--</span></p>
+            <p><strong>Proposito:</strong> <span id="m1-purpose">--</span></p>
+            <p><strong>Respaldo:</strong> <span id="m1-backing">--</span></p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- PANEL CENTRAL: PESTANAS Y DOCUMENTOS -->
+      <main class="pane-center">
+        <div class="doc-tabs" id="doc-tabs">
+          <button class="doc-tab active" data-tab="schematic">Schematic</button>
+          <button class="doc-tab" data-tab="datadisplay">Data Display</button>
+          <button class="doc-tab" data-tab="compare">Comparador M5</button>
+          <button class="doc-tab" data-tab="dynamics">Dinamica &amp; Atlas</button>
+          <button class="doc-tab" data-tab="advisor">Design Advisor</button>
+          <button class="doc-tab" data-tab="validation">Validation Lab (M6)</button>
+          <button class="doc-tab" data-tab="metrics">Metricas (M7)</button>
+          <button class="doc-tab" data-tab="trl">Roadmap TRL (M8)</button>
+        </div>
+
+        <div class="doc-viewport">
+          <!-- KPI STRIP GLOBAL (SIEMPRE CALCULADO POR EL MOTOR) -->
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <div class="kpi-label">Margen minimo v0 (filtrado)</div>
+              <div class="kpi-val" id="kpi-v0-mmin">--</div>
+              <div class="kpi-sub" id="kpi-v0-sub">b_crit: -- | rho: --</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Regimen v1 (APC)</div>
+              <div class="kpi-val" id="kpi-v1-msteady">--</div>
+              <div class="kpi-sub" id="kpi-v1-sub">p*: -- | K/Es: --</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Referencia ITU-R P.526-15</div>
+              <div class="kpi-val" id="kpi-itur-f1">--</div>
+              <div class="kpi-sub" id="kpi-itur-sub">0.6*F1: -- | M_min: --</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Veredicto operativo</div>
+              <div class="kpi-val" id="kpi-verdict" style="font-size:12px">--</div>
+              <div class="kpi-sub" id="kpi-verdict-sub">Condicionado al modelo</div>
+            </div>
+          </div>
+
+          <!-- TAB 1: WORKSPACE SCHEMATIC -->
+          <section class="tab-view active" id="view-schematic">
+            <div class="clock-bar">
+              <span><strong>RELOJ FISICO SIMULADO</strong></span>
+              <button class="tb-btn" id="clk-play">Reproducir</button>
+              <button class="tb-btn" id="clk-step">+dt (0.05 s)</button>
+              <button class="tb-btn" id="clk-cycle">Ciclo APC (k+1)</button>
+              <button class="tb-btn" id="clk-reset">Reiniciar t=0</button>
+              <label>Velocidad:
+                <select id="clk-speed" class="tb-select">
+                  <option value="0.25">0.25x</option>
+                  <option value="0.5">0.5x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="2">2.0x</option>
+                </select>
+              </label>
+              <span>t_sim = <strong id="clk-t">0.000 s</strong></span>
+              <span>h(t_sim) = <strong id="clk-h">-- m</strong></span>
+              <span>M_v0(t_sim) = <strong id="clk-m">-- dB</strong></span>
+              <span>Ciclo k = <strong id="clk-k">0</strong></span>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar">
+                <span>Workspace Schematic · Diagrama funcional de bloques HORIZON (clic en cualquier bloque para inspeccionar ecuaciones y supuestos)</span>
+                <div class="win-actions">
+                  <span class="mono" id="sch-active-ver">Modelo activo: v0 + v1 (APC)</span>
+                </div>
+              </div>
+              <div class="win-body">
+                <div class="schematic-wrap">
+                  <svg id="schematic-svg" viewBox="0 0 980 265" width="100%" style="max-height:260px; display:block;">
+                    <defs>
+                      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                      </marker>
+                      <marker id="arrow-apc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#008073"/>
+                      </marker>
+                    </defs>
+
+                    <!-- Linea principal Tx -> Canal -> Filtro -> Margen -> Decision -->
+                    <line x1="150" y1="80" x2="210" y2="80" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+                    <line x1="370" y1="80" x2="430" y2="80" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+                    <line x1="590" y1="80" x2="650" y2="80" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+                    <line x1="795" y1="80" x2="845" y2="80" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+                    <!-- Lazo de retroalimentacion APC (v1) -->
+                    <path d="M 722 118 L 722 198 L 590 198" fill="none" stroke="#008073" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow-apc)"/>
+                    <path d="M 380 198 L 90 198 L 90 120" fill="none" stroke="#008073" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow-apc)"/>
+
+                    <!-- Bloque 1: Tx -->
+                    <g class="sch-block selected" data-block="tx">
+                      <rect x="20" y="42" width="130" height="76" fill="#f8fafc" stroke="#0d2b45" stroke-width="1.6"/>
+                      <text x="85" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="#0d2b45">Tx Enlace Fijo</text>
+                      <text x="85" y="82" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569" id="sch-tx-f">f=26 GHz, d=200 m</text>
+                      <text x="85" y="99" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#008073" id="sch-tx-p">p_tx = +0.00 dB</text>
+                    </g>
+
+                    <!-- Bloque 2: Canal y Obstruccion -->
+                    <g class="sch-block" data-block="canal">
+                      <rect x="210" y="42" width="160" height="76" fill="#f8fafc" stroke="#2a7db8" stroke-width="1.6"/>
+                      <text x="290" y="63" text-anchor="middle" font-size="12" font-weight="700" fill="#0d2b45">Canal y Obstruccion</text>
+                      <text x="290" y="81" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">h(t) = b + a cos(2pi t/T)</text>
+                      <text x="290" y="99" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#b5801e" id="sch-canal-h">h(t_sim)=-- | u(h)</text>
+                    </g>
+
+                    <!-- Bloque 3: Filtro de Potencia -->
+                    <g class="sch-block" data-block="filtro">
+                      <rect x="430" y="42" width="160" height="76" fill="#f8fafc" stroke="#b5801e" stroke-width="1.6"/>
+                      <text x="510" y="63" text-anchor="middle" font-size="12" font-weight="700" fill="#0d2b45">Filtro de Potencia</text>
+                      <text x="510" y="81" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">tau dx/dt = u(h) - x</text>
+                      <text x="510" y="99" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569" id="sch-filtro-tau">tau=0.25 s | rho=1.1e-7</text>
+                    </g>
+
+                    <!-- Bloque 4: Margen -->
+                    <g class="sch-block" data-block="margen">
+                      <rect x="650" y="42" width="145" height="76" fill="#f8fafc" stroke="#0d2b45" stroke-width="1.6"/>
+                      <text x="722" y="63" text-anchor="middle" font-size="12" font-weight="700" fill="#0d2b45">Calculo Margen</text>
+                      <text x="722" y="81" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">M = M0+10log10(x)-Aa</text>
+                      <text x="722" y="99" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#0d2b45" id="sch-margen-val">M_min = -- dB</text>
+                    </g>
+
+                    <!-- Bloque 5: Decision -->
+                    <g class="sch-block" data-block="decision">
+                      <rect x="845" y="42" width="120" height="76" fill="#f8fafc" stroke="#c2566b" stroke-width="1.6"/>
+                      <text x="905" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="#0d2b45">Decision</text>
+                      <text x="905" y="82" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">M_min >= 0 dB?</text>
+                      <text x="905" y="99" text-anchor="middle" font-size="10" font-family="monospace" fill="#15803d" id="sch-dec-val">CONSERVAR</text>
+                    </g>
+
+                    <!-- Bloque 6: Controlador APC (v1) -->
+                    <g class="sch-block" data-block="apc">
+                      <rect x="380" y="160" width="210" height="76" fill="#f0fdfa" stroke="#008073" stroke-width="1.6"/>
+                      <text x="485" y="181" text-anchor="middle" font-size="12" font-weight="700" fill="#008073">Controlador APC (v1)</text>
+                      <text x="485" y="199" text-anchor="middle" font-size="10" font-family="monospace" fill="#0f172a">p_{k+1}=sat(p_k+K tanh(e_k/Es))</text>
+                      <text x="485" y="217" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#008073" id="sch-apc-val">K/Es=1.50 | p_max=12 dB</text>
+                    </g>
+
+                    <text x="180" y="72" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">p_k</text>
+                    <text x="400" y="72" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">u(t)</text>
+                    <text x="620" y="72" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">x(t)</text>
+                    <text x="820" y="72" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">M(t)</text>
+                    <text x="665" y="190" text-anchor="middle" font-size="10" font-family="monospace" fill="#008073">e_k = mr - M_k</text>
+                    <text x="235" y="190" text-anchor="middle" font-size="10" font-family="monospace" fill="#008073">Refuerzo p_{k+1} [p_min, p_max]</text>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar">
+                  <span>Estado instantaneo en t_sim · Despeje h(t) vs Guarda (0) y 0.6*F1</span>
+                </div>
+                <div class="win-body">
+                  <div id="plot-sch-profile" class="plot-box"></div>
+                </div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar">
+                  <span>Registro de eventos del ciclo (cruces de guarda, intervalos M &lt; 0 y recuperacion)</span>
+                </div>
+                <div class="win-body">
+                  <table class="eda-table" id="tbl-events">
+                    <thead><tr><th>Evento / Magnitud</th><th>Valor calculado</th><th>Unidad / Nota</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 2: WORKSPACE DATA DISPLAY (TEMPORAL, 3 LENTES, M1/M2, APC) -->
+          <section class="tab-view" id="view-datadisplay">
+            <div class="marker-strip">
+              <strong>MARCADORES SINCRONIZADOS</strong>
+              <label>M1 t [s]: <input type="number" id="m1-t" value="1.30" step="0.05" min="0" max="10" /></label>
+              <label>M2 t [s]: <input type="number" id="m2-t" value="2.00" step="0.05" min="0" max="10" /></label>
+              <span id="marker-readout">M1: -- | M2: -- | Delta_t: -- | Delta_M: --</span>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window" id="win-plot-margin">
+                <div class="win-titlebar">
+                  <span>Margen filtrado M(t) [dB] · Cruces de guarda, M_min y marcadores M1/M2</span>
+                  <div class="win-actions">
+                    <button class="win-btn" data-export-plot="plot-margin" data-fmt="svg">SVG</button>
+                    <button class="win-btn" data-export-plot="plot-margin" data-fmt="png">PNG</button>
+                    <button class="win-btn" data-maximize="win-plot-margin">Max</button>
+                  </div>
+                </div>
+                <div class="win-body"><div id="plot-margin" class="plot-box"></div></div>
+              </div>
+
+              <div class="eda-window" id="win-plot-power">
+                <div class="win-titlebar">
+                  <span>Entrada u(t), potencia lineal x(t) y holgura h(t) [m]</span>
+                  <div class="win-actions">
+                    <button class="win-btn" data-export-plot="plot-power" data-fmt="svg">SVG</button>
+                    <button class="win-btn" data-maximize="win-plot-power">Max</button>
+                  </div>
+                </div>
+                <div class="win-body"><div id="plot-power" class="plot-box"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window" id="win-plot-apc">
+                <div class="win-titlebar">
+                  <span>Lazo discreto APC (v1): p_k [dB], M_k [dB] y error e_k [dB]</span>
+                  <div class="win-actions">
+                    <button class="win-btn" data-export-plot="plot-apc" data-fmt="svg">SVG</button>
+                    <button class="win-btn" data-maximize="win-plot-apc">Max</button>
+                  </div>
+                </div>
+                <div class="win-body"><div id="plot-apc" class="plot-box"></div></div>
+              </div>
+
+              <div class="eda-window" id="win-plot-cobweb">
+                <div class="win-titlebar">
+                  <span>Diagrama de telarana (Cobweb) p_{k+1} = F(p_k) y recta identidad</span>
+                  <div class="win-actions">
+                    <button class="win-btn" data-export-plot="plot-cobweb" data-fmt="svg">SVG</button>
+                    <button class="win-btn" data-maximize="win-plot-cobweb">Max</button>
+                  </div>
+                </div>
+                <div class="win-body"><div id="plot-cobweb" class="plot-box"></div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 3: COMPARADOR DE VERSIONES M5 -->
+          <section class="tab-view" id="view-compare">
+            <div class="marker-strip">
+              <strong>COMPARADOR M5 (POBLADO DINAMICAMENTE DESDE REGISTRO M0)</strong>
+              <label>Version A: <select id="cmp-a" class="tb-select"></select></label>
+              <label>Version B: <select id="cmp-b" class="tb-select"></select></label>
+              <button class="tb-btn tb-btn-primary" id="btn-run-compare">Comparar A vs B</button>
+              <button class="tb-btn" id="btn-test-ab">Probar A = B (&lt; 1e-12)</button>
+              <span id="cmp-badge" class="badge-pill">--</span>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Superposicion M_A(t) vs M_B(t) [dB] (mismas unidades fisicas)</span></div>
+                <div class="win-body"><div id="plot-cmp-overlay" class="plot-box"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Diferencia punto a punto Delta M(t) = M_B(t) - M_A(t) [dB]</span></div>
+                <div class="win-body"><div id="plot-cmp-diff" class="plot-box"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar"><span>Tabla de contraste entre versiones registradas y justificacion cientifica (CHANGELOG)</span></div>
+              <div class="win-body">
+                <table class="eda-table" id="tbl-cmp-summary">
+                  <thead><tr><th>Atributo</th><th>Version A</th><th>Version B</th><th>Diferencia (B - A)</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 4: DINAMICA NO LINEAL & ATLAS A1-A9 -->
+          <section class="tab-view" id="view-dynamics">
+            <div class="marker-strip">
+              <strong>ANALISIS DE CONTINUACION, BIFURCACION Y MAPAS CODIMENSION 2</strong>
+              <button class="tb-btn tb-btn-primary" id="btn-recompute-dyn">Recalcular barridos con parametros actuales</button>
+              <span class="mono" id="dyn-status">Listo</span>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>A1/A2 · Barrido de ida y vuelta en b (suave vs no suave · verificacion sin histeresis)</span></div>
+                <div class="win-body"><div id="plot-continuation" class="plot-box"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Mapa de retorno estroboscopico P(x_0) con recta identidad (rho = exp(-T/tau))</span></div>
+                <div class="win-body"><div id="plot-strobo" class="plot-box"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>A6 · Diagrama de bifurcacion Flip (K/Es) y exponente de Lyapunov discreto</span></div>
+                <div class="win-body"><div id="plot-bifurcation" class="plot-box"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>A8 · Mapa codimension 2 (b frente a K/Es) · Regimenes APC y saturacion</span></div>
+                <div class="win-body"><div id="plot-codim2-v1" class="plot-box"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Superficie 3D de Margen minimo M_min(b, a) [dB] (v0)</span></div>
+                <div class="win-body"><div id="plot-surface-3d" class="plot-box-tall"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>A4 · Mapa de regimenes (b, a) y potencia requerida p_req(b, a) [dB]</span></div>
+                <div class="win-body"><div id="plot-codim2-v0" class="plot-box-tall"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar"><span>Evidencia recuperada: Laminas originales del Atlas (A1-A9), 4 hipotesis y 4 errores corregidos</span></div>
+              <div class="win-body">
+                <div class="atlas-grid" id="atlas-gallery"></div>
+                <div style="margin-top:8px">
+                  <table class="eda-table">
+                    <thead><tr><th>Categoria</th><th>Evidencia verificada en Semana 1 y Semana 2</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      <tr><td>Hipotesis 1</td><td>Dos fronteras de contacto geometrico exactas en b = +-a (+-0.60 m).</td><td class="mono">Comprobado (err 2.8e-14 s)</td></tr>
+                      <tr><td>Hipotesis 2</td><td>Ausencia de histeresis en v0 (barrido de ida igual a barrido de vuelta).</td><td class="mono">Comprobado (diff &lt; 1e-12 dB)</td></tr>
+                      <tr><td>Hipotesis 3</td><td>Duracion de caida menor al tiempo de bloqueo (ej. 1.05 s vs 2.00 s en b = 0 m).</td><td class="mono">Comprobado en MATLAB y Python</td></tr>
+                      <tr><td>Hipotesis 4</td><td>Sin bifurcacion propia en v0 (lineal por modos); bifurcacion flip aparece al cerrar lazo APC en v1 (K/Es = 2).</td><td class="mono">Comprobado en v1</td></tr>
+                      <tr><td>Errores historicos corregidos</td><td>(1) Filtrar en potencia lineal antes de pasar a dB; (2) Fijar enlace fijo 26 GHz (no movil 3.5 GHz); (3) Separar K y Es (Es = 2 dB) con paridad Python/JS; (4) Incluir cruces exactos de guarda en la malla final.</td><td class="mono">Trazado en CHANGELOG.md</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 5: HORIZON DESIGN ADVISOR -->
+          <section class="tab-view" id="view-advisor">
+            <div class="marker-strip">
+              <strong>RESTRICCIONES DE DISENO INVERSO</strong>
+              <label>M_min req [dB]: <input type="number" id="adv-mmin" value="0.0" step="0.5" /></label>
+              <label>mr objetivo [dB]: <input type="number" id="adv-mr" value="3.0" step="0.5" /></label>
+              <label>p_max disp [dB]: <input type="number" id="adv-pmax" value="8.0" step="0.5" /></label>
+              <label>Osc max [dB]: <input type="number" id="adv-osc" value="0.05" step="0.01" /></label>
+              <label>Costo/m (opcional): <input type="number" id="adv-cost" placeholder="usuario" step="1" /></label>
+              <button class="tb-btn tb-btn-primary" id="btn-exec-advisor">Buscar configuraciones factibles</button>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar"><span>Alternativas evaluadas · Conservar geometria vs Altura vs APC vs p_max</span></div>
+              <div class="win-body">
+                <p id="adv-notice" style="margin:0 0 6px 0; color:var(--text-muted); font-size:11px;"></p>
+                <table class="eda-table" id="tbl-advisor">
+                  <thead>
+                    <tr><th>Estrategia</th><th>Factible</th><th>b [m]</th><th>Delta h [cm]</th><th>p* [dB]</th><th>M_min [dB]</th><th>Costo</th><th>Evaluacion</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Frente de Pareto: Holgura nominal b [m] frente a potencia requerida p_req [dB]</span></div>
+                <div class="win-body"><div id="plot-pareto" class="plot-box"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Analisis de sensibilidad local (+-15 %) sobre M_steady_min [dB]</span></div>
+                <div class="win-body"><div id="plot-tornado" class="plot-box"></div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 6: VALIDATION LAB (M6 LITERATURA Y KU LEUVEN 26 GHZ) -->
+          <section class="tab-view" id="view-validation">
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>M6 · Referencia normativa ITU-R P.526-15 y articulos revisados por pares</span></div>
+                <div class="win-body" id="lit-citations-box">Cargando literatura...</div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Tabla de equivalencia fisica de variables (HORIZON vs ITU-R P.526-15)</span></div>
+                <div class="win-body">
+                  <table class="eda-table" id="tbl-equiv">
+                    <thead><tr><th>Variable HORIZON</th><th>Equivalente ITU-R</th><th>Nota fisica</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Contraste de laboratorio KU Leuven 26 GHz (DOI: 10.48804/UBHZKF) · Split calibracion/prueba</span></div>
+                <div class="win-body">
+                  <p id="kl-meta" style="margin:0 0 6px 0; color:var(--text-muted); font-size:11px;"></p>
+                  <table class="eda-table" id="tbl-kuleuven">
+                    <thead><tr><th>Rep</th><th>Grupo</th><th>Datafile ID</th><th>Centro [s]</th><th>RMSE [dB]</th><th>MAE [dB]</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Replay del pulso calibrado (A=9.33 dB, sigma=0.226 s) y residuos por repeticion</span></div>
+                <div class="win-body"><div id="plot-kuleuven" class="plot-box"></div></div>
+              </div>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar">
+                <span>Archivo BibTeX verificado (p3_dashboard/literatura/referencia.bib)</span>
+                <div class="win-actions"><button class="win-btn" id="btn-dl-bib">Descargar .bib</button></div>
+              </div>
+              <div class="win-body"><pre class="code-block" id="bibtex-box"></pre></div>
+            </div>
+          </section>
+
+          <!-- TAB 7: METRICAS M7 -->
+          <section class="tab-view" id="view-metrics">
+            <div class="marker-strip">
+              <strong>METRICAS M7 (GENERADAS AUTOMATICAMENTE POR tests/test_m7_metricas.py · CERO CIFRAS FIJAS)</strong>
+              <span id="m7-env" class="mono">--</span>
+              <button class="tb-btn tb-btn-primary" id="btn-m7-verify">Ejecutar suite completa (7 scripts)</button>
+            </div>
+
+            <div class="eda-grid-2">
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Radar de desempeno normalizado [0, 1] (4 ejes obligatorios M7)</span></div>
+                <div class="win-body"><div id="plot-radar-m7" class="plot-box"></div></div>
+              </div>
+              <div class="eda-window">
+                <div class="win-titlebar"><span>Resultado en vivo de suite de verificacion (tests/*.py)</span></div>
+                <div class="win-body"><pre class="code-block" id="verify-output">Presione "Ejecutar suite completa (7 scripts)" para correr las pruebas desde el backend Python.</pre></div>
+              </div>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar"><span>Tabla completa de metricas (definicion, formula, umbral, valor calculado, script y fecha)</span></div>
+              <div class="win-body">
+                <table class="eda-table" id="tbl-m7">
+                  <thead><tr><th>Metrica</th><th>Definicion y formula</th><th>Umbral</th><th>Valores calculados</th><th>Estado</th><th>Script / Fecha</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 8: ROADMAP TRL M8 -->
+          <section class="tab-view" id="view-trl">
+            <div class="eda-window">
+              <div class="win-titlebar"><span>M8 · Escala TRL acumulativa (6 niveles) y auditoria estricta</span></div>
+              <div class="win-body">
+                <p id="trl-audit-note" style="margin:0 0 8px 0; padding:6px 8px; background:var(--bg-panel-alt); border:1px solid var(--border-main);"></p>
+                <table class="eda-table" id="tbl-trl-levels">
+                  <thead><tr><th>Nivel</th><th>Descripcion</th><th>Estado</th><th>Evidencia verificable</th><th>Archivos enlazados</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="eda-window">
+              <div class="win-titlebar"><span>Dos siguientes hitos (entregable, criterio medible, fecha, riesgo y recursos HMP)</span></div>
+              <div class="win-body">
+                <table class="eda-table" id="tbl-trl-milestones">
+                  <thead><tr><th>Hito</th><th>Entregable</th><th>Criterio medible</th><th>Fecha</th><th>Riesgo principal</th><th>Recursos HMP</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- PANEL DERECHO: TUNING EN TIEMPO DE EJECUCION E INSPECTOR CONTEXTUAL -->
+      <aside class="pane-right">
+        <div class="right-tabs">
+          <button class="right-tab active" data-rtab="tuning">Tuning</button>
+          <button class="right-tab" data-rtab="inspector">Inspector</button>
+        </div>
+
+        <!-- SECCION TUNING -->
+        <div class="right-section active" id="rtab-tuning">
+          <div class="param-group-title">Geometria y Obstaculo (v0 / v1)</div>
+          <div id="tuning-geom"></div>
+
+          <div class="param-group-title">Canal y Filtro Receptor (v0 / v1)</div>
+          <div id="tuning-filter"></div>
+
+          <div class="param-group-title">Controlador Adaptativo APC (v1)</div>
+          <div id="tuning-apc"></div>
+
+          <div class="param-group-title">Referencia Fresnel ITU-R P.526-15</div>
+          <div id="tuning-itur"></div>
+        </div>
+
+        <!-- SECCION INSPECTOR CONTEXTUAL -->
+        <div class="right-section" id="rtab-inspector">
+          <div class="param-group-title" id="insp-title">Bloque seleccionado: Tx Enlace Fijo</div>
+          <div id="insp-content" style="font-size:11.5px;"></div>
+          <div class="param-group-title" style="margin-top:12px;">Variables calculadas actuales</div>
+          <table class="eda-table" id="tbl-inspector-vars">
+            <thead><tr><th>Variable</th><th>Valor</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 4. BARRA INFERIOR DE ESTADO -->
+    <footer class="eda-statusbar">
+      <div class="status-left">
+        <span id="st-solver">Solver: Inicializando...</span>
+        <span id="st-time">Computo: -- ms</span>
+        <span id="st-regime">Regimen: --</span>
+      </div>
+      <div class="status-right">
+        <span id="st-mode">Modo: Investigador</span>
+        <span>HORIZON RF Dynamics Studio · E18</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/assets/engine_client.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

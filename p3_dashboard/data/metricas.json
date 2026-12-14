@@ -1,0 +1,85 @@
+{
+  "generado_por": "tests/test_m7_metricas.py",
+  "fecha_generacion": "2026-12-14 15:18:26",
+  "entorno": {
+    "sistema_operativo": "Windows 10",
+    "arquitectura": "AMD64",
+    "procesador": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "python_version": "3.15.2"
+  },
+  "metricas": {
+    "error": {
+      "definicion": "Error numerico de verificacion frente a solucion analitica (v0 y v1) y RMSE en muestra reservada de contraste de laboratorio (KU Leuven 26 GHz, reps 4-5).",
+      "formula": "e_num = |M_num - M_analitico|; RMSE = sqrt(mean((y_med - y_pred)^2))",
+      "umbral_aceptacion": "e_num < 1e-6 dB; RMSE_lab <= 2.5 dB",
+      "valores": {
+        "error_numerico_v0_dB": 1.4210854715202004e-14,
+        "error_numerico_v1_dB": 3.4077984878422285e-10,
+        "simulink_error_max": 4.022542814e-07,
+        "rmse_kuleuven_prueba_dB": 1.777773
+      },
+      "cumple": true,
+      "script": "tests/test_aceptacion_cientifica.py + E18_analisis_corregido.m",
+      "fecha": "2026-12-14 15:18:26"
+    },
+    "tiempo": {
+      "definicion": "Mediana (t50) y percentil 95 (t95) de 20 ejecuciones consecutivas del motor en Python puro.",
+      "formula": "t50 = median(t_1..t_20); t95 = P95(t_1..t_20) [ms]",
+      "umbral_aceptacion": "t95 <= 50 ms para respuesta interactiva en Tuning",
+      "valores": {
+        "n_corridas": 20,
+        "v0_t50_ms": 11.9931,
+        "v0_t95_ms": 15.9588,
+        "v1_t50_ms": 0.2006,
+        "v1_t95_ms": 0.3549
+      },
+      "cumple": true,
+      "script": "tests/test_m7_metricas.py",
+      "fecha": "2026-12-14 15:18:26"
+    },
+    "robustez": {
+      "definicion": "Fraccion R de escenarios perturbados (±20 % en tau y DeltaL, ±10 % en K, N=200 muestras estratificadas) que preservan la misma conclusion operativa sin inestabilidad flip.",
+      "formula": "R = #{escenarios con igual decision y sin flip} / N",
+      "umbral_aceptacion": "R >= 0.85; refinamiento h/2 < 1e-9 dB; spread 3 CI < 1e-9 dB",
+      "valores": {
+        "R": 1.0,
+        "N_perturbaciones": 200,
+        "coincidencias": 200,
+        "error_refinamiento_h2_dB": 1.2434497875801753e-14,
+        "spread_3CI_dB": 0.0
+      },
+      "cumple": true,
+      "script": "tests/test_m7_metricas.py + tests/test_artefactos.py",
+      "fecha": "2026-12-14 15:18:26"
+    },
+    "utilidad": {
+      "definicion": "Reduccion teorica de altura de mastil Delta_d condicionada al modelo v0 respecto a la frontera geometrica b = a y respecto al criterio estatico 0.6*F1 (ITU-R P.526-15 a 26 GHz, 200 m).",
+      "formula": "Delta_d(vs b=a) = a - b_crit; Delta_d(vs 0.6*F1) = (0.6*F1 + a) - b_crit",
+      "umbral_aceptacion": "Delta_d > 0 cm (reserva temporal positiva aprovechable)",
+      "valores": {
+        "b_crit_v0_m": 0.438673,
+        "delta_d_vs_contacto_cm": 16.1327,
+        "delta_d_vs_itur_06F1_cm": 61.6902,
+        "regret_validacion_campo": "Pendiente (requiere campana costera TRL 5)"
+      },
+      "cumple": true,
+      "script": "tests/test_m7_metricas.py",
+      "fecha": "2026-12-14 15:18:26"
+    }
+  },
+  "radar_normalizado": {
+    "ejes": [
+      "Error (1 - RMSE/5dB)",
+      "Tiempo (velocidad)",
+      "Robustez (R)",
+      "Utilidad (Delta_d)"
+    ],
+    "valores_0_1": [
+      0.6444,
+      0.8846,
+      1.0,
+      0.8066
+    ],
+    "nota": "Ejes normalizados a [0, 1] exclusivamente desde los resultados calculados arriba."
+  }
+}
