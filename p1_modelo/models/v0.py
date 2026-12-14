@@ -100,6 +100,46 @@ def analytic_periodic_v0(p: Dict[str, float]) -> Tuple[float, float, float]:
     M_min = M0 + 10.0 * math.log10(max(x_min, 1e-15)) - Aa
     return x_min, M_min, blk
 
+
+def analytic_outage_duration_v0(p: Dict[str, float]) -> float:
+    """Duración analítica exacta [s] por período T durante la cual M(t) < 0 dB."""
+    b = p.get("b", 0.439)
+    a = p.get("a", 0.60)
+    T = p.get("T", 4.0)
+    tau = p.get("tau", 0.25)
+    r = 10.0 ** (-p.get("DeltaL", 20.0) / 10.0)
+    M0 = p.get("M0", 15.0)
+    Aa = p.get("Aa", 0.0)
+
+    x_th = 10.0 ** ((Aa - M0) / 10.0)
+    if x_th > 1.0:
+        return T
+
+    if a <= 1e-15:
+        x_const = 1.0 if b >= 0.0 else r
+        return T if x_const < x_th else 0.0
+    if b >= a:
+        return 0.0
+    if b <= -a:
+        return T if r < x_th else 0.0
+
+    theta = math.acos(-b / a)
+    t_vis = T * theta / math.pi
+    t_blk = T - t_vis
+    e_v = math.exp(-t_vis / tau)
+    e_b = math.exp(-t_blk / tau)
+    x_max = (1.0 - e_v + r * e_v * (1.0 - e_b)) / (1.0 - e_v * e_b)
+    x_min = r + (x_max - r) * e_b
+
+    if x_min >= x_th:
+        return 0.0
+    if x_max <= x_th:
+        return T
+
+    t1 = tau * math.log((x_max - r) / (x_th - r)) if x_max > x_th else 0.0
+    t_rec = tau * math.log((1.0 - x_min) / (1.0 - x_th))
+    return min(T, max(0.0, (t_blk - t1) + t_rec))
+
 def analytic_b_crit_v0(p: Dict[str, float], m_threshold: float = 0.0) -> float:
     """Calcula por bisección de precisión de máquina la holgura crítica b_crit donde M_min(b) = m_threshold."""
     a = p.get("a", 0.60)

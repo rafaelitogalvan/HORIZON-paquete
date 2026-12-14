@@ -79,6 +79,8 @@ class AdvisorRequest(BaseModel):
     max_osc_db: float = 0.05
     max_outage_s: float = 0.0
     cost_per_m: Optional[float] = None
+    geometry_mode: str = "despeje"
+    s_obs_m: Optional[float] = None
     params: SimulationParams = Field(default_factory=SimulationParams)
 
 
@@ -246,6 +248,8 @@ def run_advisor(req: AdvisorRequest) -> Dict[str, Any]:
         "max_osc_db": req.max_osc_db,
         "max_outage_s": req.max_outage_s,
         "cost_per_m": req.cost_per_m,
+        "geometry_mode": req.geometry_mode,
+        "s_obs_m": req.s_obs_m,
     }
     res = design_advisor(constraints, p)
     res["sensitivity"] = sensitivity_analysis(p)

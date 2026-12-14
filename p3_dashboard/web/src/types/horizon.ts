@@ -209,7 +209,10 @@ export interface AtlasResponse {
     z_Mmin_ba: number[][];
     z_regime_ba: number[][];
     z_preq_ba: number[][];
+    z_outage_ba?: number[][];
     z_regime_v1: number[][];
+    z_Msteady_v1?: number[][];
+    z_amp_v1?: number[][];
     p_max: number;
   };
   gallery: {
@@ -227,22 +230,35 @@ export interface AdvisorResponse {
   run_id?: number;
   any_feasible: boolean;
   recommended_id: string | null;
+  mensaje_estado?: string;
+  geometry_mode?: string;
+  s_obs_m?: number;
   aviso_metodologico: string;
   alternatives: {
     id: string;
     estrategia: string;
     factible: boolean;
     b_m: number | null;
+    delta_despeje_cm?: number;
+    delta_altura_cm?: number | null;
     delta_h_vs_actual_cm: number | null;
+    p_req_dB?: number;
+    p_applied_dB?: number;
     p_boost_dB: number | null;
+    p_max_avail_dB?: number;
     K_Es: number;
+    M_sin_apc_dB?: number;
+    M_final_dB?: number;
     M_min_dB: number | null;
     osc_dB: number;
+    estable?: boolean;
+    estado_operativo?: string;
     costo_estimado: number | string | null;
     nota: string;
   }[];
   pareto: {
     b_m: number;
+    delta_despeje_cm?: number;
     p_req_dB: number;
     M_v0_dB: number;
     feasible: boolean;

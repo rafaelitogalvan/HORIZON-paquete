@@ -1,19 +1,35 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import type { Data } from 'plotly.js-dist-min';
 import { PlotFrame } from '../components/PlotFrame';
 import { ScientificPlot } from '../components/ScientificPlot';
 import { fmt, fmtExp } from '../lib/format';
+import { regimeLabel } from '../lib/labels';
 import { MATLAB_COLORS, matlabLayout } from '../lib/matlabTheme';
 import { useHorizonStore } from '../store/useHorizonStore';
 
-type AtlasMode = 'codim2_v1' | 'surface_3d' | 'codim2_v0' | 'continuation' | 'gallery';
+type AtlasMode =
+  | 'codim2_v1'
+  | 'surface_ba'
+  | 'surface_v1'
+  | 'outage_ba'
+  | 'codim2_v0'
+  | 'feasible_v1'
+  | 'continuation'
+  | 'gallery';
 
 export const AtlasCodim2Panel: React.FC = () => {
   const atlasData = useHorizonStore((s) => s.atlasData);
   const runAtlas = useHorizonStore((s) => s.runAtlas);
+  const cancelAtlas = useHorizonStore((s) => s.cancelAtlas);
+  const sweepProgress = useHorizonStore((s) => s.sweepProgress);
+  const sweepStage = useHorizonStore((s) => s.sweepStage);
+  const isComputing = useHorizonStore((s) => s.isComputing);
   const params = useHorizonStore((s) => s.params);
   const patchParams = useHorizonStore((s) => s.patchParams);
+  const v1 = useHorizonStore((s) => s.simData?.v1);
+  const constraints = useHorizonStore((s) => s.advisorConstraints);
+
   const [mode, setMode] = useState<AtlasMode>('codim2_v1');
 
   useEffect(() => {
@@ -24,9 +40,9 @@ export const AtlasCodim2Panel: React.FC = () => {
     if (!atlasData) {
       return { data: [] as Data[], layout: matlabLayout('Holgura b [m]', 'Parámetro'), title: 'Atlas de regímenes' };
     }
+    const cm = atlasData.codim2;
 
     if (mode === 'codim2_v1') {
-      const cm = atlasData.codim2;
       return {
         title: 'Mapa de regímenes codimensión 2 (b frente a K/Eₛ) · clic para simular punto',
         data: [
@@ -52,7 +68,7 @@ export const AtlasCodim2Panel: React.FC = () => {
             x: [params.b],
             y: [params.K / params.Es],
             mode: 'markers',
-            name: 'Punto de operación',
+            name: 'Punto actual',
             marker: { size: 11, color: '#ffffff', line: { color: '#0f172a', width: 2 } },
           },
         ] as Data[],
@@ -60,8 +76,7 @@ export const AtlasCodim2Panel: React.FC = () => {
       };
     }
 
-    if (mode === 'surface_3d') {
-      const cm = atlasData.codim2;
+    if (mode === 'surface_ba') {
       return {
         title: 'Superficie 3D de margen mínimo filtrado Mₘᵢₙ(b, a) [dB]',
         data: [
@@ -88,10 +103,89 @@ export const AtlasCodim2Panel: React.FC = () => {
       };
     }
 
-    if (mode === 'codim2_v0') {
-      const cm = atlasData.codim2;
+    if (mode === 'surface_v1' && cm.z_Msteady_v1) {
       return {
-        title: 'Potencia requerida (dB) y fronteras de contacto geométrico b = ±a',
+        title: 'Superficie 3D de margen estacionario con APC M(b, K/Eₛ) [dB]',
+        data: [
+          {
+            type: 'surface',
+            x: cm.b,
+            y: cm.ratio,
+            z: cm.z_Msteady_v1,
+            colorscale: 'Portland',
+            colorbar: { title: { text: 'M [dB]' }, len: 0.78 },
+          },
+        ] as Data[],
+        layout: {
+          autosize: true,
+          paper_bgcolor: '#ffffff',
+          margin: { l: 8, r: 8, t: 10, b: 8 },
+          separators: ',.',
+          scene: {
+            xaxis: { title: { text: 'b [m]' } },
+            yaxis: { title: { text: 'K / Eₛ' } },
+            zaxis: { title: { text: 'M estacionario [dB]' } },
+          },
+        },
+      };
+    }
+
+    if (mode === 'outage_ba' && cm.z_outage_ba) {
+      return {
+        title: 'Duración analítica bajo umbral M(t) < 0 dB por período [s]',
+        data: [
+          {
+            type: 'contour',
+            x: cm.b,
+            y: cm.a,
+            z: cm.z_outage_ba,
+            colorscale: 'Reds',
+            contours: { coloring: 'heatmap', showlabels: true },
+            colorbar: { title: { text: 'Duración [s]' }, len: 0.85 },
+          },
+          { x: cm.a, y: cm.a, mode: 'lines', name: 'Contacto b = a', line: { color: '#0f172a', dash: 'dash', width: 1.4 } },
+        ] as Data[],
+        layout: matlabLayout('Holgura nominal b [m]', 'Amplitud del obstáculo a [m]', undefined, { hovermode: 'closest' }),
+      };
+    }
+
+    if (mode === 'feasible_v1' && cm.z_Msteady_v1 && cm.z_amp_v1) {
+      // Máscara de factibilidad por umbral sobre los arreglos devueltos (sin duplicar física)
+      const zFeas = cm.z_Msteady_v1.map((row, j) =>
+        row.map((mVal, i) => {
+          const amp = cm.z_amp_v1![j][i];
+          return mVal >= constraints.M_min_req && amp <= constraints.max_osc_db ? 1 : 0;
+        })
+      );
+      return {
+        title: `Región factible (M ≥ ${fmt(constraints.M_min_req, 1)} dB y oscilación ≤ ${fmt(constraints.max_osc_db, 2)} dB)`,
+        data: [
+          {
+            type: 'heatmap',
+            x: cm.b,
+            y: cm.ratio,
+            z: zFeas,
+            colorscale: [
+              [0, '#f1f5f9'],
+              [1, '#008073'],
+            ],
+            colorbar: { tickvals: [0, 1], ticktext: ['No factible', 'Factible'], len: 0.7 },
+          },
+          {
+            x: [params.b],
+            y: [params.K / params.Es],
+            mode: 'markers',
+            name: 'Punto actual',
+            marker: { size: 10, color: '#0d2b45', line: { color: '#ffffff', width: 2 } },
+          },
+        ] as Data[],
+        layout: matlabLayout('Holgura nominal b [m]', 'Razón de ganancia K / Eₛ', undefined, { hovermode: 'closest' }),
+      };
+    }
+
+    if (mode === 'codim2_v0') {
+      return {
+        title: 'Potencia requerida [dB] y fronteras de contacto geométrico b = ±a',
         data: [
           {
             type: 'contour',
@@ -135,7 +229,9 @@ export const AtlasCodim2Panel: React.FC = () => {
       })) as Data[],
       layout: matlabLayout('Tiempo t [s]', 'Margen M(t) [dB]'),
     };
-  }, [atlasData, mode, params.b, params.K, params.Es]);
+  }, [atlasData, mode, params.b, params.K, params.Es, constraints.M_min_req, constraints.max_osc_db]);
+
+  const currentRegime = v1 ? regimeLabel(v1.regime_code, v1.estado_operativo) : '—';
 
   return (
     <div className="hz-panel">
@@ -144,10 +240,13 @@ export const AtlasCodim2Panel: React.FC = () => {
           {(
             [
               ['codim2_v1', 'Regímenes (b, K/Eₛ)'],
-              ['surface_3d', 'Superficie 3D'],
+              ['surface_ba', '3D Mₘᵢₙ(b, a)'],
+              ['surface_v1', '3D M(b, K/Eₛ)'],
+              ['outage_ba', 'Duración < 0 dB'],
               ['codim2_v0', 'Potencia y b = ±a'],
-              ['continuation', 'Barrido ida/vuelta'],
-              ['gallery', 'Galería de escenarios'],
+              ['feasible_v1', 'Región factible'],
+              ['continuation', 'Ida y vuelta'],
+              ['gallery', 'Galería'],
             ] as [AtlasMode, string][]
           ).map(([id, label]) => (
             <button
@@ -160,10 +259,35 @@ export const AtlasCodim2Panel: React.FC = () => {
             </button>
           ))}
         </div>
-        <button type="button" className="hz-btn" onClick={() => void runAtlas()}>
-          <RefreshCw size={12} />
-          Recalcular Atlas
-        </button>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {isComputing && sweepProgress > 0 && sweepProgress < 100 && (
+            <>
+              <span className="tabular" style={{ fontSize: 11, color: '#475569' }}>
+                {sweepStage} ({sweepProgress} %)
+              </span>
+              <button type="button" className="hz-btn" onClick={cancelAtlas} title="Cancelar barrido">
+                <X size={12} />
+                Cancelar
+              </button>
+            </>
+          )}
+          <button type="button" className="hz-btn" onClick={() => void runAtlas()}>
+            <RefreshCw size={12} />
+            Recalcular
+          </button>
+        </div>
+      </div>
+
+      <div className="hz-metrics-bar">
+        <span className="hz-metric-item">
+          <span className="hz-metric-label">Punto actual</span>
+          <span className="hz-metric-val">b = {fmt(params.b, 3)} m · a = {fmt(params.a, 2)} m · K/Eₛ = {fmt(params.K / params.Es, 2)}</span>
+        </span>
+        <span className="hz-metric-item">
+          <span className="hz-metric-label">Régimen</span>
+          <span className="hz-metric-val">{currentRegime}</span>
+        </span>
       </div>
 
       <div style={{ flex: 1, minHeight: 0 }}>
@@ -172,10 +296,10 @@ export const AtlasCodim2Panel: React.FC = () => {
             data={data}
             layout={layout}
             onPointClick={(x, y) => {
-              if (mode === 'codim2_v1') {
+              if (mode === 'codim2_v1' || mode === 'feasible_v1' || mode === 'surface_v1') {
                 const newK = Number((y * params.Es).toFixed(3));
                 patchParams({ b: Number(x.toFixed(3)), K: Math.min(7.0, Math.max(0.2, newK)) });
-              } else if (mode === 'codim2_v0') {
+              } else if (mode === 'codim2_v0' || mode === 'outage_ba' || mode === 'surface_ba') {
                 patchParams({ b: Number(x.toFixed(3)), a: Math.min(0.9, Math.max(0.05, Number(y.toFixed(3)))) });
               } else if (mode === 'continuation') {
                 patchParams({ b: Number(x.toFixed(3)) });
