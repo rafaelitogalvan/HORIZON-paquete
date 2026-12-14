@@ -30,6 +30,7 @@ from p1_modelo.models.v1 import simulate_v1, cobweb_apc_v1
 from p1_modelo.models.lit_itur_p526 import fresnel_radius, ked_loss_db, simulate_itur
 from p3_dashboard.modules.m5_versiones import list_registered_models, compare_versions
 from p3_dashboard.modules.performance import compute_metrics
+from p3_dashboard.experimental.models import evaluate_experimental, calibrate_experimental
 from p3_dashboard.modules.advanced_analysis import (
     three_lenses_v0,
     continuation_sweep_b,
@@ -339,6 +340,34 @@ def recompute_performance() -> Dict[str, Any]:
     """Recalcula las métricas de desempeño en vivo sobre HORIZON-Core."""
     raw = compute_metrics()
     return _format_performance_payload(raw, procedencia="recalculado")
+
+
+class ExperimentalRequest(BaseModel):
+    model_id: str = "gaussiano"
+    rep_index: int = Field(1, ge=1, le=5)
+    params: Dict[str, float] = Field(default_factory=lambda: {"A": 9.33338, "sigma": 0.226088})
+
+
+class CalibrateRequest(BaseModel):
+    model_id: str = "gaussiano"
+
+
+@app.post("/api/experimental")
+def run_experimental(req: ExperimentalRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = evaluate_experimental(req.model_id, req.params, req.rep_index)
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/experimental/calibrate")
+def run_experimental_calibrate(req: CalibrateRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    opt_params = calibrate_experimental(req.model_id)
+    res = evaluate_experimental(req.model_id, opt_params, rep_index=1)
+    res["calibrated_params"] = opt_params
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
 
 
 @app.websocket("/ws/sweep")

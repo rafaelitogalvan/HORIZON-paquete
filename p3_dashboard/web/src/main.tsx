@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import 'dockview/dist/styles/dockview.css';
 import './styles/tokens.css';
 import { App } from './App';
 

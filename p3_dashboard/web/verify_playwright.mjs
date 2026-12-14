@@ -118,6 +118,20 @@ async function main() {
       const ov = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       if (ov) throw new Error(`Overflow horizontal en ${spaceName} 1920x1080`);
     }
+
+    // 4b. Verificar Contraste experimental — 26 GHz (Rep 4 gaussiano -> RMSE 1,84)
+    await page.getByRole('button', { name: 'Simulación' }).click();
+    await page.waitForTimeout(600);
+    await page.locator('.dv-tab', { hasText: 'Contraste experimental — 26 GHz' }).click();
+    await page.waitForTimeout(1200);
+    await checkPlotsClean(page, 'Contraste experimental 1920x1080');
+    const expText = await page.evaluate(() => document.body.innerText);
+    if (!expText.includes('1,84')) {
+      throw new Error('Contraste experimental no muestra RMSE 1,84 dB para Repetición 4');
+    }
+    console.log('[OK] Contraste experimental 26 GHz verificado (Rep 4 RMSE = 1,84 dB)');
+    await page.screenshot({ path: path.join(ART_DIR, 'v21_f2_contraste_1920.png') });
+
     await page.getByRole('button', { name: 'Dinámica no lineal' }).click();
     await page.waitForTimeout(800);
     await page.locator('.dv-tab', { hasText: 'Radar de desempeño normalizado' }).click();

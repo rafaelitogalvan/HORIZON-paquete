@@ -6,7 +6,6 @@ import {
   type DockviewReadyEvent,
   type IDockviewPanelProps,
 } from 'dockview';
-import 'dockview/dist/styles/dockview.css';
 
 import { TopBar } from './components/TopBar';
 import { ParameterSidebar } from './components/ParameterSidebar';
@@ -17,6 +16,7 @@ import { FunctionalDiagramPanel } from './panels/FunctionalDiagramPanel';
 import { TemporalResponsePanel } from './panels/TemporalResponsePanel';
 import { ApcLoopPanel } from './panels/ApcLoopPanel';
 import { ModelComparePanel } from './panels/ModelComparePanel';
+import { ExperimentalContrastPanel } from './panels/ExperimentalContrastPanel';
 import { NonlinearPhasePanel } from './panels/NonlinearPhasePanel';
 import { BifurcationPanel } from './panels/BifurcationPanel';
 import { AtlasCodim2Panel } from './panels/AtlasCodim2Panel';
@@ -41,6 +41,7 @@ const PANEL_COMPONENTS: Record<string, React.FC<IDockviewPanelProps>> = {
   temporal_response: wrapPanel(TemporalResponsePanel),
   apc_loop: wrapPanel(ApcLoopPanel),
   model_compare: wrapPanel(ModelComparePanel),
+  experimental_contrast: wrapPanel(ExperimentalContrastPanel),
   nonlinear_phase: wrapPanel(NonlinearPhasePanel),
   bifurcation: wrapPanel(BifurcationPanel),
   atlas_codim2: wrapPanel(AtlasCodim2Panel),
@@ -77,11 +78,17 @@ function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
 
   if (preset === 'comparacion_modelos') {
     const p1 = api.addPanel({ id: 'temporal_response', component: 'temporal_response', title: 'Respuesta temporal' });
-    api.addPanel({
+    const p2 = api.addPanel({
       id: 'model_compare',
       component: 'model_compare',
       title: 'Comparación de modelos',
       position: { referencePanel: p1, direction: 'right' },
+    });
+    api.addPanel({
+      id: 'experimental_contrast',
+      component: 'experimental_contrast',
+      title: 'Contraste experimental — 26 GHz',
+      position: { referencePanel: p2, direction: 'within' },
     });
     api.addPanel({
       id: 'apc_loop',
@@ -89,6 +96,7 @@ function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
       title: 'Controlador APC',
       position: { referencePanel: p1, direction: 'below' },
     });
+    p2.api.setActive();
     return;
   }
 
