@@ -54,6 +54,8 @@ const SPACE_OPEN_GROUPS: Record<WorkspaceSpace, Record<ParamDef['group'], boolea
   dinamica: { apc: true, geom: true, filter: false, rf: false },
   atlas: { apc: true, geom: true, filter: false, rf: false },
   optimizacion: { apc: true, geom: false, filter: false, rf: false },
+  laboratorio: { geom: true, filter: false, apc: true, rf: false },
+  analisis_ms: { geom: true, filter: true, apc: true, rf: false },
 };
 
 export const ParameterSidebar: React.FC = () => {

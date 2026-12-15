@@ -3,7 +3,9 @@ export type WorkspaceSpace =
   | 'simulacion'
   | 'dinamica'
   | 'atlas'
-  | 'optimizacion';
+  | 'optimizacion'
+  | 'laboratorio'
+  | 'analisis_ms';
 
 export type LensMode = 'piecewise' | 'smooth' | 'linear' | 'all';
 
@@ -13,7 +15,9 @@ export type LayoutPresetId =
   | 'estabilidad'
   | 'bifurcaciones'
   | 'barridos_atlas'
-  | 'optimizacion';
+  | 'optimizacion'
+  | 'laboratorio'
+  | 'analisis_ms';
 
 export interface SimulationParams {
   b: number;
@@ -122,6 +126,51 @@ export interface LinkProfile {
   loss_itu_now_dB: number;
 }
 
+export interface FourOperationalStates {
+  A_servicio: {
+    eje: string;
+    estado: string;
+    nivel: 'ok' | 'warn' | 'error' | 'neutral';
+    margen_min_dB: number;
+    duracion_bajo_umbral_s: number;
+    disponibilidad_simulada_pct: number;
+    criterio: string;
+  };
+  B_objetivo: {
+    eje: string;
+    estado: string;
+    nivel: 'ok' | 'warn' | 'error' | 'neutral';
+    margen_objetivo_dB: number;
+    margen_efectivo_dB: number;
+    deficit_objetivo_dB: number;
+    criterio: string;
+  };
+  C_control: {
+    eje: string;
+    aplica: boolean;
+    estado: string;
+    nivel: 'ok' | 'warn' | 'error' | 'neutral';
+    p_req_dB: number | null;
+    p_aplicada_dB: number | null;
+    p_max_dB: number | null;
+    saturado: boolean | null;
+    esfuerzo_pct: number | null;
+    criterio: string;
+  };
+  D_estabilidad: {
+    eje: string;
+    aplica: boolean;
+    estado: string;
+    nivel: 'ok' | 'warn' | 'error' | 'neutral';
+    indicador: number | null;
+    razon_ganancia?: number;
+    periodo?: number;
+    lyapunov?: number;
+    criterio: string;
+    hipotesis: string;
+  };
+}
+
 export interface SimulateResponse {
   run_id?: number;
   params: SimulationParams;
@@ -147,6 +196,8 @@ export interface SimulateResponse {
     M_base_v0: number;
   };
   link_profile: LinkProfile;
+  estados_operativos_v0?: FourOperationalStates;
+  estados_operativos_v1?: FourOperationalStates;
   compute_ms: number;
   solver: string;
 }

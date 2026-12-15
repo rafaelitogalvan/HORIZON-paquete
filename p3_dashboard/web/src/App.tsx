@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   DockviewReact,
   themeLight,
@@ -10,6 +10,7 @@ import {
 import { TopBar } from './components/TopBar';
 import { ParameterSidebar } from './components/ParameterSidebar';
 import { TimelineBar } from './components/TimelineBar';
+import { PresentationModeBar } from './components/PresentationModeBar';
 import { PanelApiProvider } from './lib/PanelApiContext';
 import { fmt } from './lib/format';
 import { startSimClock } from './lib/simClock';
@@ -23,6 +24,9 @@ import { BifurcationPanel } from './panels/BifurcationPanel';
 import { AtlasCodim2Panel } from './panels/AtlasCodim2Panel';
 import { OptimizationPanel } from './panels/OptimizationPanel';
 import { PerformanceRadarPanel } from './panels/PerformanceRadarPanel';
+import { ExperimentalLabPanel } from './panels/ExperimentalLabPanel';
+import { ScientificValidationPanel } from './panels/ScientificValidationPanel';
+import { AdvancedMsPanel } from './panels/AdvancedMsPanel';
 import { useHorizonStore } from './store/useHorizonStore';
 import type { LayoutPresetId } from './types/horizon';
 
@@ -62,6 +66,9 @@ const PANEL_COMPONENTS: Record<string, React.FC<IDockviewPanelProps>> = {
   atlas_codim2: wrapPanel(AtlasCodim2Panel),
   optimization: wrapPanel(OptimizationPanel),
   performance_radar: wrapPanel(PerformanceRadarPanel),
+  experimental_lab: wrapPanel(ExperimentalLabPanel),
+  scientific_validation: wrapPanel(ScientificValidationPanel),
+  advanced_ms: wrapPanel(AdvancedMsPanel),
 };
 
 function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
@@ -162,6 +169,30 @@ function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
     return;
   }
 
+  if (preset === 'laboratorio') {
+    const p1 = api.addPanel({ id: 'experimental_lab', component: 'experimental_lab', title: 'Laboratorio experimental' });
+    api.addPanel({
+      id: 'scientific_validation',
+      component: 'scientific_validation',
+      title: 'Validación matemática',
+      position: { referencePanel: p1, direction: 'right' },
+    });
+    p1.api.setActive();
+    return;
+  }
+
+  if (preset === 'analisis_ms') {
+    const p1 = api.addPanel({ id: 'advanced_ms', component: 'advanced_ms', title: 'Análisis científico avanzado (M&S)' });
+    api.addPanel({
+      id: 'scientific_validation',
+      component: 'scientific_validation',
+      title: 'Validación matemática',
+      position: { referencePanel: p1, direction: 'within' },
+    });
+    p1.api.setActive();
+    return;
+  }
+
   // optimizacion
   const p1 = api.addPanel({ id: 'optimization', component: 'optimization', title: 'Optimización y Pareto' });
   const p2 = api.addPanel({
@@ -181,6 +212,7 @@ function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
 
 export const App: React.FC = () => {
   const dockApiRef = useRef<DockviewApi | null>(null);
+  const [presentationMode, setPresentationMode] = useState(false);
   const activeLayout = useHorizonStore((s) => s.activeLayout);
   const setActiveLayout = useHorizonStore((s) => s.setActiveLayout);
   const sidebarOpen = useHorizonStore((s) => s.sidebarOpen);
@@ -264,7 +296,11 @@ export const App: React.FC = () => {
         onSaveLayout={handleSaveLayout}
         onRestoreLayout={handleRestoreLayout}
         onExportCsv={handleExportCsv}
+        presentationMode={presentationMode}
+        onTogglePresentation={() => setPresentationMode((v) => !v)}
       />
+
+      {presentationMode && <PresentationModeBar onExit={() => setPresentationMode(false)} />}
 
       <div className="hz-body">
         <main className="hz-dock-host">

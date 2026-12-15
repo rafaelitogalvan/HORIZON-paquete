@@ -39,6 +39,22 @@ from p3_dashboard.modules.advanced_analysis import (
     sensitivity_analysis,
     design_advisor,
 )
+from p3_dashboard.modules.experimental_lab import (
+    get_predefined_scenarios,
+    run_experiment_scenario,
+    compare_scenarios,
+    compute_four_states,
+    build_interpretation,
+    build_reproducible_report,
+)
+from p3_dashboard.modules.scientific_validation import run_scientific_validation
+from p3_dashboard.modules.advanced_ms_analysis import (
+    global_sensitivity_analysis,
+    operating_boundaries_analysis,
+    three_models_comparison,
+    controller_apc_analysis,
+    traceability_verification_table,
+)
 
 WEB_DIST = ROOT / "p3_dashboard" / "web" / "dist"
 ACADEMICO_DIR = ROOT / "p3_dashboard" / "academico_p3"
@@ -175,6 +191,8 @@ def run_simulate(req: SimulationParams) -> Dict[str, Any]:
     strobo = stroboscopic_return_map_v0(p, n_pts=41)
     cobweb = cobweb_apc_v1(p, n_steps=35, p0=req.p0)
     link_profile = build_link_profile(p, t_sim=0.0)
+    states_v0 = compute_four_states(p, "v0", lenses["piecewise"], v1, lenses["itur"])
+    states_v1 = compute_four_states(p, "v1", lenses["piecewise"], v1, lenses["itur"])
     dt_ms = round((time.perf_counter() - t0) * 1000.0, 3)
     return {
         "run_id": req.run_id,
@@ -184,8 +202,10 @@ def run_simulate(req: SimulationParams) -> Dict[str, Any]:
         "stroboscopic": strobo,
         "cobweb": cobweb,
         "link_profile": link_profile,
+        "estados_operativos_v0": states_v0,
+        "estados_operativos_v1": states_v1,
         "compute_ms": dt_ms,
-        "solver": "HORIZON-Core (Analítico por tramos + RK4 + Mapa discreto APC)",
+        "solver": "HORIZON-Core 2.1 (Analítico por tramos + RK4 + Mapa discreto APC)",
     }
 
 
@@ -404,6 +424,137 @@ async def ws_sweep(websocket: WebSocket):
             })
     except WebSocketDisconnect:
         pass
+
+
+class LabRunRequest(BaseModel):
+    scenario_id: str = "CUSTOM"
+    nombre: str = "Escenario personalizado"
+    descripcion: str = ""
+    modelo: str = "v0"
+    params: SimulationParams = Field(default_factory=SimulationParams)
+
+
+class LabCompareItem(BaseModel):
+    id: str
+    nombre: str
+    descripcion: str = ""
+    modelo: str = "v0"
+    params: Dict[str, float] = Field(default_factory=dict)
+
+
+class LabCompareRequest(BaseModel):
+    items: List[LabCompareItem]
+
+
+class ReportRequest(BaseModel):
+    modelo: str = "v0"
+    scenario_id: str = "ACTUAL"
+    nombre: str = "Experimento activo"
+    seed: Optional[int] = None
+    params: SimulationParams = Field(default_factory=SimulationParams)
+
+
+class SensitivityRequest(BaseModel):
+    n_mc: int = Field(160, ge=40, le=500)
+    seed: int = 2026
+    params: SimulationParams = Field(default_factory=SimulationParams)
+
+
+class ThreeModelsRequest(BaseModel):
+    reference: str = "piecewise"
+    params: SimulationParams = Field(default_factory=SimulationParams)
+
+
+@app.get("/api/lab/scenarios")
+def api_lab_scenarios() -> Dict[str, Any]:
+    return {"scenarios": get_predefined_scenarios()}
+
+
+@app.post("/api/lab/run")
+def api_lab_run(req: LabRunRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = run_experiment_scenario(
+        params=req.params.model_dump(),
+        model_id=req.modelo,
+        scenario_id=req.scenario_id,
+        nombre=req.nombre,
+        descripcion=req.descripcion,
+    )
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/lab/compare")
+def api_lab_compare(req: LabCompareRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = compare_scenarios([it.model_dump() for it in req.items])
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/validation/run")
+def api_validation_run(req: SimulationParams) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = run_scientific_validation(req.model_dump())
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/report/export")
+def api_report_export(req: ReportRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    p = req.params.model_dump()
+    val = run_scientific_validation(p)
+    res = build_reproducible_report(
+        params=p,
+        model_id=req.modelo,
+        validation_payload=val,
+        scenario_id=req.scenario_id,
+        nombre=req.nombre,
+        seed=req.seed,
+    )
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/ms/sensitivity")
+def api_ms_sensitivity(req: SensitivityRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = global_sensitivity_analysis(req.params.model_dump(), n_mc=req.n_mc, seed=req.seed)
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/ms/boundaries")
+def api_ms_boundaries(req: SimulationParams) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = operating_boundaries_analysis(req.model_dump())
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/ms/three-models")
+def api_ms_three_models(req: ThreeModelsRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = three_models_comparison(req.params.model_dump(), reference=req.reference)
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/ms/controller")
+def api_ms_controller(req: SimulationParams) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = controller_apc_analysis(req.model_dump())
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/ms/traceability")
+def api_ms_traceability(req: SimulationParams) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = traceability_verification_table(req.model_dump())
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
 
 
 # Ruta independiente opcional para el artefacto de cumplimiento académico P3

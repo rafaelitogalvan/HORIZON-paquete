@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import type { Data } from 'plotly.js-dist-min';
+import { FourStatesBar } from '../components/FourStatesBar';
 import { PlotFrame } from '../components/PlotFrame';
 import { ScientificPlot } from '../components/ScientificPlot';
 import { fmt } from '../lib/format';
@@ -57,6 +58,7 @@ export const ApcLoopPanel: React.FC = () => {
 
   return (
     <div className="hz-panel">
+      <FourStatesBar states={simData?.estados_operativos_v1} compact />
       <div className="hz-metrics-bar">
         <span className="hz-metric-item">
           <span className="hz-metric-label">Estado operativo</span>

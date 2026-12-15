@@ -151,6 +151,8 @@ export const useHorizonStore = create<HorizonState>((set, get) => ({
       dinamica: 'estabilidad',
       atlas: 'barridos_atlas',
       optimizacion: 'optimizacion',
+      laboratorio: 'laboratorio',
+      analisis_ms: 'analisis_ms',
     };
     set({ activeSpace: space, activeLayout: layoutMap[space] });
     if (space === 'atlas' || space === 'dinamica') {

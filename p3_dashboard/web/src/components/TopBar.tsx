@@ -3,9 +3,12 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
   Activity,
   Compass,
+  FlaskConical,
   GitBranch,
   LayoutGrid,
+  LineChart,
   PanelRight,
+  Presentation,
   Radio,
   Sliders,
   Download,
@@ -19,6 +22,8 @@ interface TopBarProps {
   onSaveLayout: () => void;
   onRestoreLayout: () => void;
   onExportCsv: () => void;
+  presentationMode: boolean;
+  onTogglePresentation: () => void;
 }
 
 const SPACES: { id: WorkspaceSpace; label: string; icon: React.ReactNode }[] = [
@@ -27,6 +32,8 @@ const SPACES: { id: WorkspaceSpace; label: string; icon: React.ReactNode }[] = [
   { id: 'dinamica', label: 'Dinámica no lineal', icon: <GitBranch size={14} /> },
   { id: 'atlas', label: 'Atlas de regímenes', icon: <Compass size={14} /> },
   { id: 'optimizacion', label: 'Optimización', icon: <Sliders size={14} /> },
+  { id: 'laboratorio', label: 'Laboratorio', icon: <FlaskConical size={14} /> },
+  { id: 'analisis_ms', label: 'Análisis M&S', icon: <LineChart size={14} /> },
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -35,6 +42,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSaveLayout,
   onRestoreLayout,
   onExportCsv,
+  presentationMode,
+  onTogglePresentation,
 }) => {
   const { activeSpace, setActiveSpace, sidebarOpen, toggleSidebar } = useHorizonStore();
 
@@ -109,6 +118,16 @@ export const TopBar: React.FC<TopBarProps> = ({
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
+
+        <button
+          type="button"
+          className={`hz-btn ${presentationMode ? 'hz-btn-primary' : ''}`}
+          onClick={onTogglePresentation}
+          title="Activar o desactivar modo presentación guiada (9 pasos)"
+        >
+          <Presentation size={13} />
+          Presentación
+        </button>
 
         <button type="button" className="hz-btn" onClick={onExportCsv} title="Exportar serie temporal CSV">
           <Download size={13} />

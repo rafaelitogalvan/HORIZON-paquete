@@ -62,7 +62,51 @@ HORIZON-paquete/
 ├── design-system/             # Logo SVG, tokens.json, tokens.css, estilo_atlas.m
 ├── p1_modelo/                 # Registro M0, v0, v1, lit-ITUR-P526, supuestos y roadmap
 ├── p2_atlas/                  # Scripts reproducibles y láminas A01-A09 (300 dpi)
-├── p3_dashboard/              # Radar HORIZON (HTML+JS autónomo, M0-M9)
+├── p3_dashboard/              # Plataforma HORIZON RF Dynamics Studio (FastAPI + React/Vite/Dockview/Plotly/Three.js)
 ├── p4_ciencia_abierta/        # Ponencia IEEE COLCOM, plan artículo, divulgación, uso IA
-└── tests/                     # Verificación x2 y pruebas contra artefactos
+├── AUDITORIA_HORIZON.md       # Auditoría técnica completa de la arquitectura y núcleo
+├── REGISTRO_MEJORAS_2.1.md    # Registro de mejoras y notas de licencia/calibración 2.1
+├── TABLA_VERIFICACION_MS.md   # Tabla verificable de resultados analíticos vs numéricos
+└── tests/                     # 11 suites de verificación científica y regresión
+```
+
+---
+
+## Plataforma Interactiva HORIZON 2.2 (FastAPI + React + HORIZON-Core 2.1)
+
+La plataforma web científica local (`http://127.0.0.1:8765/`) integra:
+
+- **Espacios de trabajo Dockview:** `Radioenlace` (visor 3D RF con Fresnel físico + diagrama funcional), `Simulación` (respuesta temporal, comparación de modelos y contraste experimental 26 GHz KU Leuven), `Dinámica no lineal` (telaraña APC, mapa estroboscópico, bifurcación flip y radar de desempeño), `Atlas de regímenes` (mapas codimensión 2 y superficies 3D por WebSocket), `Optimización` (frente de Pareto no dominado y conversión estructural), `Laboratorio` (ESC-01 a ESC-08, comparador de hasta 4 escenarios, 4 estados operativos separados, interpretación en modo exposición e investigación, validación matemática de 12 pruebas y reporte reproducible JSON/CSV/PDF) y `Análisis M&S` (sensibilidad global OAT + Monte Carlo con semilla reproducible, 6 fronteras de operación, comparación de 3 modelos, análisis formal del controlador APC y tabla de trazabilidad).
+- **Modo presentación guiada:** secuencia de 9 pasos desde la geometría hasta la decisión final con restauración automática de los parámetros originales del usuario al salir.
+
+### Ejecución local de la plataforma
+
+```powershell
+# 1. (Solo si editas el frontend) Compilar bundle local sin CDN
+cd p3_dashboard\web
+npm test
+npm run build
+
+# 2. Iniciar servidor científico FastAPI + SPA
+cd ..\..
+python p3_dashboard\backend\server.py
+
+# 3. Abrir en el navegador
+# http://127.0.0.1:8765/
+```
+
+### Verificación científica
+
+```powershell
+python tests\test_registro.py
+python tests\test_aceptacion_cientifica.py
+python tests\test_m5.py
+python tests\test_m6_literatura.py
+python tests\test_artefactos.py
+python tests\test_m7_metricas.py
+python tests\test_verificacion_x2.py
+python tests\test_kuleuven_reproduccion.py
+python tests\test_fresnel_3d_backend.py
+python tests\test_optimizacion_2_1.py
+python tests\test_horizon_2_2_lab_ms.py
 ```
