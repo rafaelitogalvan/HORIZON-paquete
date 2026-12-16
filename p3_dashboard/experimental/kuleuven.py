@@ -19,7 +19,8 @@ DT_SAMPLE = 0.005
 SCALE_NORM = 16384.0 ** 2
 REALMIN = sys.float_info.min
 
-EXP_DIR = Path(__file__).resolve().parent
+_MEIPASS = getattr(sys, "_MEIPASS", None)
+EXP_DIR = (Path(_MEIPASS) / "p3_dashboard" / "experimental") if _MEIPASS else Path(__file__).resolve().parent
 CACHE_DIR = EXP_DIR / "cache"
 CACHE_JSON = CACHE_DIR / "kuleuven_activity01.json"
 
