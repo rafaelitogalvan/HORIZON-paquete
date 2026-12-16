@@ -13,7 +13,7 @@ from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent.parent))
 sys.path.insert(0, str(ROOT))
@@ -30,7 +30,12 @@ from p1_modelo.models.v1 import simulate_v1, cobweb_apc_v1
 from p1_modelo.models.lit_itur_p526 import fresnel_radius, ked_loss_db, simulate_itur
 from p3_dashboard.modules.m5_versiones import list_registered_models, compare_versions
 from p3_dashboard.modules.performance import compute_metrics
-from p3_dashboard.experimental.models import evaluate_experimental, calibrate_experimental
+from p3_dashboard.experimental.models import (
+    evaluate_experimental,
+    calibrate_experimental,
+    compare_experimental_models,
+)
+from p3_dashboard.modules.rf_link_budget import compute_rf_link_budget
 from p3_dashboard.modules.advanced_analysis import (
     three_lenses_v0,
     continuation_sweep_b,
@@ -54,6 +59,7 @@ from p3_dashboard.modules.advanced_ms_analysis import (
     three_models_comparison,
     controller_apc_analysis,
     traceability_verification_table,
+    robust_optimization,
 )
 
 WEB_DIST = ROOT / "p3_dashboard" / "web" / "dist"
@@ -80,6 +86,14 @@ class SimulationParams(BaseModel):
     p0: float = Field(0.5, ge=0.0, le=24.0, description="Refuerzo inicial APC [dB]")
     n_iter: int = Field(200, ge=20, le=600, description="Iteraciones discretas APC")
     run_id: Optional[int] = Field(None, description="Identificador de ejecución para cancelar respuestas obsoletas")
+
+    @model_validator(mode="after")
+    def validate_physical_relations(self) -> "SimulationParams":
+        if self.p_min >= self.p_max:
+            raise ValueError("El límite inferior p_min debe ser estrictamente menor que p_max.")
+        if self.tau >= 5.0 * self.T:
+            raise ValueError("La constante de tiempo tau es desproporcionadamente grande frente al período T.")
+        return self
 
 
 class CompareRequest(BaseModel):
@@ -161,7 +175,7 @@ def build_scenario_gallery(p: Dict[str, float]) -> List[Dict[str, Any]]:
 app = FastAPI(
     title="HORIZON-Core Scientific API",
     description="API numérica tipada para simulación, dinámica no lineal, Atlas de regímenes y optimización de radioenlaces.",
-    version="1.2.0",
+    version="1.3.0",
 )
 
 app.add_middleware(
@@ -174,7 +188,7 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "engine": "HORIZON-Core Python", "version": "1.1.0", "studio_version": "1.2.0"}
+    return {"status": "ok", "engine": "HORIZON-Core Python", "version": "1.1.0", "studio_version": "1.3.0"}
 
 
 @app.get("/api/models")
@@ -394,6 +408,74 @@ def run_experimental_calibrate(req: CalibrateRequest) -> Dict[str, Any]:
     return res
 
 
+class ExperimentalCompareRequest(BaseModel):
+    rep_index: int = Field(4, ge=1, le=5)
+    gauss_params: Optional[Dict[str, float]] = None
+    horizon_params: Optional[Dict[str, float]] = None
+
+
+class RfLinkBudgetRequest(BaseModel):
+    p_tx_dbm: float = Field(10.0, ge=-30.0, le=50.0)
+    f_ghz: float = Field(26.0, ge=1.0, le=100.0)
+    d_m: float = Field(200.0, ge=20.0, le=5000.0)
+    g_tx_dbi: float = Field(34.0, ge=0.0, le=60.0)
+    g_rx_dbi: float = Field(34.0, ge=0.0, le=60.0)
+    l_misc_db: float = Field(2.0, ge=0.0, le=30.0)
+    rx_sens_dbm: float = Field(-68.0, ge=-130.0, le=-10.0)
+    aa_current_db: float = Field(0.0, ge=0.0, le=20.0)
+    delta_l_current_db: float = Field(20.0, ge=1.0, le=45.0)
+
+
+class RobustOptRequest(BaseModel):
+    M_min_req: float = 0.0
+    mr_target: float = 3.0
+    p_max_avail: float = Field(12.0, ge=1.0, le=24.0)
+    max_osc_db: float = Field(0.05, ge=0.0, le=5.0)
+    max_risk_pct: float = Field(5.0, ge=0.0, le=50.0)
+    uncert_pct: float = Field(12.0, ge=2.0, le=35.0)
+    n_mc: int = Field(80, ge=30, le=200)
+    seed: int = 2026
+    params: SimulationParams = Field(default_factory=SimulationParams)
+
+
+@app.post("/api/experimental/compare")
+def run_experimental_compare(req: ExperimentalCompareRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = compare_experimental_models(
+        rep_index=req.rep_index,
+        gauss_params=req.gauss_params,
+        horizon_params=req.horizon_params,
+    )
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/rf/link-budget")
+def api_rf_link_budget(req: RfLinkBudgetRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = compute_rf_link_budget(**req.model_dump())
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/ms/robust-optimize")
+def api_ms_robust_optimize(req: RobustOptRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = robust_optimization(
+        params=req.params.model_dump(),
+        M_min_req=req.M_min_req,
+        mr_target=req.mr_target,
+        p_max_avail=req.p_max_avail,
+        max_osc_db=req.max_osc_db,
+        max_risk_pct=req.max_risk_pct,
+        uncert_pct=req.uncert_pct,
+        n_mc=req.n_mc,
+        seed=req.seed,
+    )
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
 @app.websocket("/ws/sweep")
 async def ws_sweep(websocket: WebSocket):
     """WebSocket para barridos pesados con reporte real de progreso."""
@@ -457,6 +539,9 @@ class ReportRequest(BaseModel):
 class SensitivityRequest(BaseModel):
     n_mc: int = Field(160, ge=40, le=500)
     seed: int = 2026
+    range_pct: float = Field(15.0, ge=5.0, le=40.0)
+    b_delta_m: float = Field(0.15, ge=0.02, le=0.50)
+    distribution: str = Field("uniforme", pattern="^(uniforme|normal_truncada)$")
     params: SimulationParams = Field(default_factory=SimulationParams)
 
 
@@ -520,7 +605,14 @@ def api_report_export(req: ReportRequest) -> Dict[str, Any]:
 @app.post("/api/ms/sensitivity")
 def api_ms_sensitivity(req: SensitivityRequest) -> Dict[str, Any]:
     t0 = time.perf_counter()
-    res = global_sensitivity_analysis(req.params.model_dump(), n_mc=req.n_mc, seed=req.seed)
+    res = global_sensitivity_analysis(
+        req.params.model_dump(),
+        n_mc=req.n_mc,
+        seed=req.seed,
+        range_pct=req.range_pct,
+        b_delta_m=req.b_delta_m,
+        distribution=req.distribution,
+    )
     res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
     return res
 

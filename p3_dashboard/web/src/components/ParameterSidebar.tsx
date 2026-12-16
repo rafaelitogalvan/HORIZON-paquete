@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import * as Slider from '@radix-ui/react-slider';
-import { RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { Calculator, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { fmt } from '../lib/format';
 import { useHorizonStore } from '../store/useHorizonStore';
 import type { SimulationParams, WorkspaceSpace } from '../types/horizon';
 
@@ -69,6 +70,41 @@ export const ParameterSidebar: React.FC = () => {
   const [openGroups, setOpenGroups] = useState<Record<ParamDef['group'], boolean>>(
     SPACE_OPEN_GROUPS[activeSpace]
   );
+  const [lbInputs, setLbInputs] = useState({
+    p_tx_dbm: 10.0,
+    g_tx_dbi: 34.0,
+    g_rx_dbi: 34.0,
+    l_misc_db: 2.0,
+    rx_sens_dbm: -68.0,
+  });
+  const [lbResult, setLbResult] = useState<{
+    results: { fspl_db: number; eirp_dbm: number; p_rx_dbm: number; M0_calc_db: number; M0_applicable_db: number };
+    loss_separation: { nominales_db: number; adicionales_Aa_db: number; dinamicas_bloqueo_db: number; nota: string };
+    warnings: string[];
+  } | null>(null);
+  const [lbBusy, setLbBusy] = useState(false);
+
+  const computeLinkBudget = async () => {
+    setLbBusy(true);
+    try {
+      const resp = await fetch('/api/rf/link-budget', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...lbInputs,
+          f_ghz: params.f_ghz,
+          d_m: params.d_m,
+          aa_current_db: params.Aa,
+          delta_l_current_db: params.DeltaL,
+        }),
+      });
+      if (resp.ok) {
+        setLbResult(await resp.json());
+      }
+    } finally {
+      setLbBusy(false);
+    }
+  };
 
   useEffect(() => {
     setOpenGroups(SPACE_OPEN_GROUPS[activeSpace]);
@@ -166,6 +202,90 @@ export const ParameterSidebar: React.FC = () => {
             </div>
           </details>
         ))}
+
+        {/* Extensión opcional RF: Calculadora de presupuesto de radioenlace (Friis / FSPL) */}
+        <details className="hz-param-group">
+          <summary className="hz-param-summary" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <Calculator size={12} />
+            Presupuesto RF (M₀ opcional)
+          </summary>
+          <div style={{ paddingTop: 6, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11.5 }}>
+            <div style={{ fontSize: 10.8, color: '#475569', lineHeight: 1.4 }}>
+              Calcula M₀ desde Friis usando f = {fmt(params.f_ghz, 1)} GHz y d = {fmt(params.d_m, 0)} m sin alterar el modo directo.
+            </div>
+            {(
+              [
+                ['p_tx_dbm', 'Potencia Tx', 'dBm'],
+                ['g_tx_dbi', 'Ganancia Tx', 'dBi'],
+                ['g_rx_dbi', 'Ganancia Rx', 'dBi'],
+                ['l_misc_db', 'Pérdidas misc. Lₘ', 'dB'],
+                ['rx_sens_dbm', 'Sensibilidad Rx', 'dBm'],
+              ] as const
+            ).map(([k, label, unit]) => (
+              <div key={k} className="hz-param-top">
+                <label className="hz-param-label" htmlFor={`lb-${k}`}>
+                  {label}
+                </label>
+                <span className="hz-param-input-group">
+                  <input
+                    id={`lb-${k}`}
+                    type="number"
+                    className="hz-num-input"
+                    value={lbInputs[k]}
+                    step={0.5}
+                    onChange={(e) => {
+                      const v = parseFloat(e.target.value);
+                      if (Number.isFinite(v)) setLbInputs((prev) => ({ ...prev, [k]: v }));
+                    }}
+                  />
+                  <span className="hz-unit">{unit}</span>
+                </span>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              className="hz-btn hz-btn-primary"
+              disabled={lbBusy}
+              onClick={() => void computeLinkBudget()}
+            >
+              {lbBusy ? 'Calculando…' : 'Calcular presupuesto RF'}
+            </button>
+
+            {lbResult && (
+              <div
+                className="tabular"
+                style={{
+                  background: '#f8fafc',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: 4,
+                  padding: 7,
+                  fontSize: 11,
+                  lineHeight: 1.5,
+                }}
+              >
+                <div>FSPL: <strong>{fmt(lbResult.results.fspl_db, 2)} dB</strong> · Pᵣₓ: <strong>{fmt(lbResult.results.p_rx_dbm, 2)} dBm</strong></div>
+                <div>M₀ calculado: <strong>{fmt(lbResult.results.M0_calc_db, 2)} dB</strong></div>
+                <div style={{ color: '#475569', marginTop: 3 }}>
+                  Nominales: {fmt(lbResult.loss_separation.nominales_db, 2)} dB · Aₐ: {fmt(lbResult.loss_separation.adicionales_Aa_db, 1)} dB · ΔL: {fmt(lbResult.loss_separation.dinamicas_bloqueo_db, 1)} dB
+                </div>
+                {lbResult.warnings.map((w, i) => (
+                  <div key={i} style={{ color: '#92400e', marginTop: 3, fontSize: 10.5 }}>
+                    {w}
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="hz-btn"
+                  style={{ marginTop: 6, width: '100%' }}
+                  onClick={() => setParam('M0', Number(lbResult.results.M0_applicable_db.toFixed(2)))}
+                >
+                  Aplicar M₀ = {fmt(lbResult.results.M0_applicable_db, 2)} dB
+                </button>
+              </div>
+            )}
+          </div>
+        </details>
       </div>
     </aside>
   );

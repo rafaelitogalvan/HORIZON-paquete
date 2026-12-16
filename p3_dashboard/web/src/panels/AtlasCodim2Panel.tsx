@@ -20,7 +20,10 @@ type AtlasMode =
 
 export const AtlasCodim2Panel: React.FC = () => {
   const atlasData = useHorizonStore((s) => s.atlasData);
+  const atlasParamsSignature = useHorizonStore((s) => s.atlasParamsSignature);
+  const paramsSignature = useHorizonStore((s) => s.paramsSignature);
   const runAtlas = useHorizonStore((s) => s.runAtlas);
+  const isStale = Boolean(atlasData && atlasParamsSignature && atlasParamsSignature !== paramsSignature);
   const cancelAtlas = useHorizonStore((s) => s.cancelAtlas);
   const sweepProgress = useHorizonStore((s) => s.sweepProgress);
   const sweepStage = useHorizonStore((s) => s.sweepStage);
@@ -279,9 +282,13 @@ export const AtlasCodim2Panel: React.FC = () => {
               </button>
             </>
           )}
-          <button type="button" className="hz-btn" onClick={() => void runAtlas()}>
+          <button
+            type="button"
+            className={`hz-btn ${isStale ? 'hz-btn-primary' : ''}`}
+            onClick={() => void runAtlas()}
+          >
             <RefreshCw size={12} />
-            Recalcular
+            {isStale ? 'Desactualizado · Recalcular' : 'Recalcular'}
           </button>
         </div>
       </div>

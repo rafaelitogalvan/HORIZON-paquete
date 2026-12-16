@@ -9,8 +9,8 @@ import {
 
 import { TopBar } from './components/TopBar';
 import { ParameterSidebar } from './components/ParameterSidebar';
+import { ExperimentExplorer } from './components/ExperimentExplorer';
 import { TimelineBar } from './components/TimelineBar';
-import { PresentationModeBar } from './components/PresentationModeBar';
 import { PanelApiProvider } from './lib/PanelApiContext';
 import { fmt } from './lib/format';
 import { startSimClock } from './lib/simClock';
@@ -212,20 +212,30 @@ function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
 
 export const App: React.FC = () => {
   const dockApiRef = useRef<DockviewApi | null>(null);
-  const [presentationMode, setPresentationMode] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const activeLayout = useHorizonStore((s) => s.activeLayout);
   const setActiveLayout = useHorizonStore((s) => s.setActiveLayout);
   const sidebarOpen = useHorizonStore((s) => s.sidebarOpen);
+  const explorerOpen = useHorizonStore((s) => s.explorerOpen);
   const computeMs = useHorizonStore((s) => s.simData?.compute_ms ?? null);
   const isComputing = useHorizonStore((s) => s.isComputing);
   const lastError = useHorizonStore((s) => s.lastError);
+  const paramValidationError = useHorizonStore((s) => s.paramValidationError);
+  const activeExperimentName = useHorizonStore((s) => s.activeExperimentName);
   const fetchInitial = useHorizonStore((s) => s.fetchInitial);
+  const runSimulation = useHorizonStore((s) => s.runSimulation);
 
   useEffect(() => {
     void fetchInitial();
     const stop = startSimClock();
     return stop;
   }, [fetchInitial]);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
 
   useEffect(() => {
     if (dockApiRef.current) {
@@ -274,17 +284,48 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const handleToggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      void document.documentElement.requestFullscreen?.();
+    } else {
+      void document.exitFullscreen?.();
+    }
+  }, []);
+
+  // Exportación CSV coherente con el experimento y lente activos (no fija exclusivamente en v0 por tramos)
   const handleExportCsv = useCallback(() => {
-    const pw = useHorizonStore.getState().simData?.v0_lenses.piecewise;
-    if (!pw) return;
-    const rows = ['t_s,h_m,u_lin,x_lin,M_dB'];
-    for (let i = 0; i < pw.t.length; i++) {
-      rows.push([pw.t[i], pw.h[i], pw.u[i], pw.x[i], pw.M[i]].map((v) => v.toFixed(6)).join(','));
+    const st = useHorizonStore.getState();
+    const sim = st.simData;
+    if (!sim) return;
+    const lensKey = st.lens;
+    const activeSeries =
+      lensKey === 'smooth'
+        ? sim.v0_lenses.smooth
+        : lensKey === 'linear'
+          ? sim.v0_lenses.linear
+          : sim.v0_lenses.piecewise;
+    const pShiftLow = sim.v1.p_tail_min;
+    const safeName = st.activeExperimentName.replace(/[^a-zA-Z0-9_-]+/g, '_');
+
+    const rows = [
+      `# HORIZON RF Dynamics Studio v1.3.0`,
+      `# Experimento: ${st.activeExperimentName}`,
+      `# Lente activo: ${lensKey} | b=${st.params.b} m | a=${st.params.a} m | T=${st.params.T} s | tau=${st.params.tau} s | M0=${st.params.M0} dB | p_max=${st.params.p_max} dB`,
+      't_s,h_m,u_lin,x_lin,M_lente_activo_dB,M_v1_peor_caso_dB',
+    ];
+    for (let i = 0; i < activeSeries.t.length; i++) {
+      const mVal = activeSeries.M[i];
+      const mV1 = mVal + pShiftLow;
+      rows.push(
+        [activeSeries.t[i], activeSeries.h[i], activeSeries.u[i], activeSeries.x[i], mVal, mV1]
+          .map((v) => v.toFixed(6))
+          .join(',')
+      );
     }
     const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'HORIZON_serie_temporal.csv';
+    a.download = `HORIZON_${safeName}_${lensKey}.csv`;
     a.click();
   }, []);
 
@@ -296,13 +337,35 @@ export const App: React.FC = () => {
         onSaveLayout={handleSaveLayout}
         onRestoreLayout={handleRestoreLayout}
         onExportCsv={handleExportCsv}
-        presentationMode={presentationMode}
-        onTogglePresentation={() => setPresentationMode((v) => !v)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
       />
 
-      {presentationMode && <PresentationModeBar onExit={() => setPresentationMode(false)} />}
+      {(lastError || paramValidationError) && (
+        <div
+          role="alert"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '5px 12px',
+            background: '#fef2f2',
+            borderBottom: '1px solid #fecaca',
+            color: '#991b1b',
+            fontSize: 12,
+          }}
+        >
+          <span>{paramValidationError ?? lastError}</span>
+          {lastError && !paramValidationError && (
+            <button type="button" className="hz-btn" onClick={() => void runSimulation()}>
+              Reintentar
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="hz-body">
+        {explorerOpen && <ExperimentExplorer />}
         <main className="hz-dock-host">
           <DockviewReact
             theme={themeLight}
@@ -319,10 +382,11 @@ export const App: React.FC = () => {
         <div className="hz-status-group">
           <span>{isComputing ? 'Calculando…' : 'Listo'}</span>
           <span>{computeMs !== null ? `${fmt(computeMs, 1)} ms` : '— ms'}</span>
+          <span>{activeExperimentName}</span>
           <span>HORIZON-Core v1.1.0 (Python)</span>
         </div>
         <div className="hz-status-group">
-          {lastError ? <span style={{ color: '#fca5a5' }}>{lastError}</span> : <span>es-CO</span>}
+          <span>es-CO</span>
         </div>
       </footer>
     </div>

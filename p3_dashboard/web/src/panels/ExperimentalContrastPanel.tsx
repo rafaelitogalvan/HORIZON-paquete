@@ -46,6 +46,32 @@ interface ExperimentalPayload {
   calibrated_params?: Record<string, number>;
 }
 
+interface CompareModelsPayload {
+  available: boolean;
+  rep_selected: number;
+  t: number[];
+  y_obs: number[];
+  y_sm41: number[];
+  y_pred_gauss: number[];
+  y_pred_horizon: number[];
+  aggregates: {
+    gauss_cal_rmse_dB: number;
+    gauss_test_rmse_dB: number;
+    horizon_cal_rmse_dB: number;
+    horizon_test_rmse_dB: number;
+    rep4_gauss_rmse_dB: number;
+    rep5_gauss_rmse_dB: number;
+    nota: string;
+  };
+  comparativa_reps: {
+    rep: number;
+    grupo: string;
+    gauss_rmse_dB: number;
+    horizon_rmse_dB: number;
+    delta_rmse_dB: number;
+  }[];
+}
+
 const DEFAULT_MODEL_PARAMS: Record<string, Record<string, number>> = {
   gaussiano: { A: 9.33338, sigma: 0.226088 },
   filtro_horizon: { DeltaL: 14.0, tau: 0.18, D: 0.45 },
@@ -55,8 +81,9 @@ export const ExperimentalContrastPanel: React.FC = () => {
   const [modelId, setModelId] = useState<'gaussiano' | 'filtro_horizon'>('gaussiano');
   const [repIndex, setRepIndex] = useState<number>(4);
   const [expParams, setExpParams] = useState<Record<string, number>>(DEFAULT_MODEL_PARAMS.gaussiano);
-  const [chartView, setChartView] = useState<'temporal' | 'scatter' | 'cal_test'>('temporal');
+  const [chartView, setChartView] = useState<'temporal' | 'scatter' | 'cal_test' | 'compare_models'>('temporal');
   const [payload, setPayload] = useState<ExperimentalPayload | null>(null);
+  const [comparePayload, setComparePayload] = useState<CompareModelsPayload | null>(null);
   const [busy, setBusy] = useState(false);
 
   const fetchEval = useCallback(
@@ -80,6 +107,28 @@ export const ExperimentalContrastPanel: React.FC = () => {
   useEffect(() => {
     void fetchEval(modelId, repIndex, expParams);
   }, [modelId, repIndex, expParams, fetchEval]);
+
+  const fetchComparison = useCallback(async (rep: number) => {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/experimental/compare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rep_index: rep }),
+      });
+      if (res.ok) {
+        setComparePayload(await res.json());
+      }
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (chartView === 'compare_models') {
+      void fetchComparison(repIndex);
+    }
+  }, [chartView, repIndex, fetchComparison]);
 
   const handleModelSwitch = (nextModel: 'gaussiano' | 'filtro_horizon') => {
     setModelId(nextModel);
@@ -107,6 +156,19 @@ export const ExperimentalContrastPanel: React.FC = () => {
   const { data, layout, plotTitle } = useMemo(() => {
     if (!payload?.available) {
       return { data: [] as Data[], layout: matlabLayout('Tiempo [s]', 'Cambio [dB]'), plotTitle: 'Contraste experimental — 26 GHz' };
+    }
+
+    if (chartView === 'compare_models' && comparePayload?.available) {
+      return {
+        plotTitle: `Gaussiano frente a Filtro HORIZON (Repetición ${comparePayload.rep_selected} · partición idéntica 1–3 / 4–5)`,
+        data: [
+          { x: comparePayload.t, y: comparePayload.y_obs, name: 'Medición 26 GHz [dB]', mode: 'lines', line: { color: '#cbd5e1', width: 1 } },
+          { x: comparePayload.t, y: comparePayload.y_sm41, name: 'Media móvil (41)', mode: 'lines', line: { color: MATLAB_COLORS.slate, width: 1.4 } },
+          { x: comparePayload.t, y: comparePayload.y_pred_gauss, name: 'Modelo gaussiano (cal. 1–3)', mode: 'lines', line: { color: MATLAB_COLORS.orange, width: 1.8, dash: 'dash' } },
+          { x: comparePayload.t, y: comparePayload.y_pred_horizon, name: 'Filtro HORIZON (cal. 1–3)', mode: 'lines', line: { color: MATLAB_COLORS.navy, width: 2 } },
+        ] as Data[],
+        layout: matlabLayout('Tiempo t [s]', 'Potencia relativa [dB]'),
+      };
     }
 
     if (chartView === 'scatter') {
@@ -191,7 +253,7 @@ export const ExperimentalContrastPanel: React.FC = () => {
         yaxis2: { domain: [0.0, 0.28], anchor: 'x2', title: { text: 'Residuo [dB]', standoff: 6 }, automargin: true, showgrid: true, gridcolor: '#e5eaf0', showline: true, linecolor: '#64748b', mirror: true },
       }),
     };
-  }, [payload, chartView]);
+  }, [payload, comparePayload, chartView]);
 
   const currentRep = payload?.metrics_by_rep?.find((r) => r.rep === payload.rep_selected);
 
@@ -269,8 +331,38 @@ export const ExperimentalContrastPanel: React.FC = () => {
           <button type="button" className={`hz-btn ${chartView === 'cal_test' ? 'hz-btn-primary' : ''}`} onClick={() => setChartView('cal_test')}>
             Cal. vs Prueba
           </button>
+          <button
+            type="button"
+            className={`hz-btn ${chartView === 'compare_models' ? 'hz-btn-primary' : ''}`}
+            onClick={() => setChartView('compare_models')}
+          >
+            Gaussiano vs HORIZON
+          </button>
         </div>
       </div>
+
+      {chartView === 'compare_models' && comparePayload?.available && (
+        <div className="hz-metrics-bar">
+          <span className="hz-metric-item">
+            <span className="hz-metric-label">Gaussiano (cal. / prueba)</span>
+            <span className="hz-metric-val">
+              {fmt(comparePayload.aggregates.gauss_cal_rmse_dB, 4)} / {fmt(comparePayload.aggregates.gauss_test_rmse_dB, 4)} dB
+            </span>
+          </span>
+          <span className="hz-metric-item">
+            <span className="hz-metric-label">Filtro HORIZON (cal. / prueba)</span>
+            <span className="hz-metric-val">
+              {fmt(comparePayload.aggregates.horizon_cal_rmse_dB, 4)} / {fmt(comparePayload.aggregates.horizon_test_rmse_dB, 4)} dB
+            </span>
+          </span>
+          <span className="hz-metric-item">
+            <span className="hz-metric-label">Gaussiano Rep 4 / Rep 5</span>
+            <span className="hz-metric-val">
+              {fmt(comparePayload.aggregates.rep4_gauss_rmse_dB, 4)} / {fmt(comparePayload.aggregates.rep5_gauss_rmse_dB, 4)} dB
+            </span>
+          </span>
+        </div>
+      )}
 
       {payload?.available && currentRep && (
         <div className="hz-metrics-bar">

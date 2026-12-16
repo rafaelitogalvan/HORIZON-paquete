@@ -18,8 +18,8 @@ export const TimelineBar: React.FC = () => {
   const T = useHorizonStore((s) => s.params.T);
   const pw = useHorizonStore((s) => s.simData?.v0_lenses.piecewise);
 
-  const hNow = pw ? interpSeries(pw.t, pw.h, tSim) : 0;
-  const mNow = pw ? interpSeries(pw.t, pw.M, tSim) : 0;
+  const hNow = pw ? interpSeries(pw.t, pw.h, tSim) : null;
+  const mNow = pw ? interpSeries(pw.t, pw.M, tSim) : null;
 
   const eventChips: { label: string; t: number }[] = [];
   if (pw) {
@@ -43,6 +43,7 @@ export const TimelineBar: React.FC = () => {
           type="button"
           className="hz-btn hz-btn-primary"
           style={{ height: 24, padding: '0 8px' }}
+          disabled={!pw}
           onClick={() => setRunning(!running)}
         >
           {running ? <Pause size={12} /> : <Play size={12} />}
@@ -81,6 +82,7 @@ export const TimelineBar: React.FC = () => {
         min={0}
         max={T}
         step={0.001}
+        disabled={!pw}
         value={Math.min(tSim, T)}
         aria-label="Selector temporal"
         onChange={(e) => {
@@ -102,7 +104,9 @@ export const TimelineBar: React.FC = () => {
           </button>
         ))}
         <span className="tabular" style={{ fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>
-          h = {fmt(hNow, 3)} m · M = {fmt(mNow, 2)} dB
+          {hNow !== null && mNow !== null
+            ? `h = ${fmt(hNow, 3)} m · M = ${fmt(mNow, 2)} dB`
+            : 'Sin datos calculados'}
         </span>
       </div>
     </div>

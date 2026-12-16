@@ -3,15 +3,17 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
   Activity,
   Compass,
+  Download,
   FlaskConical,
+  FolderKanban,
   GitBranch,
   LayoutGrid,
   LineChart,
+  Maximize,
+  Minimize,
   PanelRight,
-  Presentation,
   Radio,
   Sliders,
-  Download,
 } from 'lucide-react';
 import { useHorizonStore } from '../store/useHorizonStore';
 import type { LayoutPresetId, WorkspaceSpace } from '../types/horizon';
@@ -22,8 +24,8 @@ interface TopBarProps {
   onSaveLayout: () => void;
   onRestoreLayout: () => void;
   onExportCsv: () => void;
-  presentationMode: boolean;
-  onTogglePresentation: () => void;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
 }
 
 const SPACES: { id: WorkspaceSpace; label: string; icon: React.ReactNode }[] = [
@@ -42,10 +44,10 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSaveLayout,
   onRestoreLayout,
   onExportCsv,
-  presentationMode,
-  onTogglePresentation,
+  isFullscreen,
+  onToggleFullscreen,
 }) => {
-  const { activeSpace, setActiveSpace, sidebarOpen, toggleSidebar } = useHorizonStore();
+  const { activeSpace, setActiveSpace, sidebarOpen, toggleSidebar, explorerOpen, toggleExplorer } = useHorizonStore();
 
   return (
     <header className="hz-header">
@@ -75,6 +77,16 @@ export const TopBar: React.FC<TopBarProps> = ({
       </nav>
 
       <div className="hz-header-actions">
+        <button
+          type="button"
+          className={`hz-btn ${explorerOpen ? 'hz-btn-primary' : ''}`}
+          onClick={toggleExplorer}
+          title="Mostrar u ocultar explorador de experimentos guardados"
+        >
+          <FolderKanban size={13} />
+          Experimentos
+        </button>
+
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <button type="button" className="hz-btn">
@@ -115,30 +127,23 @@ export const TopBar: React.FC<TopBarProps> = ({
               <DropdownMenu.Item className="hz-dropdown-item" onSelect={onRestoreLayout}>
                 Restaurar distribución guardada
               </DropdownMenu.Item>
-              <DropdownMenu.Separator style={{ height: 1, background: '#e2e8f0', margin: '4px 0' }} />
-              <DropdownMenu.Item
-                className="hz-dropdown-item"
-                onSelect={() => window.open('/academico-p3', '_blank')}
-              >
-                Ficha técnica P3 (identidad, TRL y métricas)
-              </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
 
-        <button
-          type="button"
-          className={`hz-btn ${presentationMode ? 'hz-btn-primary' : ''}`}
-          onClick={onTogglePresentation}
-          title="Activar o desactivar modo presentación guiada (9 pasos)"
-        >
-          <Presentation size={13} />
-          Presentación
-        </button>
-
-        <button type="button" className="hz-btn" onClick={onExportCsv} title="Exportar serie temporal CSV">
+        <button type="button" className="hz-btn" onClick={onExportCsv} title="Exportar CSV del experimento activo">
           <Download size={13} />
           CSV
+        </button>
+
+        <button
+          type="button"
+          className="hz-btn hz-btn-icon"
+          onClick={onToggleFullscreen}
+          title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa del área de trabajo'}
+          aria-label="Pantalla completa"
+        >
+          {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
         </button>
 
         <button

@@ -296,3 +296,66 @@ def calibrate_experimental(
         return {"DeltaL": round(dl, 4), "tau": round(tau, 4), "D": round(dur, 4)}
 
     raise ValueError(f"Modelo no calibrable: {model_id}")
+
+
+def compare_experimental_models(
+    rep_index: int = 4,
+    gauss_params: Dict[str, float] | None = None,
+    horizon_params: Dict[str, float] | None = None,
+    override_data: Dict[str, Any] | None = None,
+) -> Dict[str, Any]:
+    """Compara el modelo gaussiano frente al filtro HORIZON bajo idéntica partición calibración (1-3) / prueba (4-5)."""
+    data = override_data if override_data is not None else load_activity01_cache(auto_download=False)
+    if data is None:
+        return {"available": False, "estado": "Caché KU Leuven no disponible"}
+
+    gp = gauss_params if gauss_params is not None else {"A": 9.33338, "sigma": 0.226088}
+    hp = horizon_params if horizon_params is not None else calibrate_experimental("filtro_horizon", override_data=data)
+
+    ev_g = evaluate_experimental("gaussiano", gp, rep_index=rep_index, override_data=data)
+    ev_h = evaluate_experimental("filtro_horizon", hp, rep_index=rep_index, override_data=data)
+
+    comparativa_reps = []
+    for mg, mh in zip(ev_g["metrics_by_rep"], ev_h["metrics_by_rep"]):
+        comparativa_reps.append({
+            "rep": mg["rep"],
+            "grupo": mg["grupo"],
+            "gauss_rmse_dB": mg["rmse_dB"],
+            "horizon_rmse_dB": mh["rmse_dB"],
+            "delta_rmse_dB": round(mh["rmse_dB"] - mg["rmse_dB"], 4),
+            "gauss_mae_dB": mg["mae_dB"],
+            "horizon_mae_dB": mh["mae_dB"],
+            "profundidad_obs_dB": mg["profundidad_obs_dB"],
+            "profundidad_gauss_dB": mg["profundidad_pred_dB"],
+            "profundidad_horizon_dB": mh["profundidad_pred_dB"],
+        })
+
+    return {
+        "available": True,
+        "dataset": data["dataset"],
+        "doi": data["doi"],
+        "license": data["license"],
+        "rep_selected": ev_g["rep_selected"],
+        "t": ev_g["t"],
+        "y_obs": ev_g["y_obs"],
+        "y_sm41": ev_g["y_sm41"],
+        "y_pred_gauss": ev_g["y_pred"],
+        "y_pred_horizon": ev_h["y_pred"],
+        "res_gauss": ev_g["residuals"],
+        "res_horizon": ev_h["residuals"],
+        "params_gauss": gp,
+        "params_horizon": hp,
+        "aggregates": {
+            "gauss_cal_rmse_dB": ev_g["aggregates"]["rmse_calibracion_dB"],
+            "gauss_test_rmse_dB": ev_g["aggregates"]["rmse_prueba_dB"],
+            "horizon_cal_rmse_dB": ev_h["aggregates"]["rmse_calibracion_dB"],
+            "horizon_test_rmse_dB": ev_h["aggregates"]["rmse_prueba_dB"],
+            "rep4_gauss_rmse_dB": ev_g["metrics_by_rep"][3]["rmse_dB"],
+            "rep5_gauss_rmse_dB": ev_g["metrics_by_rep"][4]["rmse_dB"],
+            "nota": (
+                "Ambos modelos se calibran únicamente sobre las repeticiones 1–3 y se evalúan sin reajuste sobre las repeticiones 4 y 5. "
+                "El modelo gaussiano es simétrico alrededor del centro de obstrucción, mientras el filtro HORIZON captura la asimetría exponencial de caída y recuperación."
+            ),
+        },
+        "comparativa_reps": comparativa_reps,
+    }

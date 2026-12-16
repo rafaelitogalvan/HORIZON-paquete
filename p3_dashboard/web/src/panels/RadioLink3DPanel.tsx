@@ -14,6 +14,14 @@ function detectWebGL(): boolean {
   }
 }
 
+const CAMERA_BUTTONS: { id: CameraPreset; label: string }[] = [
+  { id: 'isometrica', label: 'Isométrica' },
+  { id: 'longitudinal', label: 'Longitudinal' },
+  { id: 'detalle', label: 'Detalle obstáculo' },
+  { id: 'tx', label: 'Inspección Tx' },
+  { id: 'rx', label: 'Inspección Rx' },
+];
+
 export const RadioLink3DPanel: React.FC = () => {
   const webglOk = useMemo(() => detectWebGL(), []);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(webglOk ? '3d' : '2d');
@@ -30,11 +38,13 @@ export const RadioLink3DPanel: React.FC = () => {
     clearance: true,
     grid: true,
     contact: true,
+    dimensions: true,
   });
 
   const fpsElRef = useRef<HTMLSpanElement | null>(null);
   const clipWarnRef = useRef<HTMLSpanElement | null>(null);
   const statusDomRef = useRef<HTMLSpanElement | null>(null);
+  const hLiveDomRef = useRef<HTMLSpanElement | null>(null);
 
   const lp = useHorizonStore((s) => s.simData?.link_profile);
 
@@ -60,28 +70,17 @@ export const RadioLink3DPanel: React.FC = () => {
   return (
     <div className="hz-panel">
       <div className="hz-panel-toolbar">
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5 }}>
-          <button
-            type="button"
-            className={`hz-btn ${cameraPreset === 'isometrica' ? 'hz-btn-primary' : ''}`}
-            onClick={() => setCameraPreset('isometrica')}
-          >
-            Isométrica
-          </button>
-          <button
-            type="button"
-            className={`hz-btn ${cameraPreset === 'longitudinal' ? 'hz-btn-primary' : ''}`}
-            onClick={() => setCameraPreset('longitudinal')}
-          >
-            Longitudinal
-          </button>
-          <button
-            type="button"
-            className={`hz-btn ${cameraPreset === 'detalle' ? 'hz-btn-primary' : ''}`}
-            onClick={() => setCameraPreset('detalle')}
-          >
-            Detalle obstáculo
-          </button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+          {CAMERA_BUTTONS.map((cam) => (
+            <button
+              key={cam.id}
+              type="button"
+              className={`hz-btn ${cameraPreset === cam.id ? 'hz-btn-primary' : ''}`}
+              onClick={() => setCameraPreset(cam.id)}
+            >
+              {cam.label}
+            </button>
+          ))}
           <button
             type="button"
             className="hz-btn hz-btn-icon"
@@ -155,6 +154,7 @@ export const RadioLink3DPanel: React.FC = () => {
               ['fresnel60', '60 % Fresnel'],
               ['obstacle', 'Obstáculo'],
               ['clearance', 'Despeje'],
+              ['dimensions', 'Cotas'],
               ['contact', 'Contacto'],
               ['grid', 'Cuadrícula'],
             ] as [keyof SceneVisibility, string][]
@@ -188,26 +188,35 @@ export const RadioLink3DPanel: React.FC = () => {
           fpsElRef={fpsElRef}
           clipWarnRef={clipWarnRef}
           statusDomRef={statusDomRef}
+          hLiveDomRef={hLiveDomRef}
         />
 
-        {/* Superposición técnica discreta (HTML local, sin CDN) */}
+        {/* Cotas y telemetría geométrica discreta (sin CDN) */}
         <div
           className="tabular"
           style={{
             position: 'absolute',
             left: 8,
             bottom: 8,
-            background: 'rgba(255,255,255,0.9)',
+            background: 'rgba(255,255,255,0.92)',
             border: '1px solid #cbd5e1',
             borderRadius: 4,
             padding: '4px 8px',
             fontSize: 11,
             color: '#0f172a',
             pointerEvents: 'none',
+            lineHeight: 1.45,
           }}
         >
-          d = {lp ? fmt(lp.d_m, 0) : '—'} m · F₁ máx = {lp ? fmt(lp.F1_mid_m, 3) : '—'} m · λ = {lp ? fmt(lp.lambda_mm, 2) : '—'} mm · Escala visual Ey = {scaleEy}×, Eh = {equipScale}× · <span ref={fpsElRef}>-- FPS</span>
-          <span ref={clipWarnRef} style={{ marginLeft: 8, color: '#a2142f', fontWeight: 600 }} />
+          <div>
+            d = {lp ? fmt(lp.d_m, 0) : '—'} m · F₁ máx = {lp ? fmt(lp.F1_mid_m, 3) : '—'} m · 0,6 F₁ ={' '}
+            {lp ? fmt(lp.clearance_60_m, 3) : '—'} m · <span ref={hLiveDomRef}>h(t) = —</span> · Ey = {scaleEy}×, Eh ={' '}
+            {equipScale}× · <span ref={fpsElRef}>-- FPS</span>
+            <span ref={clipWarnRef} style={{ marginLeft: 8, color: '#a2142f', fontWeight: 600 }} />
+          </div>
+          <div style={{ fontSize: 10, color: '#475569' }}>
+            Geometría RF (envolvente de Fresnel, no patrón de radiación EM) · Referencia mecánica Ø 0,30 m
+          </div>
         </div>
       </div>
     </div>

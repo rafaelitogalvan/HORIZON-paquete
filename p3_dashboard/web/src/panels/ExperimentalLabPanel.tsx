@@ -1,12 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Data } from 'plotly.js-dist-min';
-import { Download, FileText, GitCompare, Play, Upload } from 'lucide-react';
+import { Download, FileText, GitCompare, Play, Save, Upload } from 'lucide-react';
 import { FourStatesBar } from '../components/FourStatesBar';
 import { PlotFrame } from '../components/PlotFrame';
 import { ScientificPlot } from '../components/ScientificPlot';
+import { saveExperiment } from '../lib/experimentDb';
 import { fmt } from '../lib/format';
 import { MATLAB_COLORS, matlabLayout } from '../lib/matlabTheme';
-import { useHorizonStore } from '../store/useHorizonStore';
+import { serializeParams, useHorizonStore } from '../store/useHorizonStore';
 import type { FourOperationalStates, SimulationParams } from '../types/horizon';
 
 interface ScenarioDef {
@@ -30,31 +31,22 @@ interface LabRunResult {
     M_mean_dB: number;
     duracion_bloqueo_geom_s: number;
     duracion_bajo_umbral_s: number;
+    duracion_bajo_umbral_orbita_s?: number;
     disponibilidad_simulada_pct: number;
+    disponibilidad_orbita_pct?: number;
     p_req_dB: number | null;
     p_aplicada_dB: number | null;
+    p_tail_min_dB?: number | null;
+    p_tail_max_dB?: number | null;
+    amp_osc_dB?: number | null;
+    regimen_orbita?: string;
     saturado: boolean | null;
     cumple_objetivo: boolean;
     b_critico_v0_m: number;
     F1_max_m: number;
   };
   estados_operativos: FourOperationalStates;
-  series: { t: number[]; M: number[]; h: number[] };
-  interpretacion: {
-    modo_exposicion: {
-      titulo: string;
-      resumen: string;
-      relacion_despeje_los: string;
-      aviso_simulacion: string;
-    };
-    modo_investigacion: {
-      titulo: string;
-      resumen: string;
-      ecuaciones: string[];
-      supuestos: string[];
-      limitaciones: string[];
-    };
-  };
+  series: { t: number[]; M: number[]; M_upper?: number[] | null; h: number[] };
   recomendacion_tecnica: string;
   trazabilidad: {
     core_version: string;
@@ -102,16 +94,17 @@ function downloadBlob(content: string, filename: string, mime: string) {
 const COMPARE_COLORS = [MATLAB_COLORS.navy, MATLAB_COLORS.orange, MATLAB_COLORS.green, MATLAB_COLORS.purple];
 
 export const ExperimentalLabPanel: React.FC = () => {
-  const { params, patchParams, setActiveSpace } = useHorizonStore();
-  const [subTab, setSubTab] = useState<'escenarios' | 'comparador' | 'interpretacion'>('escenarios');
+  const { params, paramsSignature, syncAllFromParams, setActiveSpace } = useHorizonStore();
+  const [subTab, setSubTab] = useState<'escenarios' | 'comparador'>('escenarios');
   const [scenarios, setScenarios] = useState<ScenarioDef[]>([]);
   const [selectedId, setSelectedId] = useState<string>('ESC-04');
   const [modelOverride, setModelOverride] = useState<string>('v0');
   const [runResult, setRunResult] = useState<LabRunResult | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>(['ESC-01', 'ESC-03', 'ESC-04', 'ESC-08']);
   const [compareData, setCompareData] = useState<ComparePayload | null>(null);
-  const [interpMode, setInterpMode] = useState<'exposicion' | 'investigacion'>('exposicion');
   const [busy, setBusy] = useState(false);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const runCounterRef = useRef(0);
 
   useEffect(() => {
     void (async () => {
@@ -132,6 +125,7 @@ export const ExperimentalLabPanel: React.FC = () => {
   }, []);
 
   const executeScenario = async (sc: ScenarioDef | null, modelo: string) => {
+    const rid = ++runCounterRef.current;
     setBusy(true);
     try {
       const body = sc
@@ -144,7 +138,7 @@ export const ExperimentalLabPanel: React.FC = () => {
           }
         : {
             scenario_id: 'PERSONALIZADO',
-            nombre: 'Escenario personalizado (parámetros actuales)',
+            nombre: 'Configuración global activa',
             descripcion: 'Ejecución directa con la configuración actual del panel de parámetros.',
             modelo,
             params,
@@ -154,11 +148,11 @@ export const ExperimentalLabPanel: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      if (resp.ok) {
+      if (resp.ok && rid === runCounterRef.current) {
         setRunResult(await resp.json());
       }
     } finally {
-      setBusy(false);
+      if (rid === runCounterRef.current) setBusy(false);
     }
   };
 
@@ -181,6 +175,36 @@ export const ExperimentalLabPanel: React.FC = () => {
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleSaveToIndexedDb = async () => {
+    if (!runResult) return;
+    await saveExperiment({
+      id: runResult.experiment_id,
+      nombre: `${runResult.scenario_id} · ${runResult.nombre}`,
+      modelo: runResult.modelo,
+      lens: 'piecewise',
+      metodo_numerico: runResult.trazabilidad.metodo_calculo,
+      core_version: runResult.trazabilidad.core_version,
+      fecha_utc: runResult.trazabilidad.fecha_utc,
+      params: { ...runResult.params },
+      metricas: {
+        M_min_v0_dB: runResult.metricas.M_min_dB,
+        M_steady_v1_dB: runResult.metricas.M_min_dB,
+        p_final_dB: runResult.metricas.p_aplicada_dB ?? 0,
+        outage_v0_pct: 100 - runResult.metricas.disponibilidad_simulada_pct,
+        blocked_pct: (100 * runResult.metricas.duracion_bloqueo_geom_s) / Math.max(runResult.params.T, 1e-6),
+        F1_mid_m: runResult.metricas.F1_max_m,
+        period_v1: runResult.estados_operativos.D_estabilidad.periodo ?? 1,
+      },
+      series: {
+        t: runResult.series.t,
+        h: runResult.series.h,
+        M: runResult.series.M,
+      },
+    });
+    setSavedMsg('Guardado en Experimentos.');
+    setTimeout(() => setSavedMsg(null), 2200);
   };
 
   const handleExportReport = async (format: 'json' | 'csv' | 'pdf') => {
@@ -228,26 +252,43 @@ export const ExperimentalLabPanel: React.FC = () => {
     [scenarios, selectedId]
   );
 
+  const isSyncedWithGlobal = useMemo(() => {
+    if (!runResult) return true;
+    return serializeParams(runResult.params) === paramsSignature;
+  }, [runResult, paramsSignature]);
+
   const singlePlot = useMemo(() => {
     if (!runResult) return { data: [] as Data[], layout: matlabLayout('Tiempo t [s]', 'Margen M(t) [dB]') };
     const t = runResult.series.t;
+    const traces: Data[] = [
+      {
+        x: t,
+        y: runResult.series.M,
+        name: runResult.series.M_upper
+          ? `${runResult.scenario_id} · rama inferior (peor caso)`
+          : `${runResult.scenario_id} (${runResult.modelo})`,
+        mode: 'lines',
+        line: { color: MATLAB_COLORS.navy, width: 2 },
+      },
+    ];
+    if (runResult.series.M_upper) {
+      traces.push({
+        x: t,
+        y: runResult.series.M_upper,
+        name: `${runResult.scenario_id} · rama superior (período 2)`,
+        mode: 'lines',
+        line: { color: MATLAB_COLORS.orange, width: 1.6, dash: 'dash' },
+      });
+    }
+    traces.push({
+      x: [t[0] ?? 0, t[t.length - 1] ?? 4],
+      y: [0, 0],
+      name: 'Umbral servicio (0 dB)',
+      mode: 'lines',
+      line: { color: MATLAB_COLORS.crimson, width: 1.2, dash: 'dot' },
+    });
     return {
-      data: [
-        {
-          x: t,
-          y: runResult.series.M,
-          name: `${runResult.scenario_id} (${runResult.modelo})`,
-          mode: 'lines',
-          line: { color: MATLAB_COLORS.navy, width: 2 },
-        },
-        {
-          x: [t[0] ?? 0, t[t.length - 1] ?? 4],
-          y: [0, 0],
-          name: 'Umbral servicio (0 dB)',
-          mode: 'lines',
-          line: { color: MATLAB_COLORS.crimson, width: 1.2, dash: 'dot' },
-        },
-      ] as Data[],
+      data: traces,
       layout: matlabLayout('Tiempo t [s]', 'Margen M(t) [dB]'),
     };
   }, [runResult]);
@@ -315,16 +356,20 @@ export const ExperimentalLabPanel: React.FC = () => {
             <GitCompare size={12} />
             Comparador (hasta 4)
           </button>
-          <button
-            type="button"
-            className={`hz-btn ${subTab === 'interpretacion' ? 'hz-btn-primary' : ''}`}
-            onClick={() => setSubTab('interpretacion')}
-          >
-            Interpretación del resultado
-          </button>
         </div>
 
-        <div style={{ display: 'flex', gap: 5 }}>
+        <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+          {savedMsg && <span style={{ fontSize: 11, color: '#065f46', fontWeight: 600 }}>{savedMsg}</span>}
+          <button
+            type="button"
+            className="hz-btn"
+            disabled={!runResult}
+            onClick={() => void handleSaveToIndexedDb()}
+            title="Guardar escenario ejecutado en el Explorador de experimentos"
+          >
+            <Save size={12} />
+            Guardar
+          </button>
           <button type="button" className="hz-btn" onClick={() => void handleExportReport('json')} title="Exportar reporte reproducible JSON">
             <Download size={12} />
             JSON
@@ -359,7 +404,7 @@ export const ExperimentalLabPanel: React.FC = () => {
                   {s.id}: {s.nombre} (b = {fmt(s.params.b, 3)} m)
                 </option>
               ))}
-              <option value="PERSONALIZADO">Personalizado (parámetros del panel lateral)</option>
+              <option value="PERSONALIZADO">Personalizado (configuración global activa)</option>
             </select>
 
             <select
@@ -406,7 +451,10 @@ export const ExperimentalLabPanel: React.FC = () => {
                 type="button"
                 className="hz-btn"
                 onClick={() => {
-                  patchParams(selectedScenario.params);
+                  syncAllFromParams(selectedScenario.params, {
+                    id: selectedScenario.id,
+                    name: `${selectedScenario.id} · ${selectedScenario.nombre}`,
+                  });
                   setActiveSpace('radioenlace');
                 }}
               >
@@ -416,13 +464,58 @@ export const ExperimentalLabPanel: React.FC = () => {
             )}
           </div>
 
+          {/* Indicador explícito de fuente de verdad: escenario aislado vs configuración global */}
+          {runResult && (
+            <div
+              className="tabular"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                padding: '5px 10px',
+                fontSize: 11.5,
+                background: isSyncedWithGlobal ? '#ecfdf5' : '#fffbeb',
+                borderBottom: `1px solid ${isSyncedWithGlobal ? '#a7f3d0' : '#fde68a'}`,
+                color: isSyncedWithGlobal ? '#065f46' : '#92400e',
+              }}
+            >
+              <span>
+                {isSyncedWithGlobal ? (
+                  <>
+                    <strong>Sincronizado con la configuración global:</strong> {runResult.scenario_id} (b = {fmt(runResult.params.b, 3)} m, pₘₐₓ = {fmt(runResult.params.p_max, 1)} dB)
+                  </>
+                ) : (
+                  <>
+                    <strong>Vista previa aislada ({runResult.scenario_id}):</strong> b = {fmt(runResult.params.b, 3)} m, pₘₐₓ = {fmt(runResult.params.p_max, 1)} dB · Panel global activo: b = {fmt(params.b, 3)} m, pₘₐₓ = {fmt(params.p_max, 1)} dB
+                  </>
+                )}
+              </span>
+              {!isSyncedWithGlobal && (
+                <button
+                  type="button"
+                  className="hz-btn"
+                  style={{ height: 22, padding: '0 8px', fontSize: 11 }}
+                  onClick={() =>
+                    syncAllFromParams(runResult.params, {
+                      id: runResult.scenario_id,
+                      name: `${runResult.scenario_id} · ${runResult.nombre}`,
+                    })
+                  }
+                >
+                  Sincronizar panel global
+                </button>
+              )}
+            </div>
+          )}
+
           {runResult && <FourStatesBar states={runResult.estados_operativos} />}
 
           {runResult && (
             <div style={{ padding: '6px 10px', fontSize: 12, color: '#334155', background: '#ffffff', borderBottom: '1px solid #e2e8f0' }}>
               <strong>{runResult.scenario_id} · {runResult.nombre}:</strong> {runResult.descripcion}{' '}
               <span className="tabular" style={{ color: '#0d2b45' }}>
-                (ID: {runResult.experiment_id} · {runResult.trazabilidad.core_version})
+                (ID: {runResult.experiment_id} · {runResult.metricas.regimen_orbita ?? runResult.trazabilidad.core_version})
               </span>
             </div>
           )}
@@ -437,17 +530,18 @@ export const ExperimentalLabPanel: React.FC = () => {
           </div>
 
           {runResult && (
-            <div style={{ padding: '6px 10px', borderTop: '1px solid #e2e8f0', background: '#ffffff' }}>
+            <div style={{ padding: '6px 10px', borderTop: '1px solid #e2e8f0', background: '#ffffff', overflowX: 'auto' }}>
               <table className="hz-table tabular" style={{ fontSize: 11.5 }}>
                 <thead>
                   <tr>
-                    <th>Mₘᵢₙ [dB]</th>
+                    <th>Mₘᵢₙ peor caso [dB]</th>
                     <th>Mₘₐₓ [dB]</th>
                     <th>M medio [dB]</th>
                     <th>Bloqueo geom. [s]</th>
                     <th>Bajo 0 dB [s]</th>
                     <th>Disp. sim. [%]</th>
                     <th>p req. / apl. [dB]</th>
+                    <th>Rango cola p [dB]</th>
                     <th>Saturación</th>
                     <th>Objetivo mᵣ</th>
                   </tr>
@@ -463,6 +557,11 @@ export const ExperimentalLabPanel: React.FC = () => {
                     <td>
                       {runResult.metricas.p_aplicada_dB !== null
                         ? `${fmt(runResult.metricas.p_req_dB, 2)} / ${fmt(runResult.metricas.p_aplicada_dB, 2)}`
+                        : 'No aplica'}
+                    </td>
+                    <td>
+                      {runResult.metricas.p_tail_min_dB != null && runResult.metricas.p_tail_max_dB != null
+                        ? `${fmt(runResult.metricas.p_tail_min_dB, 2)} – ${fmt(runResult.metricas.p_tail_max_dB, 2)}`
                         : 'No aplica'}
                     </td>
                     <td>
@@ -541,75 +640,6 @@ export const ExperimentalLabPanel: React.FC = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {subTab === 'interpretacion' && runResult && (
-        <div style={{ flex: 1, overflow: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button
-              type="button"
-              className={`hz-btn ${interpMode === 'exposicion' ? 'hz-btn-primary' : ''}`}
-              onClick={() => setInterpMode('exposicion')}
-            >
-              Modo exposición
-            </button>
-            <button
-              type="button"
-              className={`hz-btn ${interpMode === 'investigacion' ? 'hz-btn-primary' : ''}`}
-              onClick={() => setInterpMode('investigacion')}
-            >
-              Modo investigación
-            </button>
-          </div>
-
-          <FourStatesBar states={runResult.estados_operativos} />
-
-          {interpMode === 'exposicion' ? (
-            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 6, padding: 12, fontSize: 13, lineHeight: 1.55 }}>
-              <h4 style={{ margin: '0 0 8px', color: '#0d2b45' }}>{runResult.interpretacion.modo_exposicion.titulo}</h4>
-              <p style={{ margin: '0 0 8px' }}>{runResult.interpretacion.modo_exposicion.resumen}</p>
-              <p style={{ margin: '0 0 8px', color: '#334155' }}>
-                <strong>Relación del despeje nominal con la línea de vista:</strong>{' '}
-                {runResult.interpretacion.modo_exposicion.relacion_despeje_los}
-              </p>
-              <p style={{ margin: '0 0 8px', color: '#065f46' }}>
-                <strong>Recomendación técnica:</strong> {runResult.recomendacion_tecnica}
-              </p>
-              <div style={{ fontSize: 11.5, color: '#64748b', borderTop: '1px solid #e2e8f0', paddingTop: 6 }}>
-                {runResult.interpretacion.modo_exposicion.aviso_simulacion}
-              </div>
-            </div>
-          ) : (
-            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 6, padding: 12, fontSize: 12.5, lineHeight: 1.5 }}>
-              <h4 style={{ margin: '0 0 8px', color: '#0d2b45' }}>{runResult.interpretacion.modo_investigacion.titulo}</h4>
-              <p style={{ margin: '0 0 10px' }}>{runResult.interpretacion.modo_investigacion.resumen}</p>
-              <div style={{ marginBottom: 8 }}>
-                <strong>Ecuaciones del modelo:</strong>
-                <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
-                  {runResult.interpretacion.modo_investigacion.ecuaciones.map((eq) => (
-                    <li key={eq}><code>{eq}</code></li>
-                  ))}
-                </ul>
-              </div>
-              <details open style={{ marginBottom: 6 }}>
-                <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Supuestos físicos y matemáticos</summary>
-                <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
-                  {runResult.interpretacion.modo_investigacion.supuestos.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ul>
-              </details>
-              <details open>
-                <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Limitaciones declaradas</summary>
-                <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
-                  {runResult.interpretacion.modo_investigacion.limitaciones.map((l) => (
-                    <li key={l}>{l}</li>
-                  ))}
-                </ul>
-              </details>
             </div>
           )}
         </div>

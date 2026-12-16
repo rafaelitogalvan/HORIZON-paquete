@@ -9,7 +9,7 @@ import { interpSeries } from '../lib/simClock';
 import { useClockStore } from '../store/useClockStore';
 import { useHorizonStore } from '../store/useHorizonStore';
 
-export type CameraPreset = 'isometrica' | 'longitudinal' | 'detalle';
+export type CameraPreset = 'isometrica' | 'longitudinal' | 'detalle' | 'tx' | 'rx';
 
 export interface SceneVisibility {
   los: boolean;
@@ -19,6 +19,7 @@ export interface SceneVisibility {
   clearance: boolean;
   grid: boolean;
   contact: boolean;
+  dimensions: boolean;
 }
 
 interface RfSceneProps {
@@ -33,6 +34,7 @@ interface RfSceneProps {
   fpsElRef: React.RefObject<HTMLSpanElement | null>;
   clipWarnRef: React.RefObject<HTMLSpanElement | null>;
   statusDomRef: React.RefObject<HTMLSpanElement | null>;
+  hLiveDomRef: React.RefObject<HTMLSpanElement | null>;
 }
 
 declare global {
@@ -44,6 +46,7 @@ declare global {
       blocked: boolean;
       fresnelIntrusion: boolean;
       serviceLoss: boolean;
+      cameraPreset: CameraPreset;
     };
   }
 }
@@ -53,32 +56,47 @@ const CameraRig: React.FC<{
   dM: number;
   hVis: number;
   obsX: number;
+  equipScale: number;
   resetCounter: number;
-}> = ({ preset, dM, hVis, obsX, resetCounter }) => {
+}> = ({ preset, dM, hVis, obsX, equipScale, resetCounter }) => {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const { camera, size } = useThree();
+  const halfD = dM * 0.5;
 
   useEffect(() => {
     const ctrl = controlsRef.current;
     if (!ctrl) return;
     if (preset === 'longitudinal') {
-      camera.position.set(0, hVis, Math.max(dM * 0.9, 60));
-      ctrl.target.set(0, hVis, 0);
+      camera.position.set(0, hVis * 0.72, Math.max(dM * 0.95, 60));
+      ctrl.target.set(0, hVis * 0.72, 0);
       if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
         const ortho = camera as THREE.OrthographicCamera;
-        const spanX = dM * 1.18;
-        ortho.zoom = Math.max(1.5, size.width / spanX);
+        const spanX = dM * 1.14;
+        ortho.zoom = Math.max(1.2, size.width / spanX);
         ortho.updateProjectionMatrix();
       }
     } else if (preset === 'detalle') {
       camera.position.set(obsX + 18, hVis + 6, 22);
-      ctrl.target.set(obsX, hVis - 1, 0);
+      ctrl.target.set(obsX, hVis - 0.8, 0);
+    } else if (preset === 'tx') {
+      const dist = Math.max(3.6, equipScale * 1.25);
+      camera.position.set(-halfD + dist * 0.95, hVis + dist * 0.42, dist * 1.05);
+      ctrl.target.set(-halfD + 0.15 * equipScale, hVis - 0.1 * equipScale, 0);
+    } else if (preset === 'rx') {
+      const dist = Math.max(3.6, equipScale * 1.25);
+      camera.position.set(halfD - dist * 0.95, hVis + dist * 0.42, dist * 1.05);
+      ctrl.target.set(halfD - 0.15 * equipScale, hVis - 0.1 * equipScale, 0);
     } else {
-      camera.position.set(dM * 0.42, hVis + dM * 0.24, dM * 0.58);
-      ctrl.target.set(0, hVis * 0.85, 0);
+      // Encuadre automático isométrico: garantiza visibilidad completa de Tx (-halfD) y Rx (+halfD)
+      const aspect = Math.max(0.8, size.width / Math.max(size.height, 1));
+      const fovRad = (36 * Math.PI) / 180;
+      const hFov = 2 * Math.atan(Math.tan(fovRad / 2) * aspect);
+      const fitDist = (dM * 0.62) / Math.max(Math.tan(hFov / 2), 0.32);
+      camera.position.set(dM * 0.26, hVis + Math.max(18, fitDist * 0.28), Math.max(fitDist * 0.92, dM * 0.72));
+      ctrl.target.set(0, hVis * 0.65, 0);
     }
     ctrl.update();
-  }, [preset, dM, hVis, obsX, resetCounter, camera, size.width]);
+  }, [preset, dM, halfD, hVis, obsX, equipScale, resetCounter, camera, size.width, size.height]);
 
   return (
     <OrbitControls
@@ -96,11 +114,24 @@ const DynamicRfElements: React.FC<{
   scaleEy: number;
   obsWidth: number;
   obsDepth: number;
+  cameraPreset: CameraPreset;
   visibility: SceneVisibility;
   fpsElRef: React.RefObject<HTMLSpanElement | null>;
   clipWarnRef: React.RefObject<HTMLSpanElement | null>;
   statusDomRef: React.RefObject<HTMLSpanElement | null>;
-}> = ({ hVis, scaleEy, obsWidth, obsDepth, visibility, fpsElRef, clipWarnRef, statusDomRef }) => {
+  hLiveDomRef: React.RefObject<HTMLSpanElement | null>;
+}> = ({
+  hVis,
+  scaleEy,
+  obsWidth,
+  obsDepth,
+  cameraPreset,
+  visibility,
+  fpsElRef,
+  clipWarnRef,
+  statusDomRef,
+  hLiveDomRef,
+}) => {
   const lp = useHorizonStore((s) => s.simData?.link_profile);
   const pw = useHorizonStore((s) => s.simData?.v0_lenses.piecewise);
 
@@ -135,7 +166,6 @@ const DynamicRfElements: React.FC<{
     };
   }, [fresnelGeom, fresnel60Geom]);
 
-  // Mutar refs en useFrame sin disparar re-render React por fotograma
   const updateDynamicRefs = () => {
     const tSim = useClockStore.getState().tSim;
     const hNow = pw ? interpSeries(pw.t, pw.h, tSim) : 0.439;
@@ -144,7 +174,6 @@ const DynamicRfElements: React.FC<{
     const intrusion = hNow < f1Mid;
     const serviceLoss = mNow < 0;
 
-    // Elevación superior física y visual del obstáculo
     const topPhys = hVis - hNow;
     const topVisRaw = hVis - scaleEy * hNow;
     const clipped = topVisRaw < 0.08;
@@ -170,6 +199,10 @@ const DynamicRfElements: React.FC<{
     if (clipWarnRef.current) {
       clipWarnRef.current.textContent = clipped ? 'Por debajo del terreno visible' : '';
     }
+    if (hLiveDomRef.current) {
+      const sign = hNow >= 0 ? '+' : '';
+      hLiveDomRef.current.textContent = `h(t) = ${sign}${hNow.toFixed(3).replace('.', ',')} m`;
+    }
     if (statusDomRef.current) {
       const tags: string[] = [];
       tags.push(blocked ? 'Bloqueo geométrico' : 'Trayectoria directa libre');
@@ -185,6 +218,7 @@ const DynamicRfElements: React.FC<{
       blocked,
       fresnelIntrusion: intrusion,
       serviceLoss,
+      cameraPreset,
     };
   };
 
@@ -204,10 +238,10 @@ const DynamicRfElements: React.FC<{
     }
   });
 
-  // Color de la LoS en el instante actual (actualizado reactivamente al pausar/buscar)
   const cursorT = useClockStore((s) => s.cursorT);
   const hCursor = pw ? interpSeries(pw.t, pw.h, cursorT) : 0.439;
   const losColor = hCursor < 0 ? '#a2142f' : hCursor < f1Mid ? '#d97706' : '#008073';
+  const dimZ = Math.max(5.5, obsDepth * 1.4);
 
   return (
     <>
@@ -223,14 +257,54 @@ const DynamicRfElements: React.FC<{
         />
       )}
 
+      {/* Cotas físicas CAD (distancia d y radio F1 en punto medio) */}
+      {visibility.dimensions && (
+        <group>
+          {/* Cota longitudinal de distancia total d */}
+          <Line
+            points={[
+              [-halfD, 0.25, dimZ],
+              [halfD, 0.25, dimZ],
+            ]}
+            color="#0d2b45"
+            lineWidth={1.4}
+          />
+          <Line
+            points={[
+              [-halfD, 0.25, 0],
+              [-halfD, 0.25, dimZ + 1.2],
+            ]}
+            color="#64748b"
+            lineWidth={1}
+          />
+          <Line
+            points={[
+              [halfD, 0.25, 0],
+              [halfD, 0.25, dimZ + 1.2],
+            ]}
+            color="#64748b"
+            lineWidth={1}
+          />
+          {/* Cota vertical del radio F1 en el punto medio */}
+          <Line
+            points={[
+              [obsX - obsWidth * 0.72, hVis, 0],
+              [obsX - obsWidth * 0.72, hVis - f1Mid * scaleEy, 0],
+            ]}
+            color="#0072bd"
+            lineWidth={1.8}
+          />
+        </group>
+      )}
+
       {/* 1.ª zona de Fresnel física */}
       {visibility.fresnel && fresnelGeom && (
         <mesh geometry={fresnelGeom}>
           <meshStandardMaterial
             color="#0072bd"
             transparent
-            opacity={0.13}
-            roughness={0.5}
+            opacity={0.14}
+            roughness={0.48}
             depthWrite={false}
             side={THREE.DoubleSide}
           />
@@ -243,7 +317,7 @@ const DynamicRfElements: React.FC<{
           <meshStandardMaterial
             color="#edb120"
             transparent
-            opacity={0.14}
+            opacity={0.16}
             wireframe
             depthWrite={false}
           />
@@ -254,7 +328,7 @@ const DynamicRfElements: React.FC<{
       {visibility.obstacle && (
         <mesh ref={obsMeshRef} castShadow receiveShadow>
           <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial ref={obsMatRef} color="#334155" roughness={0.65} metalness={0.15} />
+          <meshStandardMaterial ref={obsMatRef} color="#334155" roughness={0.62} metalness={0.18} />
         </mesh>
       )}
 
@@ -285,51 +359,72 @@ export const RfScene3D: React.FC<RfSceneProps> = (props) => {
       shadows
       dpr={[1, 2]}
       frameloop={running ? 'always' : 'demand'}
-      style={{ width: '100%', height: '100%', background: '#f4f7fa' }}
+      style={{ width: '100%', height: '100%', background: '#f1f5f9' }}
     >
       {props.cameraPreset === 'longitudinal' ? (
         <OrthographicCamera makeDefault position={[0, props.hVis, dM]} near={0.1} far={5000} />
       ) : (
-        <PerspectiveCamera makeDefault fov={38} near={0.1} far={5000} position={[dM * 0.42, props.hVis + dM * 0.24, dM * 0.58]} />
+        <PerspectiveCamera
+          makeDefault
+          fov={36}
+          near={0.1}
+          far={5000}
+          position={[dM * 0.26, props.hVis + 36, dM * 0.85]}
+        />
       )}
 
-      <ambientLight intensity={0.78} />
-      <directionalLight position={[dM * 0.4, 90, 60]} intensity={0.85} castShadow />
-      <directionalLight position={[-dM * 0.3, 40, -50]} intensity={0.35} />
+      <hemisphereLight args={['#ffffff', '#cbd5e1', 0.65]} />
+      <ambientLight intensity={0.45} />
+      <directionalLight position={[dM * 0.4, 95, 65]} intensity={0.95} castShadow />
+      <directionalLight position={[-dM * 0.35, 45, -55]} intensity={0.4} />
 
-      {/* Terreno neutro y cuadrícula métrica opcional */}
+      {/* Terreno CAD neutro claro y cuadrícula métrica discreta */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
-        <planeGeometry args={[dM * 2.2, dM * 1.4]} />
-        <meshStandardMaterial color="#eef2f6" roughness={0.95} />
+        <planeGeometry args={[dM * 2.4, dM * 1.5]} />
+        <meshStandardMaterial color="#f1f5f9" roughness={0.96} />
       </mesh>
 
       {props.visibility.grid && (
         <Grid
-          args={[dM * 1.6, dM * 0.9]}
+          args={[dM * 1.7, dM * 0.95]}
           cellSize={10}
-          cellThickness={0.6}
+          cellThickness={0.55}
           cellColor="#cbd5e1"
           sectionSize={50}
-          sectionThickness={1.1}
+          sectionThickness={1.05}
           sectionColor="#94a3b8"
-          fadeDistance={dM * 2.5}
+          fadeDistance={dM * 2.6}
           position={[0, 0.01, 0]}
         />
       )}
 
-      {/* Estaciones fijas Tx y Rx */}
-      <RadioStationAssembly xPos={-halfD} hVis={props.hVis} facingDir={1} equipScale={props.equipScale} />
-      <RadioStationAssembly xPos={halfD} hVis={props.hVis} facingDir={-1} equipScale={props.equipScale} />
+      {/* Estaciones fijas Tx y Rx con ensamble CAD de microondas */}
+      <RadioStationAssembly
+        xPos={-halfD}
+        hVis={props.hVis}
+        facingDir={1}
+        equipScale={props.equipScale}
+        stationRole="tx"
+      />
+      <RadioStationAssembly
+        xPos={halfD}
+        hVis={props.hVis}
+        facingDir={-1}
+        equipScale={props.equipScale}
+        stationRole="rx"
+      />
 
       <DynamicRfElements
         hVis={props.hVis}
         scaleEy={props.scaleEy}
         obsWidth={props.obsWidth}
         obsDepth={props.obsDepth}
+        cameraPreset={props.cameraPreset}
         visibility={props.visibility}
         fpsElRef={props.fpsElRef}
         clipWarnRef={props.clipWarnRef}
         statusDomRef={props.statusDomRef}
+        hLiveDomRef={props.hLiveDomRef}
       />
 
       <CameraRig
@@ -337,6 +432,7 @@ export const RfScene3D: React.FC<RfSceneProps> = (props) => {
         dM={dM}
         hVis={props.hVis}
         obsX={obsX}
+        equipScale={props.equipScale}
         resetCounter={props.resetCounter}
       />
     </Canvas>

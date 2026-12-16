@@ -8,11 +8,14 @@ import { useHorizonStore } from '../store/useHorizonStore';
 
 export const OptimizationPanel: React.FC = () => {
   const advisorData = useHorizonStore((s) => s.advisorData);
+  const advisorParamsSignature = useHorizonStore((s) => s.advisorParamsSignature);
+  const paramsSignature = useHorizonStore((s) => s.paramsSignature);
   const advisorConstraints = useHorizonStore((s) => s.advisorConstraints);
   const setAdvisorConstraint = useHorizonStore((s) => s.setAdvisorConstraint);
   const runAdvisor = useHorizonStore((s) => s.runAdvisor);
   const simData = useHorizonStore((s) => s.simData);
   const [chartTab, setChartTab] = useState<'pareto' | 'tornado'>('pareto');
+  const isStale = Boolean(advisorData && advisorParamsSignature && advisorParamsSignature !== paramsSignature);
 
   useEffect(() => {
     if (!advisorData) void runAdvisor();
@@ -196,6 +199,11 @@ export const OptimizationPanel: React.FC = () => {
           <span className="hz-metric-label">Estabilidad</span>
           <span className="hz-metric-val">{v1 ? (v1.flip_active ? 'Oscilación' : 'Estable') : '—'}</span>
         </span>
+        {isStale && (
+          <button type="button" className="hz-btn hz-btn-primary" style={{ height: 24, fontSize: 11 }} onClick={() => void runAdvisor()}>
+            Desactualizado · Recalcular
+          </button>
+        )}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>

@@ -2,6 +2,21 @@
 
 Todos los cambios relevantes del paquete se documentan con razón científica explícita y evidencia verificable.
 
+## [1.3.0] - 2026-12-16 (`HORIZON RF Dynamics Studio v1.3.0` · Engineering Quality Release)
+### Añadido
+- **Gestor de experimentos persistente (IndexedDB):** nuevo `ExperimentExplorer` ocultable con almacenamiento local (`horizon_experiments_db`), renombrado, duplicación, eliminación, importación/exportación JSON y superposición interactiva de hasta 4 curvas guardadas.
+- **Calculadora opcional de presupuesto de radioenlace RF (`POST /api/rf/link-budget`):** ecuación de Friis y pérdida en espacio libre (`FSPL`) en `ParameterSidebar`, separando explícitamente pérdidas nominales (`FSPL + Lₘ`), estáticas adicionales (`Aₐ`) y dinámicas de bloqueo (`ΔL`) con advertencias contra doble conteo, preservando la entrada directa de `M₀`.
+- **Sensibilidad avanzada (Histograma y CDF) y Optimización robusta (`POST /api/ms/robust-optimize`):** selección de rangos (`± %`), distribución (`Uniforme` o `Normal truncada`), muestra `N`, semilla reproducible, probabilidad condicional de incumplimiento, diferenciación metodológica entre OAT, correlaciones Monte Carlo y Sobol, y comparativa entre diseño determinista y robusto bajo perturbaciones declaradas.
+- **Contraste experimental lado a lado (`POST /api/experimental/compare`):** modo `Gaussiano vs HORIZON` sobre idéntica partición calibración (reps 1–3) / prueba (reps 4–5) de los 5 registros originales de KU Leuven a 26 GHz (`CC BY-NC 4.0`).
+- **Visor 3D CAD RF mejorado:** ensambles detallados de antena con radomo Ø 0,30 m, shroud, ODU posterior con aletas disipadoras, doble abrazadera, mástil y zapata estructural, fondo claro `#f1f5f9`, encuadre automático garantizando visibilidad simultánea de Tx y Rx, 5 cámaras preconfiguradas (`Isométrica`, `Longitudinal`, `Detalle obstáculo`, `Inspección Tx`, `Inspección Rx`) y cotas físicas CAD.
+- **Matriz de calidad independiente:** documento `MATRIZ_CALIDAD_v1.3.0.md` con evidencia de hallazgos, correcciones y pruebas de regresión.
+
+### Corregido
+- **Auditoría de órbita período 2 en APC (`experimental_lab.py` y `advanced_ms_analysis.py`):** evaluación de peor caso sobre la rama inferior `p_tail_min` más promedio de órbita (`M_upper` visible en gráfica), evitando reportar exclusivamente `p_final` en regímenes oscilatorios.
+- **Sincronización y protección contra condiciones de carrera (`useHorizonStore.ts`):** firmas de parámetros, `AbortController` y contadores monotónicos en simulación, comparación, optimización y barridos Atlas, indicadores `Desactualizado · Recalcular`, banner explícito de `Vista previa aislada` frente a configuración global en el Laboratorio y validación física en frontend y backend (`p_min < p_max`).
+- **Limpieza operativa de la interfaz:** eliminación de `Interpretación del resultado` (`Modo exposición` / `Modo investigación`), eliminación de `Modo presentación` (reemplazado por botón discreto de `Pantalla completa`), eliminación de `Ficha técnica P3` del menú operativo, agrupación de exportaciones por gráfica en menú `Exportar` y exportación CSV global coherente con el experimento y lente activos.
+- **Resiliencia de despliegue:** respaldo automático WebSocket a HTTP POST, mensajes claros con botón `Reintentar` y guardia `Sin datos calculados` en la línea de tiempo antes de recibir la primera respuesta del servidor.
+
 ## [1.2.0] - 2026-12-16 (`HORIZON RF Dynamics Studio v1.2.0` · Núcleo `HORIZON-Core v1.1.0`)
 ### Añadido
 - **HORIZON RF Dynamics Studio (iteraciones internas 2.0–2.2 → paquete v1.2.0):** arquitectura completa React 19 + TypeScript estricto + Vite + Dockview 4 + Plotly.js + React Flow sobre servidor FastAPI (`p3_dashboard/backend/`).

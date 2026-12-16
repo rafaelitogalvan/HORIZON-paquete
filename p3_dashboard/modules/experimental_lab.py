@@ -148,16 +148,29 @@ def compute_four_states(
         outage_s = T * outage_pct / 100.0
     elif model_id == "v1" and v1_sim is not None:
         m_eff_min = float(v1_sim["M_steady_min"])
-        # Con refuerzo constante p_final aplicado al ciclo v0
-        p_shifted = dict(p, M0=float(p.get("M0", 15.0)) + float(v1_sim["p_final"]))
-        outage_s = analytic_outage_duration_v0(p_shifted)
+        p_low = float(v1_sim["p_tail_min"])
+        p_high = float(v1_sim["p_tail_max"])
+        period_v1 = int(v1_sim["period"])
+        # Auditoría de órbita período 2: evaluar la rama inferior (peor caso) y el promedio de la órbita
+        p_shifted_low = dict(p, M0=float(p.get("M0", 15.0)) + p_low)
+        outage_low_s = analytic_outage_duration_v0(p_shifted_low)
+        if period_v1 == 2 and abs(p_high - p_low) > 1e-4:
+            p_shifted_high = dict(p, M0=float(p.get("M0", 15.0)) + p_high)
+            outage_high_s = analytic_outage_duration_v0(p_shifted_high)
+            outage_s = outage_low_s  # Peor caso de la órbita oscilatoria
+            outage_orbit_mean_s = 0.5 * (outage_low_s + outage_high_s)
+        else:
+            outage_s = outage_low_s
+            outage_orbit_mean_s = outage_low_s
         outage_pct = 100.0 * outage_s / T if T > 0 else 0.0
     else:
         m_eff_min = float(v0_sim["M_min"])
         outage_s = analytic_outage_duration_v0(p)
+        outage_orbit_mean_s = outage_s
         outage_pct = 100.0 * outage_s / T if T > 0 else 0.0
 
     avail_pct = max(0.0, min(100.0, 100.0 - outage_pct))
+    avail_orbit_pct = max(0.0, min(100.0, 100.0 * (1.0 - outage_orbit_mean_s / T))) if T > 0 else 0.0
 
     # A. Disponibilidad de servicio (umbral 0 dB)
     servicio_ok = m_eff_min >= -1e-9
@@ -167,8 +180,10 @@ def compute_four_states(
         "nivel": "ok" if servicio_ok else "error",
         "margen_min_dB": round(m_eff_min, 4),
         "duracion_bajo_umbral_s": round(outage_s, 4),
+        "duracion_bajo_umbral_orbita_s": round(outage_orbit_mean_s, 4),
         "disponibilidad_simulada_pct": round(avail_pct, 2),
-        "criterio": "M_min >= 0 dB durante el ciclo estacionario",
+        "disponibilidad_orbita_pct": round(avail_orbit_pct, 2),
+        "criterio": "M_min >= 0 dB sobre el peor ciclo del régimen estacionario (rama inferior si hay período 2)",
     }
 
     # B. Cumplimiento del margen objetivo mr
@@ -449,24 +464,44 @@ def run_experiment_scenario(
         t_out = T * float(itur_sim["outage_pct"]) / 100.0
         method = "Evaluación estática filo de cuchillo ITU-R P.526-15"
     elif model_id == "v1" and v1_sim is not None:
-        p_shifted = dict(p, M0=float(p["M0"]) + float(v1_sim["p_final"]))
-        v0_shifted = simulate_v0(p_shifted, n_steps=n_steps, n_cycles=4, lens="piecewise")
-        ts = v0_shifted["t"]
-        ms = v0_shifted["M"]
-        hs = v0_shifted["h"]
-        t_out = analytic_outage_duration_v0(p_shifted)
-        method = "Mapa discreto APC + filtro exponencial exacto por tramos"
+        p_low = float(v1_sim["p_tail_min"])
+        p_high = float(v1_sim["p_tail_max"])
+        period_v1 = int(v1_sim["period"])
+        # Evaluar la rama inferior p_tail_min como peor caso real (no p_final aislado)
+        p_shifted_low = dict(p, M0=float(p["M0"]) + p_low)
+        v0_shifted_low = simulate_v0(p_shifted_low, n_steps=n_steps, n_cycles=4, lens="piecewise")
+        ts = v0_shifted_low["t"]
+        ms = v0_shifted_low["M"]
+        hs = v0_shifted_low["h"]
+        t_out = analytic_outage_duration_v0(p_shifted_low)
+        if period_v1 == 2 and abs(p_high - p_low) > 1e-4:
+            p_shifted_high = dict(p, M0=float(p["M0"]) + p_high)
+            v0_shifted_high = simulate_v0(p_shifted_high, n_steps=n_steps, n_cycles=4, lens="piecewise")
+            ms_upper: Optional[List[float]] = v0_shifted_high["M"]
+            t_out_orbit = 0.5 * (t_out + analytic_outage_duration_v0(p_shifted_high))
+            regimen_orbita = "Órbita periódica de período 2 (peor caso en rama inferior)"
+        else:
+            ms_upper = None
+            t_out_orbit = t_out
+            regimen_orbita = "Saturado en frontera" if bool(v1_sim["saturated"]) else (
+                "Equilibrio estacionario (período 1)" if period_v1 == 1 else "Transitorio no estacionario"
+            )
+        method = "Mapa discreto APC (evaluación de peor caso en rama inferior estacionaria) + filtro exponencial exacto"
     else:
         ts = v0_sim["t"]
         ms = v0_sim["M"]
         hs = v0_sim["h"]
+        ms_upper = None
         t_out = analytic_outage_duration_v0(p)
+        t_out_orbit = t_out
+        regimen_orbita = "Régimen periódico forzado único (lazo abierto)"
         method = "Integración exponencial exacta por tramos con detección de guarda h = 0"
 
     m_min = min(ms)
-    m_max = max(ms)
-    m_mean = sum(ms) / len(ms)
+    m_max = max(ms_upper) if ms_upper is not None else max(ms)
+    m_mean = (0.5 * (sum(ms) + sum(ms_upper)) / len(ms)) if ms_upper is not None else (sum(ms) / len(ms))
     avail_pct = max(0.0, min(100.0, 100.0 * (1.0 - t_out / T))) if T > 0 else 0.0
+    avail_orbit_pct = max(0.0, min(100.0, 100.0 * (1.0 - t_out_orbit / T))) if T > 0 else 0.0
 
     states = compute_four_states(p, model_id, v0_sim, v1_sim, itur_sim)
     b_crit = analytic_b_crit_v0(p)
@@ -477,9 +512,15 @@ def run_experiment_scenario(
         "M_mean_dB": round(m_mean, 4),
         "duracion_bloqueo_geom_s": round(t_blk, 4),
         "duracion_bajo_umbral_s": round(t_out, 4),
+        "duracion_bajo_umbral_orbita_s": round(t_out_orbit, 4),
         "disponibilidad_simulada_pct": round(avail_pct, 2),
+        "disponibilidad_orbita_pct": round(avail_orbit_pct, 2),
         "p_req_dB": states["C_control"]["p_req_dB"],
         "p_aplicada_dB": states["C_control"]["p_aplicada_dB"],
+        "p_tail_min_dB": round(float(v1_sim["p_tail_min"]), 4) if v1_sim is not None else None,
+        "p_tail_max_dB": round(float(v1_sim["p_tail_max"]), 4) if v1_sim is not None else None,
+        "amp_osc_dB": round(float(v1_sim["amp_osc_db"]), 4) if v1_sim is not None else None,
+        "regimen_orbita": regimen_orbita,
         "saturado": states["C_control"]["saturado"],
         "cumple_objetivo": states["B_objetivo"]["estado"] == "Objetivo cumplido",
         "b_critico_v0_m": round(b_crit, 5),
@@ -498,7 +539,7 @@ def run_experiment_scenario(
         "params": p,
         "metricas": metrics,
         "estados_operativos": states,
-        "series": {"t": ts, "M": ms, "h": hs},
+        "series": {"t": ts, "M": ms, "M_upper": ms_upper, "h": hs},
         "interpretacion": interp,
         "recomendacion_tecnica": rec,
         "trazabilidad": {

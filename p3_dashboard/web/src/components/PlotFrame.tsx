@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import Plotly from 'plotly.js-dist-min';
-import { Check, Copy, Download, Maximize2, Minimize2 } from 'lucide-react';
+import { Check, ChevronDown, Copy, Download, Maximize2, Minimize2 } from 'lucide-react';
 import { usePanelApi } from '../lib/PanelApiContext';
 
 interface PlotFrameProps {
@@ -104,19 +105,33 @@ export const PlotFrame: React.FC<PlotFrameProps> = ({
         </span>
         <div className="hz-plot-actions">
           {actions}
-          <button type="button" className="hz-icon-btn" onClick={() => void handleCopy()} title="Copiar imagen PNG">
-            {copied ? <Check size={12} /> : <Copy size={12} />}
-          </button>
-          <button type="button" className="hz-icon-btn hz-icon-btn-txt" onClick={() => void handleExportImg('svg')} title="Descargar SVG">
-            SVG
-          </button>
-          <button type="button" className="hz-icon-btn hz-icon-btn-txt" onClick={() => void handleExportImg('png')} title="Descargar PNG">
-            PNG
-          </button>
-          <button type="button" className="hz-icon-btn hz-icon-btn-txt" onClick={handleExportCsv} title="Exportar datos CSV">
-            <Download size={11} />
-            CSV
-          </button>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button type="button" className="hz-icon-btn hz-icon-btn-txt" title="Exportar figura o datos">
+                {copied ? <Check size={11} /> : <Download size={11} />}
+                <span>Exportar</span>
+                <ChevronDown size={10} />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content className="hz-dropdown-content" sideOffset={4} align="end">
+                <DropdownMenu.Item className="hz-dropdown-item" onSelect={() => void handleCopy()}>
+                  <Copy size={12} style={{ marginRight: 6 }} />
+                  Copiar imagen PNG
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className="hz-dropdown-item" onSelect={() => void handleExportImg('svg')}>
+                  Descargar vector SVG
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className="hz-dropdown-item" onSelect={() => void handleExportImg('png')}>
+                  Descargar imagen PNG
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className="hz-dropdown-item" onSelect={handleExportCsv}>
+                  Exportar datos CSV
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+
           {panelApi && (
             <button type="button" className="hz-icon-btn" onClick={handleMaximize} title={isMax ? 'Restaurar panel' : 'Maximizar panel'}>
               {isMax ? <Minimize2 size={12} /> : <Maximize2 size={12} />}

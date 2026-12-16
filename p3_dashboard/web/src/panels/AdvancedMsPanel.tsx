@@ -7,60 +7,105 @@ import { fmt } from '../lib/format';
 import { MATLAB_COLORS, matlabLayout } from '../lib/matlabTheme';
 import { useHorizonStore } from '../store/useHorizonStore';
 
-type MsTab = 'sensibilidad' | 'fronteras' | 'tres_modelos' | 'controlador' | 'trazabilidad';
+type MsTab = 'sensibilidad' | 'optimizacion_robusta' | 'fronteras' | 'tres_modelos' | 'controlador' | 'trazabilidad';
 
 export const AdvancedMsPanel: React.FC = () => {
   const params = useHorizonStore((s) => s.params);
+  const paramsSignature = useHorizonStore((s) => s.paramsSignature);
   const [tab, setTab] = useState<MsTab>('sensibilidad');
   const [seed, setSeed] = useState<number>(2026);
   const [nMc, setNMc] = useState<number>(120);
+  const [rangePct, setRangePct] = useState<number>(15);
+  const [distribution, setDistribution] = useState<'uniforme' | 'normal_truncada'>('uniforme');
+  const [maxRiskPct, setMaxRiskPct] = useState<number>(5);
+  const [uncertPct, setUncertPct] = useState<number>(15);
   const [refModel, setRefModel] = useState<'piecewise' | 'smooth' | 'linear'>('piecewise');
   const [busy, setBusy] = useState(false);
+  const [lastSig, setLastSig] = useState<string | null>(null);
 
   const [sensData, setSensData] = useState<any>(null);
+  const [robustData, setRobustData] = useState<any>(null);
   const [boundData, setBoundData] = useState<any>(null);
   const [threeData, setThreeData] = useState<any>(null);
   const [ctrlData, setCtrlData] = useState<any>(null);
   const [traceData, setTraceData] = useState<any>(null);
 
+  const isStale = Boolean(lastSig && lastSig !== paramsSignature);
+
   const loadTab = async (target: MsTab) => {
     setBusy(true);
+    const sig = paramsSignature;
     try {
       if (target === 'sensibilidad') {
         const r = await fetch('/api/ms/sensitivity', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ n_mc: nMc, seed, params }),
+          body: JSON.stringify({ n_mc: nMc, seed, range_pct: rangePct, distribution, params }),
         });
-        if (r.ok) setSensData(await r.json());
+        if (r.ok) {
+          setSensData(await r.json());
+          setLastSig(sig);
+        }
+      } else if (target === 'optimizacion_robusta') {
+        const r = await fetch('/api/ms/robust-optimize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            M_min_req: 0.0,
+            mr_target: params.mr,
+            p_max_avail: params.p_max,
+            max_osc_db: 0.05,
+            max_risk_pct: maxRiskPct,
+            uncert_pct: uncertPct,
+            n_mc: Math.min(nMc, 120),
+            seed,
+            params,
+          }),
+        });
+        if (r.ok) {
+          setRobustData(await r.json());
+          setLastSig(sig);
+        }
       } else if (target === 'fronteras') {
         const r = await fetch('/api/ms/boundaries', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(params),
         });
-        if (r.ok) setBoundData(await r.json());
+        if (r.ok) {
+          setBoundData(await r.json());
+          setLastSig(sig);
+        }
       } else if (target === 'tres_modelos') {
         const r = await fetch('/api/ms/three-models', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ reference: refModel, params }),
         });
-        if (r.ok) setThreeData(await r.json());
+        if (r.ok) {
+          setThreeData(await r.json());
+          setLastSig(sig);
+        }
       } else if (target === 'controlador') {
         const r = await fetch('/api/ms/controller', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(params),
         });
-        if (r.ok) setCtrlData(await r.json());
+        if (r.ok) {
+          setCtrlData(await r.json());
+          setLastSig(sig);
+        }
       } else {
         const r = await fetch('/api/ms/traceability', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(params),
         });
-        if (r.ok) setTraceData(await r.json());
+        if (r.ok) {
+          setTraceData(await r.json());
+          setLastSig(sig);
+        }
       }
     } finally {
       setBusy(false);
@@ -100,6 +145,84 @@ export const AdvancedMsPanel: React.FC = () => {
       }),
     };
   }, [sensData]);
+
+  const cdfPlot = useMemo(() => {
+    if (!sensData?.muestras_mc) {
+      return { data: [] as Data[], layout: matlabLayout('Margen mínimo Mₘᵢₙ [dB]', 'Probabilidad acumulada [%]') };
+    }
+    const mc = sensData.muestras_mc;
+    return {
+      data: [
+        {
+          type: 'histogram',
+          x: mc.v0_M_min_sorted,
+          name: 'Histograma v0',
+          opacity: 0.45,
+          marker: { color: MATLAB_COLORS.navy },
+          yaxis: 'y2',
+        },
+        {
+          x: mc.v0_M_min_sorted,
+          y: mc.cdf_pct,
+          name: 'CDF empírica v0 [%]',
+          mode: 'lines',
+          line: { color: MATLAB_COLORS.navy, width: 2 },
+        },
+        {
+          x: mc.v1_M_min_sorted,
+          y: mc.cdf_pct,
+          name: 'CDF empírica v1 APC [%]',
+          mode: 'lines',
+          line: { color: MATLAB_COLORS.green, width: 2 },
+        },
+      ] as Data[],
+      layout: matlabLayout('Margen mínimo Mₘᵢₙ [dB]', 'CDF empírica [%]', undefined, {
+        yaxis2: { overlaying: 'y', side: 'right', showgrid: false, title: { text: 'Conteo' } },
+        shapes: [
+          { type: 'line', x0: 0, x1: 0, y0: 0, y1: 1, yref: 'paper', line: { color: MATLAB_COLORS.crimson, dash: 'dot', width: 1.3 } },
+        ],
+      }),
+    };
+  }, [sensData]);
+
+  const robustPlot = useMemo(() => {
+    if (!robustData?.candidatos) {
+      return { data: [] as Data[], layout: matlabLayout('Despeje nominal b [m]', 'Riesgo [%]') };
+    }
+    const cands = robustData.candidatos;
+    return {
+      data: [
+        {
+          x: cands.map((c: any) => c.b_m),
+          y: cands.map((c: any) => c.riesgo_incumplimiento_pct),
+          name: 'Riesgo incumplimiento [%]',
+          mode: 'lines+markers',
+          line: { color: MATLAB_COLORS.crimson, width: 2 },
+        },
+        {
+          x: cands.map((c: any) => c.b_m),
+          y: cands.map((c: any) => c.M_p5_dB),
+          name: 'Margen P5 robusto [dB]',
+          mode: 'lines',
+          yaxis: 'y2',
+          line: { color: MATLAB_COLORS.navy, width: 1.8, dash: 'dash' },
+        },
+      ] as Data[],
+      layout: matlabLayout('Despeje nominal candidato b [m]', 'Riesgo incumplimiento [%]', undefined, {
+        yaxis2: { overlaying: 'y', side: 'right', showgrid: false, title: { text: 'Margen P5 [dB]' } },
+        shapes: [
+          {
+            type: 'line',
+            x0: cands[0]?.b_m ?? 0,
+            x1: cands[cands.length - 1]?.b_m ?? 1,
+            y0: maxRiskPct,
+            y1: maxRiskPct,
+            line: { color: MATLAB_COLORS.orange, dash: 'dot', width: 1.3 },
+          },
+        ],
+      }),
+    };
+  }, [robustData, maxRiskPct]);
 
   const boundPlot = useMemo(() => {
     if (!boundData) return { data: [] as Data[], layout: matlabLayout('Despeje nominal b [m]', 'Margen mínimo [dB]') };
@@ -165,7 +288,8 @@ export const AdvancedMsPanel: React.FC = () => {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
           {(
             [
-              ['sensibilidad', 'Sensibilidad global'],
+              ['sensibilidad', 'Sensibilidad y MC'],
+              ['optimizacion_robusta', 'Optimización robusta'],
               ['fronteras', 'Fronteras de operación'],
               ['tres_modelos', 'Tres modelos'],
               ['controlador', 'Análisis APC'],
@@ -183,21 +307,51 @@ export const AdvancedMsPanel: React.FC = () => {
           ))}
         </div>
 
-        <button type="button" className="hz-btn" disabled={busy} onClick={() => void loadTab(tab)}>
+        <button
+          type="button"
+          className={`hz-btn ${isStale ? 'hz-btn-primary' : ''}`}
+          disabled={busy}
+          onClick={() => void loadTab(tab)}
+        >
           <RefreshCw size={12} />
-          {busy ? 'Calculando…' : 'Recalcular'}
+          {busy ? 'Calculando…' : isStale ? 'Desactualizado · Recalcular' : 'Recalcular'}
         </button>
       </div>
 
       {tab === 'sensibilidad' && (
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
-          <div className="hz-metrics-bar" style={{ gap: 10, flexWrap: 'wrap' }}>
+          <div className="hz-metrics-bar" style={{ gap: 8, flexWrap: 'wrap' }}>
             <label style={{ fontSize: 11.5 }}>
-              Semilla Monte Carlo:
+              Distribución:
+              <select
+                className="hz-select"
+                style={{ marginLeft: 4 }}
+                value={distribution}
+                onChange={(e) => setDistribution(e.target.value as 'uniforme' | 'normal_truncada')}
+              >
+                <option value="uniforme">Uniforme</option>
+                <option value="normal_truncada">Normal truncada</option>
+              </select>
+            </label>
+            <label style={{ fontSize: 11.5 }}>
+              Rango ± [%]:
               <input
                 type="number"
                 className="hz-num-input"
-                style={{ width: 68, marginLeft: 4 }}
+                style={{ width: 52, marginLeft: 4 }}
+                value={rangePct}
+                min={5}
+                max={40}
+                step={5}
+                onChange={(e) => setRangePct(Math.max(5, Math.min(40, parseFloat(e.target.value) || 15)))}
+              />
+            </label>
+            <label style={{ fontSize: 11.5 }}>
+              Semilla:
+              <input
+                type="number"
+                className="hz-num-input"
+                style={{ width: 64, marginLeft: 4 }}
                 value={seed}
                 onChange={(e) => setSeed(parseInt(e.target.value, 10) || 2026)}
               />
@@ -207,7 +361,7 @@ export const AdvancedMsPanel: React.FC = () => {
               <input
                 type="number"
                 className="hz-num-input"
-                style={{ width: 62, marginLeft: 4 }}
+                style={{ width: 58, marginLeft: 4 }}
                 value={nMc}
                 min={40}
                 max={400}
@@ -215,19 +369,29 @@ export const AdvancedMsPanel: React.FC = () => {
                 onChange={(e) => setNMc(Math.max(40, Math.min(400, parseInt(e.target.value, 10) || 120)))}
               />
             </label>
-            {sensData && (
+            {sensData?.prob_incumplimiento && (
               <span className="tabular" style={{ fontSize: 11.5, color: '#0d2b45' }}>
-                MC v0 Mₘᵢₙ P5–P95: <strong>[{fmt(sensData.incertidumbre_mc.v0_M_min_dB.p5, 2)}, {fmt(sensData.incertidumbre_mc.v0_M_min_dB.p95, 2)}] dB</strong> ·
-                v1 Disp. P5–P95: <strong>[{fmt(sensData.incertidumbre_mc.v1_disponibilidad_pct.p5, 1)}, {fmt(sensData.incertidumbre_mc.v1_disponibilidad_pct.p95, 1)}] %</strong>
+                P(M v0 &lt; 0 dB): <strong>{fmt(sensData.prob_incumplimiento.v0_bajo_0dB_pct, 1)} %</strong> ·
+                P(M v1 &lt; 0 dB): <strong>{fmt(sensData.prob_incumplimiento.v1_bajo_0dB_pct, 1)} %</strong> ·
+                P5–P95 v0: <strong>[{fmt(sensData.incertidumbre_mc.v0_M_min_dB.p5, 2)}, {fmt(sensData.incertidumbre_mc.v0_M_min_dB.p95, 2)}] dB</strong>
               </span>
             )}
           </div>
 
-          <div style={{ flex: 1, minHeight: 240 }}>
-            <PlotFrame title="Ranking de sensibilidad global (8 parámetros · OAT + Monte Carlo)" filename="HORIZON_sensibilidad_global">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, minHeight: 240, flex: 1, padding: 6 }}>
+            <PlotFrame title="Ranking de influencia (OAT + correlación MC)" filename="HORIZON_sensibilidad_global">
               <ScientificPlot data={sensPlot.data} layout={sensPlot.layout} />
             </PlotFrame>
+            <PlotFrame title="Histograma y CDF empírica de Mₘᵢₙ (Monte Carlo)" filename="HORIZON_sensibilidad_cdf">
+              <ScientificPlot data={cdfPlot.data} layout={cdfPlot.layout} />
+            </PlotFrame>
           </div>
+
+          {sensData?.nota_metodologica && (
+            <div style={{ padding: '5px 10px', fontSize: 11, color: '#475569', background: '#f8fafc', borderTop: '1px solid #e2e8f0' }}>
+              {sensData.nota_metodologica} {sensData.prob_incumplimiento?.aviso}
+            </div>
+          )}
 
           {sensData && (
             <div style={{ padding: '6px 10px', borderTop: '1px solid #e2e8f0', overflowX: 'auto' }}>
@@ -257,6 +421,91 @@ export const AdvancedMsPanel: React.FC = () => {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'optimizacion_robusta' && (
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
+          <div className="hz-metrics-bar" style={{ gap: 10, flexWrap: 'wrap' }}>
+            <label style={{ fontSize: 11.5 }}>
+              Riesgo admisible máx. [%]:
+              <input
+                type="number"
+                className="hz-num-input"
+                style={{ width: 54, marginLeft: 4 }}
+                value={maxRiskPct}
+                min={0}
+                max={40}
+                step={1}
+                onChange={(e) => setMaxRiskPct(Math.max(0, Math.min(40, parseFloat(e.target.value) || 5)))}
+              />
+            </label>
+            <label style={{ fontSize: 11.5 }}>
+              Perturbación ± [%]:
+              <input
+                type="number"
+                className="hz-num-input"
+                style={{ width: 54, marginLeft: 4 }}
+                value={uncertPct}
+                min={2}
+                max={35}
+                step={1}
+                onChange={(e) => setUncertPct(Math.max(2, Math.min(35, parseFloat(e.target.value) || 15)))}
+              />
+            </label>
+            {robustData && (
+              <span className="tabular" style={{ fontSize: 11.5, color: '#0d2b45' }}>
+                Determinista: <strong>b = {robustData.solucion_determinista ? fmt(robustData.solucion_determinista.b_m, 3) : '—'} m</strong> ·
+                Robusta: <strong>b = {robustData.solucion_robusta ? fmt(robustData.solucion_robusta.b_m, 3) : '—'} m</strong>
+                {robustData.sobrecosto_despeje_robusto_cm !== null && (
+                  <> · Margen geométrico adicional: <strong>+{fmt(robustData.sobrecosto_despeje_robusto_cm, 1)} cm</strong></>
+                )}
+              </span>
+            )}
+          </div>
+
+          <div style={{ flex: 1, minHeight: 230 }}>
+            <PlotFrame title="Curva de riesgo de incumplimiento y margen P5 frente a despeje b" filename="HORIZON_optimizacion_robusta">
+              <ScientificPlot data={robustPlot.data} layout={robustPlot.layout} />
+            </PlotFrame>
+          </div>
+
+          {robustData && (
+            <div style={{ padding: '6px 10px', borderTop: '1px solid #e2e8f0', overflowX: 'auto' }}>
+              <table className="hz-table tabular" style={{ fontSize: 11.5 }}>
+                <thead>
+                  <tr>
+                    <th>Diseño</th>
+                    <th>b [m]</th>
+                    <th>Δb vs actual [cm]</th>
+                    <th>p det. [dB]</th>
+                    <th>M det. [dB]</th>
+                    <th>M P5 [dB]</th>
+                    <th>Riesgo [%]</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ['Solución determinista', robustData.solucion_determinista],
+                    ['Solución robusta', robustData.solucion_robusta],
+                  ].map(([label, sol]: any) =>
+                    sol ? (
+                      <tr key={label}>
+                        <td><strong>{label}</strong></td>
+                        <td>{fmt(sol.b_m, 3)}</td>
+                        <td>+{fmt(sol.delta_b_cm, 1)}</td>
+                        <td>{fmt(sol.p_det_dB, 2)}</td>
+                        <td>{fmt(sol.M_det_dB, 2)}</td>
+                        <td>{fmt(sol.M_p5_dB, 2)}</td>
+                        <td>{fmt(sol.riesgo_incumplimiento_pct, 1)}</td>
+                      </tr>
+                    ) : null
+                  )}
+                </tbody>
+              </table>
+              <div style={{ fontSize: 11, color: '#475569', marginTop: 4 }}>{robustData.aviso}</div>
             </div>
           )}
         </div>

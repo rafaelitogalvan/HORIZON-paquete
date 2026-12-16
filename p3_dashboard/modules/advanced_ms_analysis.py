@@ -41,7 +41,8 @@ def _eval_margin_and_avail(p: Dict[str, float], use_apc: bool = True) -> Tuple[f
     if use_apc:
         v1 = simulate_v1(p, n_iter=120, p0=float(p.get("p0", 0.5)))
         m_min = float(v1["M_steady_min"])
-        p_sh = dict(p, M0=float(p["M0"]) + float(v1["p_final"]))
+        # Peor caso de la órbita (rama inferior p_tail_min)
+        p_sh = dict(p, M0=float(p["M0"]) + float(v1["p_tail_min"]))
         t_out = analytic_outage_duration_v0(p_sh)
     else:
         _, m_min, _ = analytic_periodic_v0(p)
@@ -50,24 +51,43 @@ def _eval_margin_and_avail(p: Dict[str, float], use_apc: bool = True) -> Tuple[f
     return m_min, avail
 
 
+def _sample_param(rng: random.Random, lo: float, hi: float, dist: str) -> float:
+    if dist == "normal_truncada":
+        mu = 0.5 * (lo + hi)
+        sigma = max(1e-9, (hi - lo) / 4.0)  # ±2σ cubre [lo, hi]
+        for _ in range(12):
+            v = rng.gauss(mu, sigma)
+            if lo <= v <= hi:
+                return v
+        return max(lo, min(hi, mu))
+    return rng.uniform(lo, hi)
+
+
 def global_sensitivity_analysis(
     params: Dict[str, float],
     n_mc: int = 160,
     seed: int = 2026,
+    range_pct: float = 20.0,
+    b_delta_m: float = 0.15,
+    distribution: str = "uniforme",
 ) -> Dict[str, Any]:
-    """Sensibilidad global OAT + Monte Carlo con semilla fija sobre los 8 parámetros clave."""
+    """Sensibilidad OAT + Monte Carlo reproducible sobre 8 parámetros con histogramas, CDF y riesgo."""
     p = dict(BASE_PARAMS)
     p.update(params)
+    frac = max(0.02, min(0.50, range_pct / 100.0))
+    db = max(0.02, min(0.50, b_delta_m))
+    dist_norm = "normal_truncada" if distribution == "normal_truncada" else "uniforme"
+    dist_label = "Normal truncada (±2σ)" if dist_norm == "normal_truncada" else "Uniforme"
 
     specs = [
-        ("b", "Despeje nominal b", "m", max(-1.0, p["b"] - 0.15), min(1.0, p["b"] + 0.15)),
-        ("a", "Amplitud del obstáculo a", "m", max(0.05, p["a"] * 0.8), min(1.1, p["a"] * 1.2)),
-        ("T", "Período T", "s", max(1.0, p["T"] * 0.8), min(15.0, p["T"] * 1.2)),
-        ("tau", "Constante del filtro τ", "s", max(0.04, p["tau"] * 0.8), min(1.5, p["tau"] * 1.2)),
-        ("DeltaL", "Pérdida de bloqueo ΔL", "dB", max(5.0, p["DeltaL"] * 0.8), min(40.0, p["DeltaL"] * 1.2)),
-        ("M0", "Margen nominal M₀", "dB", max(5.0, p["M0"] * 0.8), min(30.0, p["M0"] * 1.2)),
-        ("K", "Ganancia APC K", "dB", max(0.5, p["K"] * 0.8), min(10.0, p["K"] * 1.2)),
-        ("p_max", "Potencia máxima pₘₐₓ", "dB", max(2.0, p["p_max"] * 0.8), min(20.0, p["p_max"] * 1.2)),
+        ("b", "Despeje nominal b", "m", max(-1.0, p["b"] - db), min(1.0, p["b"] + db)),
+        ("a", "Amplitud del obstáculo a", "m", max(0.05, p["a"] * (1.0 - frac)), min(1.1, p["a"] * (1.0 + frac))),
+        ("T", "Período T", "s", max(1.0, p["T"] * (1.0 - frac)), min(15.0, p["T"] * (1.0 + frac))),
+        ("tau", "Constante del filtro τ", "s", max(0.04, p["tau"] * (1.0 - frac)), min(1.5, p["tau"] * (1.0 + frac))),
+        ("DeltaL", "Pérdida de bloqueo ΔL", "dB", max(5.0, p["DeltaL"] * (1.0 - frac)), min(40.0, p["DeltaL"] * (1.0 + frac))),
+        ("M0", "Margen nominal M₀", "dB", max(5.0, p["M0"] * (1.0 - frac)), min(30.0, p["M0"] * (1.0 + frac))),
+        ("K", "Ganancia APC K", "dB", max(0.5, p["K"] * (1.0 - frac)), min(10.0, p["K"] * (1.0 + frac))),
+        ("p_max", "Potencia máxima pₘₐₓ", "dB", max(2.0, p["p_max"] * (1.0 - frac)), min(20.0, p["p_max"] * (1.0 + frac))),
     ]
 
     # 1. Barridos reproducibles OAT (lazo abierto v0 y lazo cerrado v1)
@@ -105,7 +125,7 @@ def global_sensitivity_analysis(
     for _ in range(n_mc):
         ps = dict(p)
         for key, _, _, lo, hi in specs:
-            val = rng.uniform(lo, hi)
+            val = _sample_param(rng, lo, hi, dist_norm)
             ps[key] = val
             samples_x[key].append(val)
         m0, av0 = _eval_margin_and_avail(ps, use_apc=False)
@@ -140,17 +160,46 @@ def global_sensitivity_analysis(
     s_av0 = sorted(mc_av_v0)
     s_m1 = sorted(mc_m_v1)
     s_av1 = sorted(mc_av_v1)
+    mr = float(p["mr"])
+
+    prob_fail_v0_service = round(100.0 * sum(1 for x in s_m0 if x < 0.0) / len(s_m0), 2)
+    prob_fail_v0_target = round(100.0 * sum(1 for x in s_m0 if x < mr) / len(s_m0), 2)
+    prob_fail_v1_service = round(100.0 * sum(1 for x in s_m1 if x < 0.0) / len(s_m1), 2)
+    prob_fail_v1_target = round(100.0 * sum(1 for x in s_m1 if x < mr) / len(s_m1), 2)
+
+    cdf_probs = [round(100.0 * (i + 1) / len(s_m0), 2) for i in range(len(s_m0))]
 
     return {
-        "metodo": "Barrido OAT reproducible + Monte Carlo con distribuciones uniformes independientes",
+        "metodo": f"Barrido local OAT + muestreo Monte Carlo ({dist_label}) independiente",
+        "nota_metodologica": (
+            "Se distinguen tres niveles: (1) OAT mide variación local univariada manteniendo los demás parámetros fijos, "
+            "(2) las correlaciones Monte Carlo |r| cuantifican asociación lineal sobre el rango muestreado con supuestos "
+            "paramétricos declarados (no son distribuciones medidas de un enlace costero real) y "
+            "(3) índices globales basados en varianza (Sobol) requerirían matrices de muestreo de segundo orden."
+        ),
         "semilla": seed,
         "n_muestras_mc": n_mc,
+        "distribucion_tipo": dist_norm,
+        "rango_pct": round(frac * 100.0, 1),
+        "b_delta_m": round(db, 3),
         "distribuciones": [
-            {"param": s[0], "label": s[1], "distribucion": f"Uniforme([{s[3]:.3f}, {s[4]:.3f}] {s[2]})"}
+            {"param": s[0], "label": s[1], "distribucion": f"{dist_label}([{s[3]:.3f}, {s[4]:.3f}] {s[2]})"}
             for s in specs
         ],
         "ranking_margen": ranking_margen,
         "ranking_disponibilidad": ranking_disp,
+        "prob_incumplimiento": {
+            "v0_bajo_0dB_pct": prob_fail_v0_service,
+            "v0_bajo_mr_pct": prob_fail_v0_target,
+            "v1_bajo_0dB_pct": prob_fail_v1_service,
+            "v1_bajo_mr_pct": prob_fail_v1_target,
+            "aviso": "Probabilidades condicionadas a las distribuciones paramétricas declaradas, no disponibilidad medida en campo.",
+        },
+        "muestras_mc": {
+            "v0_M_min_sorted": [round(x, 4) for x in s_m0],
+            "v1_M_min_sorted": [round(x, 4) for x in s_m1],
+            "cdf_pct": cdf_probs,
+        },
         "incertidumbre_mc": {
             "v0_M_min_dB": {
                 "media": round(sum(s_m0) / len(s_m0), 3),
@@ -177,6 +226,126 @@ def global_sensitivity_analysis(
                 "p95": round(_percentile(s_av1, 0.95), 2),
             },
         },
+        "trazabilidad": {
+            "core_version": CORE_VERSION,
+            "semilla": seed,
+            "fecha_utc": datetime.now(timezone.utc).isoformat(),
+        },
+    }
+
+
+def robust_optimization(
+    params: Dict[str, float],
+    M_min_req: float = 0.0,
+    mr_target: float = 3.0,
+    p_max_avail: float = 8.0,
+    max_osc_db: float = 0.05,
+    max_risk_pct: float = 5.0,
+    uncert_pct: float = 15.0,
+    n_mc: int = 80,
+    seed: int = 2026,
+) -> Dict[str, Any]:
+    """Optimización robusta independiente: compara diseño determinista frente a diseño robusto bajo incertidumbre."""
+    p_base = dict(BASE_PARAMS)
+    p_base.update(params)
+    p_base["mr"] = mr_target
+    p_base["p_max"] = p_max_avail
+    b_cur = float(p_base["b"])
+    a_val = float(p_base["a"])
+    Es = float(p_base["Es"])
+    K_safe = min(float(p_base["K"]), 1.5 * Es)
+    frac = max(0.02, min(0.40, uncert_pct / 100.0))
+
+    # Evaluar candidatos de despeje b desde b_cur hasta a_val + 0.10
+    b_lo = min(b_cur, -a_val + 0.05)
+    b_hi = max(b_cur, a_val + 0.08)
+    n_cand = 21
+    b_grid = [b_lo + (b_hi - b_lo) * i / (n_cand - 1) for i in range(n_cand)]
+
+    # Pre-generar perturbaciones reproducibles (common random numbers para comparación justa)
+    rng = random.Random(seed)
+    perturbs = []
+    for _ in range(n_mc):
+        perturbs.append((
+            rng.uniform(-0.06, 0.06),                # Δb [m]
+            rng.uniform(1.0 - frac, 1.0 + frac),     # factor a
+            rng.uniform(1.0 - frac, 1.0 + frac),     # factor tau
+            rng.uniform(1.0 - frac, 1.0 + frac),     # factor DeltaL
+        ))
+
+    candidates = []
+    for bv in b_grid:
+        pc = dict(p_base, b=bv, K=K_safe, p_max=p_max_avail, mr=mr_target)
+        v1_det = simulate_v1(pc, n_iter=120, p0=float(pc.get("p0", 0.5)))
+        det_m = float(v1_det["M_steady_min"])
+        det_osc = float(v1_det["amp_osc_db"])
+        det_p = float(v1_det["p_final"])
+        det_ok = (det_m >= M_min_req - 1e-6) and (det_osc <= max_osc_db + 1e-6) and (det_p <= p_max_avail + 1e-6)
+
+        mc_margins = []
+        fail_count = 0
+        for db_e, fa, ftau, fdl in perturbs:
+            pm = dict(
+                pc,
+                b=bv + db_e,
+                a=max(0.02, a_val * fa),
+                tau=max(0.03, float(p_base["tau"]) * ftau),
+                DeltaL=max(1.0, float(p_base["DeltaL"]) * fdl),
+            )
+            v1_m = simulate_v1(pm, n_iter=80, p0=float(pc.get("p0", 0.5)))
+            mm = float(v1_m["M_steady_min"])
+            mc_margins.append(mm)
+            if mm < M_min_req or float(v1_m["amp_osc_db"]) > max_osc_db:
+                fail_count += 1
+
+        mc_sorted = sorted(mc_margins)
+        risk_pct = 100.0 * fail_count / len(mc_margins)
+        p5_m = _percentile(mc_sorted, 0.05)
+        rob_ok = det_ok and (risk_pct <= max_risk_pct + 1e-9)
+
+        candidates.append({
+            "b_m": round(bv, 4),
+            "delta_b_cm": round(max(0.0, (bv - b_cur) * 100.0), 2),
+            "p_det_dB": round(det_p, 3),
+            "M_det_dB": round(det_m, 3),
+            "M_p5_dB": round(p5_m, 3),
+            "osc_dB": round(det_osc, 4),
+            "riesgo_incumplimiento_pct": round(risk_pct, 2),
+            "factible_determinista": det_ok,
+            "factible_robusto": rob_ok,
+        })
+
+    # Seleccionar mejor solución determinista (menor b >= b_cur, o menor b factible) y mejor robusta
+    det_feas = [c for c in candidates if c["factible_determinista"] and c["b_m"] >= b_cur - 1e-4]
+    rob_feas = [c for c in candidates if c["factible_robusto"] and c["b_m"] >= b_cur - 1e-4]
+    best_det = det_feas[0] if det_feas else (next((c for c in candidates if c["factible_determinista"]), None))
+    best_rob = rob_feas[0] if rob_feas else (next((c for c in candidates if c["factible_robusto"]), None))
+
+    delta_rob_vs_det_cm = (
+        round((best_rob["b_m"] - best_det["b_m"]) * 100.0, 2)
+        if (best_det is not None and best_rob is not None)
+        else None
+    )
+
+    return {
+        "restricciones": {
+            "M_min_req_dB": M_min_req,
+            "mr_target_dB": mr_target,
+            "p_max_avail_dB": p_max_avail,
+            "max_osc_db": max_osc_db,
+            "max_risk_pct": max_risk_pct,
+            "uncert_pct": round(frac * 100.0, 1),
+            "n_mc": n_mc,
+            "seed": seed,
+        },
+        "solucion_determinista": best_det,
+        "solucion_robusta": best_rob,
+        "sobrecosto_despeje_robusto_cm": delta_rob_vs_det_cm,
+        "candidatos": candidates,
+        "aviso": (
+            "Evaluación condicionada a perturbaciones paramétricas declaradas (±6 cm en b, ±"
+            f"{round(frac * 100.0, 1):.0f} % en a, τ y ΔL). No representa distribuciones medidas de campo."
+        ),
         "trazabilidad": {
             "core_version": CORE_VERSION,
             "semilla": seed,
