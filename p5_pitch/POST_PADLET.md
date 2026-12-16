@@ -16,7 +16,7 @@
 ### Enlaces del Paquete Técnico-científico (`v1.2.0`)
 - **Repositorio abierto (GitHub):** https://github.com/rafaelitogalvan/HORIZON-paquete
 - **Release oficial `v1.2.0` + Ejecutable Windows offline (`HORIZON_Studio_v1.2.0_Windows.zip`):** https://github.com/rafaelitogalvan/HORIZON-paquete/releases/tag/v1.2.0
-- **DOI permanente (Zenodo):** <!-- DOI_PLACEHOLDER -->Pendiente de registro Zenodo v1.2.0<!-- /DOI_PLACEHOLDER -->
+- **DOI permanente (Zenodo):** Concepto `10.5281/zenodo.25129604` (https://doi.org/10.5281/zenodo.25129604) · Versión `v1.2.0`: `10.5281/zenodo.25298176` (https://doi.org/10.5281/zenodo.25298176)
 - **Aplicación web en vivo (Render):** https://horizon-rf-studio.onrender.com/ *(Nota: el plan gratuito entra en reposo tras ~15 min; abrir 2 min antes del turno)*
 - **Presentación Pecha-Kucha 20×20 (Canva):** https://canva.link/opu9225lv0b358b
 - **Clip del Dashboard (1920×1080):** `p5_pitch/clip_dashboard.webm`

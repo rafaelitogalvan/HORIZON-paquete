@@ -1,6 +1,9 @@
 # HORIZON — Paquete Técnico-científico M&S v1.2.0
 
-<!-- DOI_BADGE_PLACEHOLDER -->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25129604.svg)](https://doi.org/10.5281/zenodo.25129604) [![Release v1.2.0](https://img.shields.io/badge/release-v1.2.0-0D2B45)](https://github.com/rafaelitogalvan/HORIZON-paquete/releases/tag/v1.2.0)
+
+- **DOI concepto (todas las versiones):** `10.5281/zenodo.25129604` (https://doi.org/10.5281/zenodo.25129604)
+- **DOI versión exacta `v1.2.0`:** `10.5281/zenodo.25298176` (https://doi.org/10.5281/zenodo.25298176)
 
 > **Un paquete M&S 2026-II · PROTOPIA** · Maestría en Ingeniería · Universidad del Magdalena · Grupo GIDEAM  
 > **Autor:** Rafael Andrés Galván Rodríguez (Código E18)  

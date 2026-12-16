@@ -3,7 +3,16 @@ message: "Si utilizas el paquete HORIZON, sus modelos o HORIZON RF Dynamics Stud
 title: "HORIZON: simulador de dinámica de radioenlaces fijos ante bloqueo intermitente de la línea de vista (26 GHz)"
 version: "1.2.0"
 date-released: "2026-12-16"
-# doi: "PENDIENTE_ZENODO_CONCEPTO"
+doi: "10.5281/zenodo.25129604"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25129604"
+    description: "DOI concepto de HORIZON (todas las versiones)"
+  - type: doi
+    value: "10.5281/zenodo.25298176"
+    description: "DOI de versión exacta HORIZON v1.2.0"
+repository-code: "https://github.com/rafaelitogalvan/HORIZON-paquete"
+url: "https://horizon-rf-studio.onrender.com/"
 authors:
   - family-names: "Galván Rodríguez"
     given-names: "Rafael Andrés"
