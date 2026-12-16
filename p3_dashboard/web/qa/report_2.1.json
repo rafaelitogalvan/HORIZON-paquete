@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-14T21:12:13.715Z",
+  "timestamp": "2026-12-16T13:48:55.661Z",
   "url": "http://127.0.0.1:8765/",
   "consoleErrors": [],
   "pageErrors": [],
@@ -101,7 +101,7 @@
       "screenshot": "C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa\\qa_390_mobile_radioenlace.png"
     }
   },
-  "latency_b_change_ms": 854,
+  "latency_b_change_ms": 1089,
   "viewer3d": {
     "hasCanvas": true,
     "cameras": {
@@ -109,11 +109,11 @@
       "Longitudinal": true,
       "Detalle obstáculo": true
     },
-    "fpsObserved": "2 FPS",
+    "fpsObserved": "4 FPS",
     "debugAfterPlay": {
-      "tSim": 1.1199999999999999,
-      "hMotor": 0.3265763768899489,
-      "obstacleTopPhys": 7.673423623110051,
+      "tSim": 1.2,
+      "hMotor": 0.25358980337503156,
+      "obstacleTopPhys": 7.746410196624969,
       "blocked": false,
       "fresnelIntrusion": true,
       "serviceLoss": false

@@ -18,7 +18,7 @@ from p1_modelo.models.v0 import (
 from p1_modelo.models.v1 import simulate_v1, local_multiplier_apc
 from p1_modelo.models.lit_itur_p526 import simulate_itur, fresnel_radius
 
-CORE_VERSION = "HORIZON-Core 2.1"
+CORE_VERSION = "HORIZON-Core v1.1.0"
 
 BASE_PARAMS: Dict[str, float] = {
     "f_ghz": 26.0,
@@ -371,7 +371,7 @@ def build_interpretation(
         "Propagación sin desvanecimiento multitrayecto rápido ni atenuación por lluvia variable en el tiempo.",
     ]
     limitaciones = [
-        "Los valores corresponden exclusivamente a simulación numérica/analítica sobre HORIZON-Core 2.1, no a mediciones de campo en enlace costero real.",
+        "Los valores corresponden exclusivamente a simulación numérica/analítica sobre HORIZON-Core v1.1.0, no a mediciones de campo en enlace costero real.",
         "La disponibilidad simulada representa la fracción del período periódico con M(t) >= 0 dB bajo el escenario especificado, no una disponibilidad anual ITU-R.",
     ]
 
@@ -391,7 +391,7 @@ def build_interpretation(
                 "de vista (LoS) entre las antenas: valores positivos indican trayectoria libre en reposo y valores "
                 "negativos indican que el obstáculo sobrepasa la línea de vista."
             ),
-            "aviso_simulacion": "Resultados generados por simulación matemática en HORIZON-Core 2.1 (no son mediciones de campo).",
+            "aviso_simulacion": "Resultados generados por simulación matemática en HORIZON-Core v1.1.0 (no son mediciones de campo).",
         },
         "modo_investigacion": {
             "titulo": "Interpretación técnica de investigación",
@@ -427,7 +427,7 @@ def run_experiment_scenario(
     model_id: str = "v0",
     scenario_id: str = "CUSTOM",
     nombre: str = "Escenario personalizado",
-    descripcion: str = "Ejecución personalizada sobre HORIZON-Core 2.1.",
+    descripcion: str = "Ejecución personalizada sobre HORIZON-Core v1.1.0.",
 ) -> Dict[str, Any]:
     p = dict(BASE_PARAMS)
     p.update(params)

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const QA_DIR = 'C:\\Users\\ESTUDIANTE\\.gemini\\antigravity\\scratch\\HORIZON-paquete\\p3_dashboard\\web\\qa';
-const URL = 'http://127.0.0.1:8765/';
+const URL = process.env.HORIZON_URL ?? 'http://127.0.0.1:8765/';
 
 async function main() {
   fs.mkdirSync(QA_DIR, { recursive: true });

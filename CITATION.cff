@@ -1,8 +1,9 @@
 cff-version: 1.2.0
-message: "Si utilizas el paquete HORIZON, sus modelos o su Dashboard en investigación o docencia, por favor cítalo así."
-title: "HORIZON: Holgura Operativa de Radioenlaces Inalámbricos con Zonas de Fresnel y Obstrucción No suave"
-version: "1.0.0"
-date-released: "2026-12-12"
+message: "Si utilizas el paquete HORIZON, sus modelos o HORIZON RF Dynamics Studio en investigación o docencia, por favor cítalo así."
+title: "HORIZON: simulador de dinámica de radioenlaces fijos ante bloqueo intermitente de la línea de vista (26 GHz)"
+version: "1.2.0"
+date-released: "2026-12-16"
+# doi: "PENDIENTE_ZENODO_CONCEPTO"
 authors:
   - family-names: "Galván Rodríguez"
     given-names: "Rafael Andrés"
@@ -15,5 +16,5 @@ keywords:
   - "sistemas no suaves"
   - "control adaptativo de potencia"
   - "bifurcación flip"
-  - "PROTOPIA"
-abstract: "Paquete técnico-científico de modelado y simulación (M&S 2.0) que cuantifica la holgura operativa segura de un radioenlace fijo a 26 GHz ante obstrucción intermitente, comparando el criterio estático ITU-R P.526-15 frente al filtro dinámico del receptor (v0) y control adaptativo de potencia con saturación (v1)."
+  - "ITU-R P.526-15"
+abstract: "Paquete técnico-científico y plataforma web de simulación (HORIZON-Core v1.1.0 y HORIZON RF Dynamics Studio) que cuantifica la holgura operativa segura de un radioenlace fijo a 26 GHz ante obstrucción intermitente, comparando el criterio estático ITU-R P.526-15 frente al filtro dinámico del receptor (v0), control adaptativo de potencia con saturación (v1) y contraste experimental a 26 GHz."

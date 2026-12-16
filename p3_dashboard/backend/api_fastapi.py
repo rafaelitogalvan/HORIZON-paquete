@@ -161,7 +161,7 @@ def build_scenario_gallery(p: Dict[str, float]) -> List[Dict[str, Any]]:
 app = FastAPI(
     title="HORIZON-Core Scientific API",
     description="API numérica tipada para simulación, dinámica no lineal, Atlas de regímenes y optimización de radioenlaces.",
-    version="2.0.0",
+    version="1.2.0",
 )
 
 app.add_middleware(
@@ -174,7 +174,7 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "engine": "HORIZON-Core Python", "version": "2.0.0"}
+    return {"status": "ok", "engine": "HORIZON-Core Python", "version": "1.1.0", "studio_version": "1.2.0"}
 
 
 @app.get("/api/models")
@@ -205,7 +205,7 @@ def run_simulate(req: SimulationParams) -> Dict[str, Any]:
         "estados_operativos_v0": states_v0,
         "estados_operativos_v1": states_v1,
         "compute_ms": dt_ms,
-        "solver": "HORIZON-Core 2.1 (Analítico por tramos + RK4 + Mapa discreto APC)",
+        "solver": "HORIZON-Core v1.1.0 (Analítico por tramos + RK4 + Mapa discreto APC)",
     }
 
 

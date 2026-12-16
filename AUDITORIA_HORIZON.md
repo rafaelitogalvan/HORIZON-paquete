@@ -2,7 +2,7 @@
 
 Fecha de auditoría: 2026-12-15
 Rama de trabajo: `horizon-2.2` (sobre línea base verificada `horizon-2.1`)
-Núcleo científico: `HORIZON-Core 2.1` (Python puro sin dependencias externas de cálculo numérico)
+Núcleo científico: `HORIZON-Core v1.1.0` (Python puro sin dependencias externas de cálculo numérico)
 
 ## 1. Arquitectura frontend y backend
 

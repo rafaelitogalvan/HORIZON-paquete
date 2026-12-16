@@ -319,7 +319,7 @@ export const App: React.FC = () => {
         <div className="hz-status-group">
           <span>{isComputing ? 'Calculando…' : 'Listo'}</span>
           <span>{computeMs !== null ? `${fmt(computeMs, 1)} ms` : '— ms'}</span>
-          <span>HORIZON-Core 2.1 (Python)</span>
+          <span>HORIZON-Core v1.1.0 (Python)</span>
         </div>
         <div className="hz-status-group">
           {lastError ? <span style={{ color: '#fca5a5' }}>{lastError}</span> : <span>es-CO</span>}

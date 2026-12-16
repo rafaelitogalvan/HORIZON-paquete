@@ -64,7 +64,7 @@ def main():
     # 4. Reporte reproducible (JSON + CSV + HTML)
     rep = build_reproducible_report(BASE_PARAMS, "v0", val, scenario_id="ESC-04", nombre="Base", seed=2026)
     assert "t_s,h_m,M_dB" in rep["csv_text"]
-    assert "HORIZON-Core 2.1" in rep["html_report"]
+    assert "HORIZON-Core v1.1.0" in rep["html_report"]
     assert rep["report_json"]["trazabilidad"]["semilla"] == 2026
     print("  [OK] Reporte reproducible JSON/CSV/HTML verificado")
 

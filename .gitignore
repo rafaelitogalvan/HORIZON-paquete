@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 p3_dashboard/experimental/cache/*.bin
 p3_dashboard/web/qa/tmp/
+dist_release/

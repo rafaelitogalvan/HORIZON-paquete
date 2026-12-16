@@ -1,0 +1,11 @@
+p3_dashboard/web/node_modules
+p3_dashboard/web/src
+p3_dashboard/web/qa
+.git
+**/__pycache__
+*.pyc
+*.bin
+dist_release
+build
+dist
+*.spec

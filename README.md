@@ -1,4 +1,6 @@
-# HORIZON — Paquete Técnico-científico M&S v1.0.0
+# HORIZON — Paquete Técnico-científico M&S v1.2.0
+
+<!-- DOI_BADGE_PLACEHOLDER -->
 
 > **Un paquete M&S 2026-II · PROTOPIA** · Maestría en Ingeniería · Universidad del Magdalena · Grupo GIDEAM  
 > **Autor:** Rafael Andrés Galván Rodríguez (Código E18)  
@@ -12,11 +14,19 @@
 
 > «Para el jefe de infraestructura de radioenlaces costeros que necesita decidir si conservar o subir una torre, **HORIZON** estima la holgura dinámica segura a 26 GHz. A diferencia de ITU-R P.526 estático, ahorra mástil sin inestabilidad. Lo probamos con error < 1,8 dB y verificación ×2.»
 
-- **Modelo (P1):** `HORIZON-Core v1.0.0`
+- **Modelo (P1):** `HORIZON-Core v1.1.0` (ecuaciones v0/v1 sin cambios desde v1.1.0)
 - **Atlas (P2):** `Atlas HORIZON · A01–A09 (v0 y v1)`
-- **Dashboard (P3):** `Radar HORIZON` (`p3_dashboard/index.html`, autónomo HTML+JS, módulos `M0–M9`)
+- **Dashboard (P3):** `HORIZON RF Dynamics Studio v1.2.0` (FastAPI + React/Vite/Dockview/Plotly/Three.js, más ficha académica `/academico-p3`)
 - **Portafolio (P4):** `HORIZON Open` (`p4_ciencia_abierta/`)
 - **Nivel TRL declarado:** **TRL 4** (Validación en laboratorio con contraste frente a estándar ITU-R P.526-15 y datos reales públicos KU Leuven a 26 GHz, DOI `10.48804/UBHZKF`).
+
+## Usar HORIZON
+
+- **Web en vivo (Render):** <!-- LIVE_URL_PLACEHOLDER -->Pendiente de publicación en Render (despliegue Docker automático desde `main`; el plan gratuito entra en reposo tras ~15 min de inactividad)<!-- /LIVE_URL_PLACEHOLDER -->
+- **Programa para Windows (respaldo offline):** descarga `HORIZON_Studio_v1.2.0_Windows.zip` desde el Release `v1.2.0` en GitHub, descomprime y ejecuta `HORIZON_Studio.exe`.
+- **Ejecución local desde código fuente:** instala Python 3.12+ (`pip install -r requirements.txt`) y corre `python p3_dashboard/backend/server.py`, luego abre `http://127.0.0.1:8765/`.
+
+> **Licencia de código y datos:** El código fuente del paquete se distribuye bajo licencia **MIT** y las figuras/textos bajo **CC BY 4.0**. Los datos derivados de KU Leuven a 26 GHz (`p3_dashboard/experimental/cache/kuleuven_activity01.json`, `DOI: 10.48804/UBHZKF`) están excluidos de la licencia MIT y sujetos estrictamente a **CC BY-NC 4.0** (uso académico y de investigación no comercial). Véase [`DATOS_LICENCIA.md`](p3_dashboard/experimental/cache/DATOS_LICENCIA.md).
 
 ---
 
@@ -72,7 +82,7 @@ HORIZON-paquete/
 
 ---
 
-## Plataforma Interactiva HORIZON 2.2 (FastAPI + React + HORIZON-Core 2.1)
+## Plataforma Interactiva `HORIZON RF Dynamics Studio v1.2.0` (`HORIZON-Core v1.1.0`)
 
 La plataforma web científica local (`http://127.0.0.1:8765/`) integra:
 

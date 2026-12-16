@@ -1,6 +1,6 @@
 # Tabla de Verificación Científica — HORIZON 2.2 (Analítico frente a Numérico)
 
-Núcleo: `HORIZON-Core 2.1`
+Núcleo: `HORIZON-Core v1.1.0` (Studio v1.2.0)
 Escenario de referencia: `f = 26 GHz`, `d = 200 m`, `b = 0,439 m`, `a = 0,60 m`, `T = 4,0 s`, `τ = 0,25 s`, `ΔL = 20 dB`, `M₀ = 15 dB`, `Aₐ = 0 dB`, `mᵣ = 3 dB`, `K = 3 dB`, `Eₛ = 2 dB`, `pₘᵢₙ = 0 dB`, `pₘₐₓ = 12 dB`.
 
 | Magnitud verificable | Valor verificado | Procedencia | Ecuación o método numérico |

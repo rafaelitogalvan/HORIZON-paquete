@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes del paquete se documentan con razón científica explícita y evidencia verificable.
 
+## [1.2.0] - 2026-12-16 (`HORIZON RF Dynamics Studio v1.2.0` · Núcleo `HORIZON-Core v1.1.0`)
+### Añadido
+- **HORIZON RF Dynamics Studio (iteraciones internas 2.0–2.2 → paquete v1.2.0):** arquitectura completa React 19 + TypeScript estricto + Vite + Dockview 4 + Plotly.js + React Flow sobre servidor FastAPI (`p3_dashboard/backend/`).
+- **Visor 3D físico de radioenlace:** escena Three.js / React Three Fiber / Drei con antenas punto a punto de 0,30 m, malla física `F₁` y `0,6 F₁` desde el perfil exacto del motor (`F₁ máx = 0,759290 m` a 26 GHz y 200 m), reloj físico sincronizado con `h(t)` y respaldo automático 2D.
+- **Contraste experimental — 26 GHz (KU Leuven):** reproducción exacta de las 5 repeticiones de la actividad 01 (`DOI: 10.48804/UBHZKF`), calibración acotada a repeticiones 1–3 (`RMSE = 0,9578 dB`), evaluación separada de prueba 4–5 (`RMSE agregado = 1,7788 dB`, rep 4 `1,84 dB`, rep 5 `1,72 dB`), residuos y sensibilidad `±20 %`.
+- **Atlas interactivo y optimización estructural/Pareto:** mapas codimensión 2 y superficies 3D por WebSocket (`/ws/sweep`) con cancelación, conversión estructural según posición del obstáculo y frente de Pareto estrictamente no dominado.
+- **Laboratorio experimental y Validación matemática:** catálogo `ESC-01` a `ESC-08`, comparador de hasta 4 escenarios, 4 estados operativos separados (Servicio, Objetivo, Control y Estabilidad), interpretación en modo exposición e investigación, batería de 12 pruebas matemáticas independientes (`VAL-01` a `VAL-12`), modo presentación guiada de 9 pasos y exportación de reporte reproducible (JSON, CSV y PDF imprimible).
+- **Análisis científico avanzado M&S:** sensibilidad global (OAT + Monte Carlo reproducible `seed = 2026`), 6 fronteras de operación con ecuación, comparación formal de los 3 modelos (lineal, `tanh` y por tramos), análisis del mapa discreto APC y tabla de trazabilidad analítica frente a numérica.
+- **Despliegue web y paquete Windows:** `Dockerfile`, `render.yaml`, `requirements.txt`, `.zenodo.json` y respaldo ejecutable Windows.
+
 ## [1.0.0-rc] - 2026-12-13 (Taller P3 · Incrementos I0–I6 · HORIZON RF Dynamics Studio)
 ### Añadido
 - **Arnés y trazabilidad (`I0`):** `AGENTS.md` con reglas del núcleo protegido y `BITACORA.md` con autodiagnóstico P3 de entrada y cierre.

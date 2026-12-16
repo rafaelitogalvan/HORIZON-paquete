@@ -115,6 +115,13 @@ export const TopBar: React.FC<TopBarProps> = ({
               <DropdownMenu.Item className="hz-dropdown-item" onSelect={onRestoreLayout}>
                 Restaurar distribución guardada
               </DropdownMenu.Item>
+              <DropdownMenu.Separator style={{ height: 1, background: '#e2e8f0', margin: '4px 0' }} />
+              <DropdownMenu.Item
+                className="hz-dropdown-item"
+                onSelect={() => window.open('/academico-p3', '_blank')}
+              >
+                Ficha técnica P3 (identidad, TRL y métricas)
+              </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
