@@ -22,7 +22,7 @@
 
 ## Usar HORIZON
 
-- **Web en vivo (Render):** <!-- LIVE_URL_PLACEHOLDER -->Pendiente de publicación en Render (despliegue Docker automático desde `main`; el plan gratuito entra en reposo tras ~15 min de inactividad)<!-- /LIVE_URL_PLACEHOLDER -->
+- **Web en vivo (Render):** https://horizon-rf-studio.onrender.com/ *(despliegue Docker desde `main`; el plan gratuito entra en reposo tras ~15 min de inactividad, abrir 2 min antes de la sustentación)*
 - **Programa para Windows (respaldo offline):** descarga `HORIZON_Studio_v1.2.0_Windows.zip` desde el Release `v1.2.0` en GitHub, descomprime y ejecuta `HORIZON_Studio.exe`.
 - **Ejecución local desde código fuente:** instala Python 3.12+ (`pip install -r requirements.txt`) y corre `python p3_dashboard/backend/server.py`, luego abre `http://127.0.0.1:8765/`.
 
