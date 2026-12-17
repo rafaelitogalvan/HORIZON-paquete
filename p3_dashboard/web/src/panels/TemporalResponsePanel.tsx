@@ -29,6 +29,8 @@ export const TemporalResponsePanel: React.FC = () => {
   const jumpToEvent = useClockStore((s) => s.jumpToEvent);
 
   const [channel, setChannel] = useState<'margin' | 'power'>('margin');
+  const [powerScale, setPowerScale] = useState<'linear' | 'log'>('linear');
+  const [showSignals, setShowSignals] = useState(false);
   const [activeSeries, setActiveSeries] = useState<ActiveSeriesId>('M');
   const [showFinder, setShowFinder] = useState(false);
   const [searchThreshold, setSearchThreshold] = useState<number>(0.0);
@@ -107,7 +109,7 @@ export const TemporalResponsePanel: React.FC = () => {
         layout: matlabLayout('Tiempo t [s]', 'Potencia [–]', undefined, {
           shapes: baseShapes,
           grid: { rows: 2, columns: 1, pattern: 'independent' },
-          yaxis: { domain: [0.42, 1.0], title: { text: 'Potencia normalizada [u, x]', standoff: 6 }, automargin: true },
+          yaxis: { domain: [0.42, 1.0], type: powerScale, title: { text: powerScale === 'log' ? 'Potencia log [u, x]' : 'Potencia normalizada [u, x]', standoff: 6 }, automargin: true },
           xaxis: { matches: 'x2', showticklabels: false, title: { text: '' } },
           xaxis2: { domain: [0, 1], anchor: 'y2', title: { text: 'Tiempo t [s]', standoff: 6 }, automargin: true, showgrid: true, gridcolor: '#e5eaf0', showline: true, linecolor: '#64748b', mirror: true },
           yaxis2: { domain: [0.0, 0.34], anchor: 'x2', title: { text: 'h(t) [m]', standoff: 6 }, automargin: true, showgrid: true, gridcolor: '#e5eaf0', showline: true, linecolor: '#64748b', mirror: true },
@@ -154,7 +156,7 @@ export const TemporalResponsePanel: React.FC = () => {
         shapes: [...baseShapes, ...guardShapes],
       }),
     };
-  }, [pw, sm, ln, it, activeLens, channel, lens, params.T, marker1T, marker2T, cursorT]);
+  }, [pw, sm, ln, it, activeLens, channel, powerScale, lens, params.T, marker1T, marker2T, cursorT]);
 
   const handleRelayout = (ev: Record<string, unknown>) => {
     const s0 = ev['shapes[0].x0'];
@@ -223,6 +225,24 @@ export const TemporalResponsePanel: React.FC = () => {
             <option value="h">Serie M1/M2: h(t) [m]</option>
           </select>
 
+          {channel === 'power' && (
+            <button
+              type="button"
+              className="hz-btn"
+              onClick={() => setPowerScale((s) => (s === 'linear' ? 'log' : 'linear'))}
+              title="Alternar escala lineal o logarítmica en potencia"
+            >
+              Escala: {powerScale === 'log' ? 'Log' : 'Lineal'}
+            </button>
+          )}
+          <button
+            type="button"
+            className={`hz-btn ${showSignals ? 'hz-btn-primary' : ''}`}
+            onClick={() => setShowSignals((v) => !v)}
+            title="Explorador cuantitativo de señales y puntos críticos"
+          >
+            Señales
+          </button>
           <button
             type="button"
             className={`hz-btn ${showFinder ? 'hz-btn-primary' : ''}`}
@@ -280,14 +300,16 @@ export const TemporalResponsePanel: React.FC = () => {
           </label>
           <button
             type="button"
-            className="hz-event-chip"
+            className="hz-btn"
+            style={{ height: 22, fontSize: 11 }}
             onClick={() => setMarkers(Number(searchResults.max.t.toFixed(4)), marker2T)}
           >
             Máx: {fmt(searchResults.max.value, 3)} en {fmt(searchResults.max.t, 3)} s
           </button>
           <button
             type="button"
-            className="hz-event-chip"
+            className="hz-btn"
+            style={{ height: 22, fontSize: 11 }}
             onClick={() => setMarkers(Number(searchResults.min.t.toFixed(4)), marker2T)}
           >
             Mín: {fmt(searchResults.min.value, 3)} en {fmt(searchResults.min.t, 3)} s
@@ -296,12 +318,23 @@ export const TemporalResponsePanel: React.FC = () => {
             <button
               key={idx}
               type="button"
-              className="hz-event-chip"
+              className="hz-btn"
+              style={{ height: 22, fontSize: 11 }}
               onClick={() => setMarkers(Number(c.t.toFixed(4)), marker2T)}
             >
               {c.label}: {fmt(c.t, 3)} s
             </button>
           ))}
+        </div>
+      )}
+
+      {showSignals && activeLens && (
+        <div className="hz-metrics-bar tabular" style={{ gap: 14, fontSize: 11 }}>
+          <span><strong>h(t):</strong> [{fmt(Math.min(...activeLens.h), 3)}, {fmt(Math.max(...activeLens.h), 3)}] m</span>
+          <span><strong>u(t):</strong> [{fmt(Math.min(...activeLens.u), 4)}, {fmt(Math.max(...activeLens.u), 4)}]</span>
+          <span><strong>x(t):</strong> [{fmt(Math.min(...activeLens.x), 4)}, {fmt(Math.max(...activeLens.x), 4)}]</span>
+          <span><strong>M(t):</strong> Mₘᵢₙ = {fmt(activeLens.M_min, 3)} dB en t = {fmt(activeLens.t_M_min, 3)} s</span>
+          <span><strong>Cruces h=0:</strong> {pw?.guard_crossings.length ? pw.guard_crossings.map((g) => `${fmt(g[0], 3)} s`).join(', ') : 'Sin cruces'}</span>
         </div>
       )}
 

@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Activity,
   Box,
+  ChevronDown,
+  ChevronRight,
   Compass,
   Cpu,
   FlaskConical,
@@ -19,7 +21,7 @@ import {
   ShieldCheck,
   Sliders,
 } from 'lucide-react';
-import { ROUTE_CATEGORIES, ROUTES } from '../config/routes';
+import { ROUTE_CATEGORIES, ROUTES, type RouteCategoryId } from '../config/routes';
 import { useHorizonStore } from '../store/useHorizonStore';
 
 const ICON_MAP: Record<string, React.ReactNode> = {
@@ -46,6 +48,11 @@ export const NavRail: React.FC = () => {
   const navExpanded = useHorizonStore((s) => s.navExpanded);
   const setNavExpanded = useHorizonStore((s) => s.setNavExpanded);
   const { pathname } = useLocation();
+  const [collapsedCats, setCollapsedCats] = useState<Partial<Record<RouteCategoryId, boolean>>>({});
+
+  const toggleCat = (id: RouteCategoryId) => {
+    setCollapsedCats((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const handleLinkClick = () => {
     if (typeof window !== 'undefined' && window.innerWidth <= 1120 && navExpanded) {
@@ -60,25 +67,37 @@ export const NavRail: React.FC = () => {
     >
       {ROUTE_CATEGORIES.map((cat) => {
         const items = ROUTES.filter((r) => r.category === cat.id);
+        const isCatClosed = Boolean(collapsedCats[cat.id]) && navExpanded;
         return (
           <div key={cat.id} className="hz-rail-section">
-            {navExpanded && <div className="hz-rail-cat">{cat.label}</div>}
-            {items.map((item) => {
-              const isActive =
-                pathname === item.path || (pathname === '/' && item.path === '/radioenlace-3d');
-              return (
-                <NavLink
-                  key={item.id}
-                  to={item.path}
-                  onClick={handleLinkClick}
-                  title={item.title}
-                  className={`hz-rail-link ${isActive ? 'active' : ''}`}
-                >
-                  <span style={{ flexShrink: 0, display: 'inline-flex' }}>{ICON_MAP[item.id]}</span>
-                  {navExpanded && <span>{item.shortTitle}</span>}
-                </NavLink>
-              );
-            })}
+            {navExpanded && (
+              <button
+                type="button"
+                className="hz-rail-cat-btn"
+                onClick={() => toggleCat(cat.id)}
+                aria-expanded={!isCatClosed}
+              >
+                <span>{cat.label}</span>
+                {isCatClosed ? <ChevronRight size={11} /> : <ChevronDown size={11} />}
+              </button>
+            )}
+            {!isCatClosed &&
+              items.map((item) => {
+                const isActive =
+                  pathname === item.path || (pathname === '/' && item.path === '/radioenlace-3d');
+                return (
+                  <NavLink
+                    key={item.id}
+                    to={item.path}
+                    onClick={handleLinkClick}
+                    title={item.title}
+                    className={`hz-rail-link ${isActive ? 'active' : ''}`}
+                  >
+                    <span style={{ flexShrink: 0, display: 'inline-flex' }}>{ICON_MAP[item.id]}</span>
+                    {navExpanded && <span>{item.shortTitle}</span>}
+                  </NavLink>
+                );
+              })}
           </div>
         );
       })}

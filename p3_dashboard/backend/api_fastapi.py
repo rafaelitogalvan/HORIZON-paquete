@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
@@ -60,6 +60,13 @@ from p3_dashboard.modules.advanced_ms_analysis import (
     controller_apc_analysis,
     traceability_verification_table,
     robust_optimization,
+)
+from p3_dashboard.modules.exporters import (
+    build_horizon_mat_bytes,
+    svg_to_vector_pdf_bytes,
+    compare_ab_configurations,
+    initial_conditions_study,
+    probe_boundary_transitions,
 )
 
 WEB_DIST = ROOT / "p3_dashboard" / "web" / "dist"
@@ -175,7 +182,7 @@ def build_scenario_gallery(p: Dict[str, float]) -> List[Dict[str, Any]]:
 app = FastAPI(
     title="HORIZON-Core Scientific API",
     description="API numérica tipada para simulación, dinámica no lineal, Atlas de regímenes y optimización de radioenlaces.",
-    version="2.0.0",
+    version="2.5.0",
 )
 
 app.add_middleware(
@@ -188,7 +195,7 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "engine": "HORIZON-Core Python", "version": "1.1.0", "studio_version": "2.0.0"}
+    return {"status": "ok", "engine": "HORIZON-Core Python", "version": "1.1.0", "studio_version": "2.5.0"}
 
 
 @app.get("/api/models")
@@ -645,6 +652,80 @@ def api_ms_controller(req: SimulationParams) -> Dict[str, Any]:
 def api_ms_traceability(req: SimulationParams) -> Dict[str, Any]:
     t0 = time.perf_counter()
     res = traceability_verification_table(req.model_dump())
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+class MatExportRequest(BaseModel):
+    params: SimulationParams = Field(default_factory=SimulationParams)
+    filename: str = "HORIZON_datos"
+    variables: Optional[Dict[str, List[float]]] = None
+
+
+class PdfSvgRequest(BaseModel):
+    filename: str = "HORIZON_figura"
+    svg: str
+
+
+class CompareConfigsRequest(BaseModel):
+    params_a: SimulationParams = Field(default_factory=SimulationParams)
+    params_b: SimulationParams = Field(default_factory=SimulationParams)
+
+
+class InitialConditionsRequest(BaseModel):
+    params: SimulationParams = Field(default_factory=SimulationParams)
+    x0_list: Optional[List[float]] = None
+    p0_list: Optional[List[float]] = None
+
+
+class BoundaryProbeRequest(BaseModel):
+    params: SimulationParams = Field(default_factory=SimulationParams)
+    boundary_id: str = "FR-06"
+    delta: Optional[float] = None
+
+
+@app.post("/api/export/mat")
+def api_export_mat(req: MatExportRequest) -> Response:
+    raw = build_horizon_mat_bytes(req.params.model_dump(), variables=req.variables)
+    safe = "".join(c if c.isalnum() or c in "_-" else "_" for c in req.filename)[:60] or "HORIZON_datos"
+    return Response(
+        content=raw,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{safe}.mat"'},
+    )
+
+
+@app.post("/api/export/figure-pdf")
+def api_export_figure_pdf(req: PdfSvgRequest) -> Response:
+    pdf_bytes = svg_to_vector_pdf_bytes(req.svg)
+    safe = "".join(c if c.isalnum() or c in "_-" else "_" for c in req.filename)[:60] or "HORIZON_figura"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{safe}.pdf"'},
+    )
+
+
+@app.post("/api/compare-configs")
+def api_compare_configs(req: CompareConfigsRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = compare_ab_configurations(req.params_a.model_dump(), req.params_b.model_dump())
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/initial-conditions")
+def api_initial_conditions(req: InitialConditionsRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = initial_conditions_study(req.params.model_dump(), x0_list=req.x0_list, p0_list=req.p0_list)
+    res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
+    return res
+
+
+@app.post("/api/ms/boundary-probe")
+def api_ms_boundary_probe(req: BoundaryProbeRequest) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    res = probe_boundary_transitions(req.params.model_dump(), req.boundary_id, delta=req.delta)
     res["compute_ms"] = round((time.perf_counter() - t0) * 1000.0, 3)
     return res
 

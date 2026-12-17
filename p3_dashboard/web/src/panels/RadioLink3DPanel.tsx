@@ -1,7 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Box, ChevronDown, Eye, Layers, RotateCcw, Ruler, Sliders, X } from 'lucide-react';
+import { Box, ChevronDown, Eye, FolderTree, Layers, RotateCcw, Ruler, Sliders, X } from 'lucide-react';
+import { MathFormula } from '../components/MathFormula';
 import {
   RfScene3D,
   type CameraPreset,
@@ -24,9 +25,9 @@ function detectWebGL(): boolean {
 
 const CAMERA_BUTTONS: { id: CameraPreset; label: string }[] = [
   { id: 'isometrica', label: 'General' },
-  { id: 'longitudinal', label: 'Longitudinal' },
-  { id: 'superior', label: 'Superior' },
-  { id: 'transversal', label: 'Transversal' },
+  { id: 'longitudinal', label: 'Long.' },
+  { id: 'superior', label: 'Sup.' },
+  { id: 'transversal', label: 'Transv.' },
   { id: 'detalle', label: 'Detalle' },
   { id: 'tx', label: 'Tx' },
   { id: 'rx', label: 'Rx' },
@@ -44,7 +45,12 @@ export const RadioLink3DPanel: React.FC = () => {
   const [selectedObject, setSelectedObject] = useState<SelectedRfObject>(null);
   const [measureMode, setMeasureMode] = useState(false);
   const [measurePoints, setMeasurePoints] = useState<MeasurePoints>({ p1: null, p2: null });
+  const [fresnelOpacity, setFresnelOpacity] = useState<number>(0.16);
+  const [obstacleOpacity, setObstacleOpacity] = useState<number>(0.88);
+  const [treeOpen, setTreeOpen] = useState<boolean>(false);
   const [visibility, setVisibility] = useState<SceneVisibility>({
+    tx: true,
+    rx: true,
     los: true,
     fresnel: true,
     fresnel60: true,
@@ -55,6 +61,35 @@ export const RadioLink3DPanel: React.FC = () => {
     dimensions: true,
     crossSection: false,
   });
+
+  const isolateObject = (target: 'tx' | 'rx' | 'obstacle' | 'fresnel') => {
+    setSelectedObject(target);
+    setVisibility((prev) => ({
+      ...prev,
+      tx: target === 'tx',
+      rx: target === 'rx',
+      obstacle: target === 'obstacle' || target === 'fresnel',
+      fresnel: target === 'fresnel',
+      fresnel60: target === 'fresnel',
+      los: true,
+    }));
+  };
+
+  const restoreAllVisibility = () => {
+    setVisibility({
+      tx: true,
+      rx: true,
+      los: true,
+      fresnel: true,
+      fresnel60: true,
+      obstacle: true,
+      clearance: true,
+      grid: true,
+      contact: true,
+      dimensions: true,
+      crossSection: false,
+    });
+  };
 
   const fpsElRef = useRef<HTMLSpanElement | null>(null);
   const clipWarnRef = useRef<HTMLSpanElement | null>(null);
@@ -112,7 +147,7 @@ export const RadioLink3DPanel: React.FC = () => {
   return (
     <div className="hz-panel">
       {/* Única cinta CAD superior limpia en 1 sola fila */}
-      <div className="hz-panel-toolbar" style={{ padding: '4px 10px', flexWrap: 'nowrap', overflowX: 'auto' }}>
+      <div className="hz-panel-toolbar" style={{ padding: '3px 8px', flexWrap: 'nowrap', overflowX: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           {CAMERA_BUTTONS.map((cam) => (
             <button
@@ -151,6 +186,17 @@ export const RadioLink3DPanel: React.FC = () => {
             Medir
           </button>
 
+          <button
+            type="button"
+            className={`hz-btn ${treeOpen ? 'hz-btn-primary' : ''}`}
+            style={{ height: 25, padding: '0 8px', fontSize: 11.5 }}
+            onClick={() => setTreeOpen((v) => !v)}
+            title="Árbol de objetos CAD, aislamiento y transparencia"
+          >
+            <FolderTree size={12} />
+            Árbol
+          </button>
+
           {/* Capas agrupadas en menú desplegable */}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
@@ -164,6 +210,8 @@ export const RadioLink3DPanel: React.FC = () => {
               <DropdownMenu.Content className="hz-dropdown-content" sideOffset={6} align="end">
                 {(
                   [
+                    ['tx', 'Estación transmisora Tx'],
+                    ['rx', 'Estación receptora Rx'],
                     ['los', 'Línea de vista (LoS)'],
                     ['fresnel', '1.ª zona de Fresnel'],
                     ['fresnel60', 'Referencia 60 % Fresnel'],
@@ -195,7 +243,7 @@ export const RadioLink3DPanel: React.FC = () => {
           {/* Escalas agrupadas */}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
-              <button type="button" className="hz-btn" style={{ height: 26 }}>
+              <button type="button" className="hz-btn" style={{ height: 25, padding: '0 7px', fontSize: 11.5 }}>
                 <Sliders size={12} />
                 Escala ({scaleEy}×)
                 <ChevronDown size={11} />
@@ -243,12 +291,12 @@ export const RadioLink3DPanel: React.FC = () => {
           <button
             type="button"
             className="hz-btn"
-            style={{ height: 26 }}
+            style={{ height: 25, padding: '0 7px', fontSize: 11.5 }}
             onClick={() => navigate('/perfil-2d')}
             title="Abrir página dedicada del perfil longitudinal 2D"
           >
             <Layers size={12} />
-            Perfil 2D
+            <span className="hz-btn-label-md">Perfil 2D</span>
           </button>
         </div>
       </div>
@@ -261,6 +309,8 @@ export const RadioLink3DPanel: React.FC = () => {
           equipScale={equipScale}
           obsWidth={4.5}
           obsDepth={4.5}
+          fresnelOpacity={fresnelOpacity}
+          obstacleOpacity={obstacleOpacity}
           cameraPreset={cameraPreset}
           resetCounter={resetCounter}
           visibility={visibility}
@@ -291,6 +341,92 @@ export const RadioLink3DPanel: React.FC = () => {
             Trayectoria directa libre
           </span>
         </div>
+
+        {treeOpen && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 42,
+              left: 10,
+              width: 248,
+              maxHeight: 'calc(100% - 104px)',
+              overflowY: 'auto',
+              background: 'rgba(255,255,255,0.96)',
+              border: '1px solid #cbd5e1',
+              borderRadius: 6,
+              padding: '8px 10px',
+              fontSize: 11.5,
+              boxShadow: '0 6px 20px rgba(15,23,42,0.12)',
+              zIndex: 25,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <strong style={{ color: '#0d2b45' }}>Árbol de objetos CAD</strong>
+              <button type="button" className="hz-icon-btn" style={{ height: 20, fontSize: 10.5 }} onClick={restoreAllVisibility}>
+                Restaurar
+              </button>
+            </div>
+            {(
+              [
+                ['tx', 'Transmisor Tx (GLB)', true],
+                ['rx', 'Receptor Rx (GLB)', true],
+                ['obstacle', 'Obstáculo móvil (GLB)', true],
+                ['fresnel', '1.ª Zona de Fresnel F₁', true],
+                ['fresnel60', 'Envolvente 0,6 F₁', false],
+                ['los', 'Trayectoria LoS', false],
+                ['crossSection', 'Sección transversal', false],
+                ['dimensions', 'Cotas métricas CAD', false],
+              ] as [keyof SceneVisibility, string, boolean][]
+            ).map(([k, lbl, canIsolate]) => (
+              <div key={k} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '3px 0', borderBottom: '1px solid #f1f5f9' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={visibility[k]}
+                    onChange={(e) => setVisibility((p) => ({ ...p, [k]: e.target.checked }))}
+                  />
+                  <span>{lbl}</span>
+                </label>
+                {canIsolate && (
+                  <button
+                    type="button"
+                    className="hz-icon-btn"
+                    style={{ height: 18, fontSize: 10, padding: '0 5px' }}
+                    onClick={() => isolateObject(k as 'tx' | 'rx' | 'obstacle' | 'fresnel')}
+                  >
+                    Aislar
+                  </button>
+                )}
+              </div>
+            ))}
+            <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
+                <span>Opacidad Fresnel</span>
+                <input
+                  type="range"
+                  min={0.04}
+                  max={0.45}
+                  step={0.02}
+                  value={fresnelOpacity}
+                  onChange={(e) => setFresnelOpacity(parseFloat(e.target.value))}
+                  style={{ width: 96 }}
+                />
+              </label>
+              <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
+                <span>Opacidad obstáculo</span>
+                <input
+                  type="range"
+                  min={0.15}
+                  max={1.0}
+                  step={0.05}
+                  value={obstacleOpacity}
+                  onChange={(e) => setObstacleOpacity(parseFloat(e.target.value))}
+                  style={{ width: 96 }}
+                />
+              </label>
+            </div>
+          </div>
+        )}
 
         {(selectedObject || measureMode || measureDelta) && (
           <div
@@ -345,10 +481,20 @@ export const RadioLink3DPanel: React.FC = () => {
               <div>Estación Rx fija · filtro τ = {fmt(params.tau, 2)} s · M₀ = {fmt(params.M0, 1)} dB</div>
             )}
             {!measureMode && selectedObject === 'obstacle' && (
-              <div>Obstáculo dinámico · b = {fmt(params.b, 3)} m · a = {fmt(params.a, 2)} m · T = {fmt(params.T, 1)} s</div>
+              <div>
+                <div>Obstáculo dinámico · b = {fmt(params.b, 3)} m · a = {fmt(params.a, 2)} m · T = {fmt(params.T, 1)} s</div>
+                <div style={{ marginTop: 4 }}>
+                  <MathFormula tex="h(t) = b + a \cos\!\left(\frac{2\pi t}{T}\right)" />
+                </div>
+              </div>
             )}
             {!measureMode && selectedObject === 'fresnel' && (
-              <div>1.ª Zona de Fresnel · F₁ máx = {lp ? fmt(lp.F1_mid_m, 3) : '—'} m · 0,6 F₁ = {lp ? fmt(lp.clearance_60_m, 3) : '—'} m</div>
+              <div>
+                <div>1.ª Zona de Fresnel · F₁ máx = {lp ? fmt(lp.F1_mid_m, 3) : '—'} m · 0,6 F₁ = {lp ? fmt(lp.clearance_60_m, 3) : '—'} m</div>
+                <div style={{ marginTop: 4 }}>
+                  <MathFormula tex="F_1(s) = \sqrt{\frac{\lambda\,s\,(d-s)}{d}}" />
+                </div>
+              </div>
             )}
           </div>
         )}

@@ -6,7 +6,7 @@ import { interpSeries } from '../lib/simClock';
 import { useClockStore } from '../store/useClockStore';
 import { useHorizonStore } from '../store/useHorizonStore';
 
-export const PlaybackFooter: React.FC = () => {
+export const PlaybackFooter: React.FC<{ showPlayback?: boolean }> = ({ showPlayback = true }) => {
   const tSim = useClockStore((s) => s.tSim);
   const running = useClockStore((s) => s.running);
   const speed = useClockStore((s) => s.speed);
@@ -42,7 +42,8 @@ export const PlaybackFooter: React.FC = () => {
 
   return (
     <>
-      <div className="hz-timeline-bar" aria-label="Control de reloj físico simulado">
+      {showPlayback && (
+        <div className="hz-timeline-bar" aria-label="Control de reloj físico simulado">
         <div className="hz-timeline-controls">
           <button
             type="button"
@@ -121,13 +122,14 @@ export const PlaybackFooter: React.FC = () => {
             </DropdownMenu.Root>
           )}
 
-          <span className="tabular" style={{ fontSize: 11.5, color: '#0f172a', whiteSpace: 'nowrap' }}>
+          <span className="tabular hz-timeline-readout" style={{ fontSize: 11.5, color: '#0f172a', whiteSpace: 'nowrap' }}>
             {hNow !== null && mNow !== null
               ? `h = ${fmt(hNow, 3)} m · M = ${fmt(mNow, 2)} dB`
               : 'Sin datos'}
           </span>
         </div>
       </div>
+      )}
 
       <footer className="hz-statusbar">
         <div className="hz-status-group">

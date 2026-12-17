@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes del paquete se documentan con razón científica explícita y evidencia verificable.
 
+## [2.5.0] - 2026-12-17 (`HORIZON — Professional Scientific Workstation`)
+### Añadido
+- **Activos CAD reales exportados desde Blender 4.2.9 LTS (`.glb` PBR):** modelado mediante [build_horizon_assets.py](file:///C:/Users/ESTUDIANTE/.gemini/antigravity/scratch/HORIZON-paquete/tools/blender/build_horizon_assets.py) de `vhlp1_head.glb` (plato parabólico, shroud, radomo, alimentador, ODU con aletas CNC, guía de onda curva y doble abrazadera), `mast_footing.glb` y `obstacle_carriage.glb`, cargados con `useGLTF` y árbol interactivo de objetos (visibilidad, aislamiento por componente y opacidad regulable).
+- **Motor de exportación científica pura en Python y Plot Engine:** exportación directa desde `PlotFrame` y barra superior a **MATLAB binario Level 5 (`.mat`)** vía `POST /api/export/mat`, **PDF estrictamente vectorial** vía `POST /api/export/figure-pdf`, SVG, PNG (`3600×2100`) y CSV, además de conmutador lineal/logarítmico en escala de potencia.
+- **Tipografía matemática con KaTeX:** ecuaciones formalizadas en bloques e inspectores de `Estabilidad`, `Planos de fase`, `Arquitectura funcional` y `Radioenlace 3D`.
+- **Herramientas científicas consolidadas:** **Comparador de configuraciones A / B** (`POST /api/compare-configs`), **Editor de condiciones iniciales** $x(0), p_0$ (`POST /api/initial-conditions`), **Explorador interactivo bilateral de fronteras** `FR-01`..`FR-06` (`POST /api/ms/boundary-probe`) y **Explorador cuantitativo de señales** en `Respuesta temporal`.
+
+### Corregido
+- **Adaptabilidad multirresolución y zoom:** categorías plegables en `NavRail`, ocultamiento de `PlaybackFooter` en las 10 páginas donde el reloj continuo no interviene, ajuste de altura del marco de figura (`>= 300 px`) con desplazamiento vertical natural a baja altura y márgenes de segundo eje derecho en `Sensibilidad MC`. Verificado en 7 resoluciones (`800×600` a `2560×1440`, `>= 75,4 %` de visor 3D) y zoom de `80 %`, `125 %` y `150 %`.
+
 ## [2.0.0] - 2026-12-17 (`HORIZON RF Dynamics Studio v2.0.0` · Frontend Engineering Redesign)
 ### Cambiado
 - **Reconstrucción integral de arquitectura frontend:** reemplazo del diseño multipanel apretado de v1.4 por páginas independientes enrutadas mediante `react-router-dom` (`/radioenlace-3d`, `/perfil-2d`, `/arquitectura`, `/respuesta-temporal`, `/comparacion`, `/contraste-26ghz`, `/apc`, `/estabilidad`, `/planos-fase`, `/bifurcaciones`, `/atlas`, `/superficies-3d`, `/optimizacion`, `/laboratorio`, `/sensibilidad-mc`, `/experimentos`, `/multipanel`).

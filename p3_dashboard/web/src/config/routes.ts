@@ -17,6 +17,7 @@ export interface RouteDef {
   categoryLabel: string;
   description: string;
   paramGroups: ParamGroup[];
+  showPlayback: boolean;
 }
 
 export const ROUTE_CATEGORIES: { id: RouteCategoryId; label: string }[] = [
@@ -38,6 +39,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Geometría y Sistema',
     description: 'Escena tridimensional CAD con antenas de 26 GHz, primera zona de Fresnel y obstrucción dinámica.',
     paramGroups: ['geom', 'rf'],
+    showPlayback: true,
   },
   {
     path: '/perfil-2d',
@@ -48,6 +50,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Geometría y Sistema',
     description: 'Corte longitudinal físico entre transmisor, obstáculo móvil y envolvente de Fresnel.',
     paramGroups: ['geom', 'rf', 'filter'],
+    showPlayback: true,
   },
   {
     path: '/arquitectura',
@@ -58,6 +61,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Geometría y Sistema',
     description: 'Diagrama de bloques estilo Simulink con señales instantáneas, lazo APC e inspector por bloque.',
     paramGroups: ['geom', 'filter', 'apc', 'rf'],
+    showPlayback: true,
   },
   {
     path: '/respuesta-temporal',
@@ -68,6 +72,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Simulación y Contraste',
     description: 'Evolución filtrada M(t), potencia normalizada u(t)/x(t), cruces de guarda y marcadores M1/M2.',
     paramGroups: ['geom', 'filter'],
+    showPlayback: true,
   },
   {
     path: '/comparacion',
@@ -78,6 +83,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Simulación y Contraste',
     description: 'Contraste directo A vs B en unidades físicas equivalentes con residuos temporales.',
     paramGroups: ['geom', 'filter', 'rf'],
+    showPlayback: true,
   },
   {
     path: '/contraste-26ghz',
@@ -88,6 +94,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Simulación y Contraste',
     description: 'Mediciones experimentales KU Leuven (DOI: 10.48804/UBHZKF): calibración 1–3 y prueba 4–5.',
     paramGroups: ['filter', 'rf'],
+    showPlayback: false,
   },
   {
     path: '/apc',
@@ -98,6 +105,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Control y Dinámica',
     description: 'Lazo cerrado discreto ciclo a ciclo, refuerzo aplicado pₖ, error eₖ y estados operativos A–D.',
     paramGroups: ['apc', 'geom'],
+    showPlayback: false,
   },
   {
     path: '/estabilidad',
@@ -108,6 +116,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Control y Dinámica',
     description: 'Puntos fijos, multiplicador local F′(p*), seis fronteras de operación y radar de desempeño.',
     paramGroups: ['apc', 'geom', 'filter'],
+    showPlayback: false,
   },
   {
     path: '/planos-fase',
@@ -118,6 +127,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Control y Dinámica',
     description: 'Diagrama de telaraña APC, mapa estroboscópico P(x₀) y comparación de los tres lentes.',
     paramGroups: ['apc', 'filter', 'geom'],
+    showPlayback: false,
   },
   {
     path: '/bifurcaciones',
@@ -128,6 +138,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Control y Dinámica',
     description: 'Bifurcación flip en K/Eₛ = 2 y exponente de Lyapunov discreto.',
     paramGroups: ['apc', 'geom'],
+    showPlayback: false,
   },
   {
     path: '/atlas',
@@ -138,6 +149,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Regímenes y Síntesis',
     description: 'Mapas codimensión 2, región factible, continuación ida y vuelta y galería de escenarios.',
     paramGroups: ['geom', 'apc', 'filter'],
+    showPlayback: false,
   },
   {
     path: '/superficies-3d',
@@ -148,6 +160,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Regímenes y Síntesis',
     description: 'Superficies 3D Mₘᵢₙ(b, a) y M(b, K/Eₛ) con isolíneas proyectadas y corte paramétrico 1D.',
     paramGroups: ['geom', 'apc'],
+    showPlayback: false,
   },
   {
     path: '/optimizacion',
@@ -158,6 +171,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Regímenes y Síntesis',
     description: 'Síntesis inversa determinista, frente de Pareto y optimización robusta bajo incertidumbre.',
     paramGroups: ['geom', 'apc', 'rf'],
+    showPlayback: false,
   },
   {
     path: '/laboratorio',
@@ -168,6 +182,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Experimentación',
     description: 'Catálogo ESC-01 a ESC-08, comparador de escenarios y validación matemática de 12 pruebas.',
     paramGroups: ['geom', 'apc', 'filter'],
+    showPlayback: false,
   },
   {
     path: '/sensibilidad-mc',
@@ -178,6 +193,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Experimentación',
     description: 'Barridos OAT, distribuciones Uniforme / Normal truncada, histograma, CDF y trazabilidad.',
     paramGroups: ['geom', 'filter', 'apc'],
+    showPlayback: false,
   },
   {
     path: '/experimentos',
@@ -188,6 +204,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Experimentación',
     description: 'Repositorio local persistente (IndexedDB) para guardar, renombrar, importar y comparar corridas.',
     paramGroups: ['geom', 'apc', 'filter', 'rf'],
+    showPlayback: false,
   },
   {
     path: '/multipanel',
@@ -198,6 +215,7 @@ export const ROUTES: RouteDef[] = [
     categoryLabel: 'Espacio Avanzado',
     description: 'Área de trabajo acoplable avanzada para combinar paneles simultáneos.',
     paramGroups: ['geom', 'filter', 'apc', 'rf'],
+    showPlayback: true,
   },
 ];
 

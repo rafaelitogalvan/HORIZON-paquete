@@ -76,6 +76,21 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     setTimeout(() => setSavedFlag(false), 1800);
   };
 
+  const handleExportFullMat = async () => {
+    const safeName = activeExperimentName.replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const resp = await fetch('/api/export/mat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ params, filename: `HORIZON_${safeName}` }),
+    });
+    if (!resp.ok) return;
+    const blob = await resp.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `HORIZON_${safeName}.mat`;
+    a.click();
+  };
+
   return (
     <header className="hz-topbar">
       <div className="hz-topbar-left">
@@ -101,8 +116,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </Link>
 
         <div className="hz-breadcrumb" aria-label="Ubicación actual">
-          <span>{route.categoryLabel}</span>
-          <ChevronRight size={12} />
+          <span className="hz-breadcrumb-cat">{route.categoryLabel}</span>
+          <ChevronRight size={12} className="hz-breadcrumb-cat" />
           <strong>{route.title}</strong>
         </div>
       </div>
@@ -128,14 +143,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           aria-label="Parámetros"
         >
           <SlidersHorizontal size={13} />
-          <span>Parámetros</span>
+          <span className="hz-btn-label-sm">Parámetros</span>
         </button>
 
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <button type="button" className="hz-btn" title="Acciones rápidas">
               <MoreHorizontal size={14} />
-              <span>{savedFlag ? 'Guardado' : 'Acciones'}</span>
+              <span className="hz-btn-label-sm">{savedFlag ? 'Guardado' : 'Acciones'}</span>
             </button>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
@@ -150,6 +165,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <Download size={13} />
                   Exportar serie activa (CSV)
+                </span>
+              </DropdownMenu.Item>
+              <DropdownMenu.Item className="hz-dropdown-item" onSelect={() => void handleExportFullMat()}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Download size={13} />
+                  Exportar corrida completa (.mat)
                 </span>
               </DropdownMenu.Item>
               <DropdownMenu.Separator style={{ height: 1, background: '#e2e8f0', margin: '4px 0' }} />

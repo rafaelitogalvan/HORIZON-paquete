@@ -12,7 +12,7 @@ import {
 } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { buildFresnelTubeGeometry } from './fresnelGeometry';
-import { RadioStationAssembly } from './models/LinkEquipment';
+import { BlenderObstacleCarriage, RadioStationAssembly } from './models/LinkEquipment';
 import { interpSeries } from '../lib/simClock';
 import { useClockStore } from '../store/useClockStore';
 import { useHorizonStore } from '../store/useHorizonStore';
@@ -29,6 +29,8 @@ export type CameraPreset =
 export type SelectedRfObject = 'tx' | 'rx' | 'obstacle' | 'fresnel' | null;
 
 export interface SceneVisibility {
+  tx: boolean;
+  rx: boolean;
   los: boolean;
   fresnel: boolean;
   fresnel60: boolean;
@@ -51,6 +53,8 @@ interface RfSceneProps {
   equipScale: number;
   obsWidth: number;
   obsDepth: number;
+  fresnelOpacity: number;
+  obstacleOpacity: number;
   cameraPreset: CameraPreset;
   resetCounter: number;
   visibility: SceneVisibility;
@@ -161,6 +165,8 @@ const DynamicRfElements: React.FC<{
   scaleEy: number;
   obsWidth: number;
   obsDepth: number;
+  fresnelOpacity: number;
+  obstacleOpacity: number;
   cameraPreset: CameraPreset;
   visibility: SceneVisibility;
   selectedObject: SelectedRfObject;
@@ -176,6 +182,8 @@ const DynamicRfElements: React.FC<{
   scaleEy,
   obsWidth,
   obsDepth,
+  fresnelOpacity,
+  obstacleOpacity,
   cameraPreset,
   visibility,
   selectedObject,
@@ -401,7 +409,7 @@ const DynamicRfElements: React.FC<{
           <meshStandardMaterial
             color={selectedObject === 'fresnel' ? '#0ea5e9' : '#0072bd'}
             transparent
-            opacity={selectedObject === 'fresnel' ? 0.24 : 0.14}
+            opacity={selectedObject === 'fresnel' ? Math.min(0.45, fresnelOpacity + 0.12) : fresnelOpacity}
             roughness={0.45}
             depthWrite={false}
             side={THREE.DoubleSide}
@@ -422,18 +430,26 @@ const DynamicRfElements: React.FC<{
         </mesh>
       )}
 
-      {/* Obstáculo CAD estructural parametrizable */}
+      {/* Obstáculo CAD estructural parametrizable (Blender GLB + envolvente dinámica) */}
       {visibility.obstacle && (
         <group ref={obsGroupRef} onClick={(e) => handleSurfacePick('obstacle', e)}>
-          <mesh castShadow receiveShadow>
-            <boxGeometry args={[1, 1, 1]} />
-            <meshStandardMaterial ref={obsMatRef} color="#334155" roughness={0.55} metalness={0.25} />
-          </mesh>
-          {/* Tapa superior de referencia geométrica h(t) */}
-          <mesh position={[0, 0.495, 0]}>
-            <boxGeometry args={[1.04, 0.014, 1.04]} />
-            <meshStandardMaterial color="#f59e0b" roughness={0.4} metalness={0.35} />
-          </mesh>
+          <React.Suspense
+            fallback={
+              <mesh castShadow receiveShadow>
+                <boxGeometry args={[1, 1, 1]} />
+                <meshStandardMaterial
+                  ref={obsMatRef}
+                  color="#334155"
+                  roughness={0.55}
+                  metalness={0.25}
+                  transparent={obstacleOpacity < 0.99}
+                  opacity={obstacleOpacity}
+                />
+              </mesh>
+            }
+          >
+            <BlenderObstacleCarriage matRef={obsMatRef} opacity={obstacleOpacity} />
+          </React.Suspense>
         </group>
       )}
 
@@ -523,36 +539,42 @@ export const RfScene3D: React.FC<RfSceneProps> = (props) => {
       )}
 
       {/* Estaciones fijas Tx y Rx con ensamble CAD de microondas */}
-      <RadioStationAssembly
-        xPos={-halfD}
-        hVis={props.hVis}
-        facingDir={1}
-        equipScale={props.equipScale}
-        stationRole="tx"
-        selected={props.selectedObject === 'tx'}
-        onSelect={(role, pt) => {
-          if (props.measureMode) props.onMeasureClick(pt);
-          else props.onSelectObject(role, pt);
-        }}
-      />
-      <RadioStationAssembly
-        xPos={halfD}
-        hVis={props.hVis}
-        facingDir={-1}
-        equipScale={props.equipScale}
-        stationRole="rx"
-        selected={props.selectedObject === 'rx'}
-        onSelect={(role, pt) => {
-          if (props.measureMode) props.onMeasureClick(pt);
-          else props.onSelectObject(role, pt);
-        }}
-      />
+      {props.visibility.tx && (
+        <RadioStationAssembly
+          xPos={-halfD}
+          hVis={props.hVis}
+          facingDir={1}
+          equipScale={props.equipScale}
+          stationRole="tx"
+          selected={props.selectedObject === 'tx'}
+          onSelect={(role, pt) => {
+            if (props.measureMode) props.onMeasureClick(pt);
+            else props.onSelectObject(role, pt);
+          }}
+        />
+      )}
+      {props.visibility.rx && (
+        <RadioStationAssembly
+          xPos={halfD}
+          hVis={props.hVis}
+          facingDir={-1}
+          equipScale={props.equipScale}
+          stationRole="rx"
+          selected={props.selectedObject === 'rx'}
+          onSelect={(role, pt) => {
+            if (props.measureMode) props.onMeasureClick(pt);
+            else props.onSelectObject(role, pt);
+          }}
+        />
+      )}
 
       <DynamicRfElements
         hVis={props.hVis}
         scaleEy={props.scaleEy}
         obsWidth={props.obsWidth}
         obsDepth={props.obsDepth}
+        fresnelOpacity={props.fresnelOpacity}
+        obstacleOpacity={props.obstacleOpacity}
         cameraPreset={props.cameraPreset}
         visibility={props.visibility}
         selectedObject={props.selectedObject}

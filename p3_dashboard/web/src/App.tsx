@@ -1,11 +1,12 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 
 import { TopHeader } from './components/TopHeader';
 import { NavRail } from './components/NavRail';
 import { ParameterDrawer } from './components/ParameterDrawer';
 import { PlaybackFooter } from './components/PlaybackFooter';
+import { findRouteDef } from './config/routes';
 import { startSimClock } from './lib/simClock';
 import { useClockStore } from './store/useClockStore';
 import { useHorizonStore } from './store/useHorizonStore';
@@ -46,6 +47,8 @@ const RadioLink3DPage: React.FC = () => (
 );
 
 const AppShell: React.FC = () => {
+  const { pathname } = useLocation();
+  const route = findRouteDef(pathname);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const lastError = useHorizonStore((s) => s.lastError);
@@ -146,7 +149,10 @@ const AppShell: React.FC = () => {
   }, []);
 
   return (
-    <div className="hz-shell">
+    <div
+      className="hz-shell"
+      style={{ '--hz-bottom-bar': route.showPlayback ? '50px' : '20px' } as React.CSSProperties}
+    >
       <TopHeader
         onExportCsv={handleExportCsv}
         isFullscreen={isFullscreen}
@@ -207,7 +213,7 @@ const AppShell: React.FC = () => {
         <ParameterDrawer />
       </div>
 
-      <PlaybackFooter />
+      <PlaybackFooter showPlayback={route.showPlayback} />
 
       {shortcutsOpen && (
         <div

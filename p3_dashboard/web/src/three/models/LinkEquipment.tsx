@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { Component, Suspense, useMemo } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
 
 interface StationProps {
   xPos: number;
@@ -12,11 +13,126 @@ interface StationProps {
   onSelect?: (role: 'tx' | 'rx', point: [number, number, number]) => void;
 }
 
+class GlbErrorBoundary extends Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
+
+const BlenderHeadGltf: React.FC<{
+  facingDir: 1 | -1;
+  selected: boolean;
+}> = ({ facingDir, selected }) => {
+  const gltf = useGLTF('/models/vhlp1_head.glb');
+  const cloned = useMemo(() => {
+    const root = gltf.scene.clone(true);
+    root.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        const mesh = obj as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        if (selected && mesh.material instanceof THREE.MeshStandardMaterial) {
+          const m = mesh.material.clone();
+          m.emissive.set('#d95319');
+          m.emissiveIntensity = 0.22;
+          mesh.material = m;
+        }
+      }
+    });
+    return root;
+  }, [gltf.scene, selected]);
+
+  // En vhlp1_head.glb el collarín al mástil está en x = -0.295 m y la antena apunta hacia +X
+  return (
+    <group
+      position={[facingDir * 0.295, 0, 0]}
+      rotation={[0, facingDir === 1 ? 0 : Math.PI, 0]}
+    >
+      <primitive object={cloned} />
+    </group>
+  );
+};
+
+const BlenderFootingGltf: React.FC<{ mastScale: number }> = ({ mastScale }) => {
+  const gltf = useGLTF('/models/mast_footing.glb');
+  const cloned = useMemo(() => {
+    const root = gltf.scene.clone(true);
+    root.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+    return root;
+  }, [gltf.scene]);
+
+  return (
+    <group scale={[mastScale * 1.15, mastScale * 1.15, mastScale * 1.15]}>
+      <primitive object={cloned} />
+    </group>
+  );
+};
+
+const ProceduralHeadFallback: React.FC<{
+  facingDir: 1 | -1;
+  accentColor: string;
+  selected: boolean;
+}> = ({ facingDir, accentColor, selected }) => {
+  const { dishGeom, shroudGeom } = useMemo(() => {
+    const dishPts: THREE.Vector2[] = [];
+    for (let i = 0; i <= 12; i++) {
+      const r = 0.03 + (0.14 * i) / 12;
+      dishPts.push(new THREE.Vector2(r, 0.045 * (r / 0.17) ** 2));
+    }
+    const shroudPts = [
+      new THREE.Vector2(0.068, 0.0),
+      new THREE.Vector2(0.168, 0.042),
+      new THREE.Vector2(0.174, 0.095),
+      new THREE.Vector2(0.164, 0.095),
+    ];
+    return {
+      dishGeom: new THREE.LatheGeometry(dishPts, 32),
+      shroudGeom: new THREE.LatheGeometry(shroudPts, 32),
+    };
+  }, []);
+
+  return (
+    <>
+      <mesh position={[facingDir * 0.14, 0, 0]} castShadow>
+        <boxGeometry args={[0.11, 0.16, 0.14]} />
+        <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.38} />
+      </mesh>
+      <mesh geometry={dishGeom} position={[facingDir * 0.24, 0, 0]} rotation={[0, 0, -facingDir * (Math.PI / 2)]} castShadow>
+        <meshStandardMaterial color="#e2e8f0" metalness={0.75} roughness={0.28} />
+      </mesh>
+      <mesh geometry={shroudGeom} position={[facingDir * 0.22, 0, 0]} rotation={[0, 0, -facingDir * (Math.PI / 2)]} castShadow>
+        <meshStandardMaterial
+          color={accentColor}
+          emissive={selected ? '#d95319' : '#000000'}
+          emissiveIntensity={selected ? 0.25 : 0}
+          metalness={0.42}
+          roughness={0.44}
+        />
+      </mesh>
+    </>
+  );
+};
+
 /**
- * Ensamble CAD de estación fija de microondas 26 GHz (Ø 0,30 m, banda 24,25–26,50 GHz).
- * Geometría de reflector parabólico torneada por revolución (LatheGeometry), ODU con aletas disipadoras,
- * guía de onda curvada (TubeGeometry), doble abrazadera al mástil galvanizado y zapata estructural.
- * Nota: geometría meramente mecánica; el motor no calcula patrón de radiación EM.
+ * Ensamble CAD de estación fija de microondas 26 GHz (referencia geométrica Ø 0,30 m, 24,25–26,50 GHz).
+ * Carga activos PBR reales (.glb) modelados en Blender 4.2 con mástil tubular parametrizado dinámicamente.
+ * Geometría mecánica sin cálculo de patrón EM.
  */
 export const RadioStationAssembly: React.FC<StationProps> = React.memo(({
   xPos,
@@ -28,38 +144,8 @@ export const RadioStationAssembly: React.FC<StationProps> = React.memo(({
   onSelect,
 }) => {
   const mastScale = Math.min(equipScale, 3.6);
-  const mastRadius = 0.057 * mastScale;
-  const baseW = 0.78 * Math.min(equipScale, 2.8);
+  const mastRadius = 0.048 * mastScale;
   const accentColor = selected ? '#d95319' : stationRole === 'tx' ? '#0d2b45' : '#008073';
-
-  // Perfil parabólico CAD torneado (y = eje local de radiación)
-  const { dishGeom, shroudGeom, feedCableGeom } = useMemo(() => {
-    const dishPts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 12; i++) {
-      const r = 0.03 + (0.126 * i) / 12;
-      const y = 0.045 * (r / 0.156) ** 2;
-      dishPts.push(new THREE.Vector2(r, y));
-    }
-    const dish = new THREE.LatheGeometry(dishPts, 36);
-
-    const shroudPts = [
-      new THREE.Vector2(0.068, 0.0),
-      new THREE.Vector2(0.156, 0.042),
-      new THREE.Vector2(0.162, 0.088),
-      new THREE.Vector2(0.154, 0.090),
-      new THREE.Vector2(0.150, 0.046),
-    ];
-    const shroud = new THREE.LatheGeometry(shroudPts, 36);
-
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(facingDir * 0.12, -0.09, 0),
-      new THREE.Vector3(facingDir * 0.03, -0.18, 0.02),
-      new THREE.Vector3(-facingDir * 0.04, -0.45, 0.02),
-    ]);
-    const cable = new THREE.TubeGeometry(curve, 16, 0.012, 8, false);
-
-    return { dishGeom: dish, shroudGeom: shroud, feedCableGeom: cable };
-  }, [facingDir]);
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     if (!onSelect) return;
@@ -69,138 +155,110 @@ export const RadioStationAssembly: React.FC<StationProps> = React.memo(({
 
   return (
     <group position={[xPos, 0, 0]} onClick={handleClick}>
-      {/* Zapata estructural de concreto + pedestal */}
-      <mesh position={[0, 0.09, 0]} receiveShadow castShadow>
-        <boxGeometry args={[baseW * 1.32, 0.18, baseW * 1.32]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.08} roughness={0.86} />
-      </mesh>
-      <mesh position={[0, 0.21, 0]} receiveShadow castShadow>
-        <boxGeometry args={[baseW * 0.85, 0.06, baseW * 0.85]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.25} roughness={0.65} />
-      </mesh>
+      {/* Zapata anclada con cartelas y pernos (Blender GLB) */}
+      <GlbErrorBoundary
+        fallback={
+          <mesh position={[0, 0.08, 0]} receiveShadow castShadow>
+            <boxGeometry args={[0.68 * mastScale, 0.16, 0.68 * mastScale]} />
+            <meshStandardMaterial color="#94a3b8" metalness={0.35} roughness={0.65} />
+          </mesh>
+        }
+      >
+        <Suspense fallback={null}>
+          <BlenderFootingGltf mastScale={mastScale} />
+        </Suspense>
+      </GlbErrorBoundary>
 
-      {/* Brida metálica anclada con 4 pernos */}
-      <mesh position={[0, 0.27, 0]} receiveShadow castShadow>
-        <boxGeometry args={[baseW * 0.68, 0.06, baseW * 0.68]} />
-        <meshStandardMaterial color="#334155" metalness={0.75} roughness={0.35} />
-      </mesh>
-      {[
-        [-1, -1],
-        [-1, 1],
-        [1, -1],
-        [1, 1],
-      ].map(([bx, bz], i) => (
-        <mesh key={i} position={[bx * baseW * 0.25, 0.32, bz * baseW * 0.25]} castShadow>
-          <cylinderGeometry args={[0.024 * mastScale * 0.5, 0.024 * mastScale * 0.5, 0.06, 8]} />
-          <meshStandardMaterial color="#0f172a" metalness={0.88} roughness={0.28} />
-        </mesh>
-      ))}
-
-      {/* Collarín estabilizador intermedio */}
-      <mesh position={[0, hVis * 0.52, 0]} castShadow>
-        <cylinderGeometry args={[mastRadius * 1.42, mastRadius * 1.42, 0.14, 18]} />
-        <meshStandardMaterial color="#475569" metalness={0.78} roughness={0.32} />
-      </mesh>
-
-      {/* Mástil tubular galvanizado */}
+      {/* Mástil tubular galvanizado ajustado a altura visual hVis */}
       <mesh position={[0, hVis * 0.5 + 0.15, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[mastRadius, mastRadius * 1.08, hVis + 0.3, 24]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.84} roughness={0.26} />
+        <meshStandardMaterial color="#94a3b8" metalness={0.82} roughness={0.28} />
       </mesh>
 
       {/* Bajante coaxial paralelo al mástil */}
-      <mesh position={[-facingDir * (mastRadius * 1.24), hVis * 0.5 + 0.1, 0]}>
-        <cylinderGeometry args={[mastRadius * 0.20, mastRadius * 0.20, hVis, 10]} />
+      <mesh position={[-facingDir * (mastRadius * 1.25), hVis * 0.5 + 0.08, 0]}>
+        <cylinderGeometry args={[mastRadius * 0.18, mastRadius * 0.18, hVis, 10]} />
         <meshStandardMaterial color="#1e293b" metalness={0.45} roughness={0.5} />
       </mesh>
 
-      {/* Remate superior del mástil */}
-      <mesh position={[0, hVis + 0.34, 0]} castShadow>
-        <cylinderGeometry args={[mastRadius * 1.15, mastRadius * 1.15, 0.08, 20]} />
+      {/* Anillo identificador superior Tx / Rx */}
+      <mesh position={[0, hVis + 0.33, 0]} castShadow>
+        <cylinderGeometry args={[mastRadius * 1.18, mastRadius * 1.18, 0.07, 20]} />
         <meshStandardMaterial color={accentColor} metalness={0.4} roughness={0.45} />
       </mesh>
 
-      {/* Cabezal RF de microondas a altura LoS */}
+      {/* Cabezal parabólico + ODU + guía de onda (Blender GLB) en línea de vista hVis */}
       <group position={[0, hVis, 0]} scale={[equipScale, equipScale, equipScale]}>
-        {/* Doble abrazadera de montaje */}
-        <mesh position={[facingDir * 0.03, 0.075, 0]} castShadow>
-          <boxGeometry args={[0.14, 0.036, 0.13]} />
-          <meshStandardMaterial color="#334155" metalness={0.78} roughness={0.34} />
-        </mesh>
-        <mesh position={[facingDir * 0.03, -0.075, 0]} castShadow>
-          <boxGeometry args={[0.14, 0.036, 0.13]} />
-          <meshStandardMaterial color="#334155" metalness={0.78} roughness={0.34} />
-        </mesh>
-        {/* Pletina de elevación/azimut */}
-        <mesh position={[facingDir * 0.088, 0, 0]} castShadow>
-          <boxGeometry args={[0.03, 0.21, 0.125]} />
-          <meshStandardMaterial color="#475569" metalness={0.75} roughness={0.36} />
-        </mesh>
-
-        {/* Unidad exterior de radio (ODU 0,23 × 0,23 × 0,088 m) */}
-        <mesh position={[facingDir * 0.148, 0, 0]} castShadow>
-          <boxGeometry args={[0.088, 0.23, 0.23]} />
-          <meshStandardMaterial color="#64748b" metalness={0.58} roughness={0.4} />
-        </mesh>
-
-        {/* Aletas disipadoras de la ODU */}
-        {[-0.08, -0.04, 0, 0.04, 0.08].map((zOff, idx) => (
-          <mesh key={idx} position={[facingDir * 0.102, 0, zOff]} castShadow>
-            <boxGeometry args={[0.02, 0.21, 0.012]} />
-            <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.3} />
-          </mesh>
-        ))}
-
-        {/* Puente coaxial curvo ODU → mástil */}
-        <mesh geometry={feedCableGeom} castShadow>
-          <meshStandardMaterial color="#0f172a" metalness={0.35} roughness={0.6} />
-        </mesh>
-
-        {/* Collarín alimentador de guía de onda */}
-        <mesh
-          position={[facingDir * 0.205, 0, 0]}
-          rotation={[0, 0, -facingDir * (Math.PI / 2)]}
-          castShadow
+        <GlbErrorBoundary
+          fallback={<ProceduralHeadFallback facingDir={facingDir} accentColor={accentColor} selected={selected} />}
         >
-          <cylinderGeometry args={[0.056, 0.07, 0.048, 24]} />
-          <meshStandardMaterial color="#475569" metalness={0.76} roughness={0.34} />
-        </mesh>
-
-        {/* Reflector parabólico torneado + shroud */}
-        <mesh
-          geometry={dishGeom}
-          position={[facingDir * 0.228, 0, 0]}
-          rotation={[0, 0, -facingDir * (Math.PI / 2)]}
-          castShadow
-        >
-          <meshStandardMaterial color="#e2e8f0" metalness={0.72} roughness={0.28} />
-        </mesh>
-
-        <mesh
-          geometry={shroudGeom}
-          position={[facingDir * 0.212, 0, 0]}
-          rotation={[0, 0, -facingDir * (Math.PI / 2)]}
-          castShadow
-        >
-          <meshStandardMaterial
-            color={accentColor}
-            emissive={selected ? '#d95319' : '#000000'}
-            emissiveIntensity={selected ? 0.3 : 0}
-            metalness={0.42}
-            roughness={0.44}
-          />
-        </mesh>
-
-        {/* Radomo plano frontal Ø 0,30 m */}
-        <mesh
-          position={[facingDir * 0.304, 0, 0]}
-          rotation={[0, 0, -facingDir * (Math.PI / 2)]}
-          castShadow
-        >
-          <cylinderGeometry args={[0.152, 0.152, 0.014, 36]} />
-          <meshStandardMaterial color="#f8fafc" metalness={0.04} roughness={0.5} />
-        </mesh>
+          <Suspense
+            fallback={<ProceduralHeadFallback facingDir={facingDir} accentColor={accentColor} selected={selected} />}
+          >
+            <BlenderHeadGltf facingDir={facingDir} selected={selected} />
+          </Suspense>
+        </GlbErrorBoundary>
       </group>
     </group>
   );
 });
+
+export const BlenderObstacleCarriage: React.FC<{
+  matRef: React.RefObject<THREE.MeshStandardMaterial | null>;
+  opacity: number;
+}> = ({ matRef, opacity }) => {
+  const gltf = useGLTF('/models/obstacle_carriage.glb');
+  const cloned = useMemo(() => {
+    const root = gltf.scene.clone(true);
+    root.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        const mesh = obj as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+    });
+    return root;
+  }, [gltf.scene]);
+
+  return (
+    <GlbErrorBoundary
+      fallback={
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial
+            ref={matRef}
+            color="#334155"
+            roughness={0.55}
+            metalness={0.25}
+            transparent={opacity < 0.99}
+            opacity={opacity}
+          />
+        </mesh>
+      }
+    >
+      <group>
+        <primitive object={cloned} />
+        {/* Envolvente semitransparente de estado físico dinámico */}
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.98, 0.98, 0.98]} />
+          <meshStandardMaterial
+            ref={matRef}
+            color="#334155"
+            roughness={0.48}
+            metalness={0.22}
+            transparent
+            opacity={Math.min(0.42, opacity)}
+          />
+        </mesh>
+      </group>
+    </GlbErrorBoundary>
+  );
+};
+
+try {
+  useGLTF.preload('/models/vhlp1_head.glb');
+  useGLTF.preload('/models/mast_footing.glb');
+  useGLTF.preload('/models/obstacle_carriage.glb');
+} catch {
+  // Silencioso en entornos sin WebGL/DOM de assets
+}

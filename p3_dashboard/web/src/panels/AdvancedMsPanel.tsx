@@ -184,7 +184,8 @@ export const AdvancedMsPanel: React.FC<{ initialTab?: MsTab; singleTabMode?: boo
         },
       ] as Data[],
       layout: matlabLayout('Margen mínimo Mₘᵢₙ [dB]', 'CDF empírica [%]', undefined, {
-        yaxis2: { overlaying: 'y', side: 'right', showgrid: false, title: { text: 'Conteo' } },
+        margin: { l: 64, r: 66, t: 38, b: 50 },
+        yaxis2: { overlaying: 'y', side: 'right', automargin: true, showgrid: false, title: { text: 'Conteo', standoff: 10 } },
         shapes: [
           { type: 'line', x0: 0, x1: 0, y0: 0, y1: 1, yref: 'paper', line: { color: MATLAB_COLORS.crimson, dash: 'dot', width: 1.3 } },
         ],
@@ -216,7 +217,8 @@ export const AdvancedMsPanel: React.FC<{ initialTab?: MsTab; singleTabMode?: boo
         },
       ] as Data[],
       layout: matlabLayout('Despeje nominal candidato b [m]', 'Riesgo incumplimiento [%]', undefined, {
-        yaxis2: { overlaying: 'y', side: 'right', showgrid: false, title: { text: 'Margen P5 [dB]' } },
+        margin: { l: 64, r: 68, t: 38, b: 50 },
+        yaxis2: { overlaying: 'y', side: 'right', automargin: true, showgrid: false, title: { text: 'Margen P5 [dB]', standoff: 10 } },
         shapes: [
           {
             type: 'line',

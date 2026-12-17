@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Data } from 'plotly.js-dist-min';
 import { RefreshCw } from 'lucide-react';
+import { MathFormula } from '../components/MathFormula';
 import { PlotFrame } from '../components/PlotFrame';
 import { ScientificPlot } from '../components/ScientificPlot';
 import { PerformanceRadarPanel } from '../panels/PerformanceRadarPanel';
@@ -10,10 +11,29 @@ import { useHorizonStore } from '../store/useHorizonStore';
 
 export const StabilityPage: React.FC = () => {
   const params = useHorizonStore((s) => s.params);
+  const setParam = useHorizonStore((s) => s.setParam);
   const paramsSignature = useHorizonStore((s) => s.paramsSignature);
   const [ctrlData, setCtrlData] = useState<any>(null);
   const [boundData, setBoundData] = useState<any>(null);
+  const [selectedBoundary, setSelectedBoundary] = useState<string>('FR-06');
+  const [probeData, setProbeData] = useState<any>(null);
+  const [probeBusy, setProbeBusy] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const probeBoundary = async (boundaryId: string) => {
+    setSelectedBoundary(boundaryId);
+    setProbeBusy(true);
+    try {
+      const resp = await fetch('/api/ms/boundary-probe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ params, boundary_id: boundaryId }),
+      });
+      if (resp.ok) setProbeData(await resp.json());
+    } finally {
+      setProbeBusy(false);
+    }
+  };
 
   const loadData = async () => {
     setBusy(true);
@@ -32,6 +52,7 @@ export const StabilityPage: React.FC = () => {
       ]);
       if (cResp.ok) setCtrlData(await cResp.json());
       if (bResp.ok) setBoundData(await bResp.json());
+      void probeBoundary(selectedBoundary);
     } finally {
       setBusy(false);
     }
@@ -76,8 +97,20 @@ export const StabilityPage: React.FC = () => {
                 <div><strong>Período detectado:</strong> P{ctrlData.periodo_detectado}</div>
                 <div><strong>Lyapunov discreto:</strong> {fmt(ctrlData.lyapunov_discreto, 4)}</div>
               </div>
-              <div><strong>Mapa discreto:</strong> <code className="tabular">{ctrlData.mapa_ecuacion}</code></div>
-              <div><strong>Derivada interior:</strong> <code className="tabular">{ctrlData.derivada_interior}</code></div>
+              <div>
+                <strong>Mapa discreto APC:</strong>
+                <MathFormula
+                  block
+                  tex="p_{k+1} = \mathrm{sat}_{[p_{\min},\,p_{\max}]}\!\left(p_k + K\tanh\!\left(\frac{m_r - M_k}{E_s}\right)\right)"
+                />
+              </div>
+              <div>
+                <strong>Derivada interior:</strong>
+                <MathFormula
+                  block
+                  tex="F'(p^*) = 1 - \frac{K}{E_s}\operatorname{sech}^2\!\left(\frac{m_r - (M_{\mathrm{base}} + p^*)}{E_s}\right)"
+                />
+              </div>
               <div><strong>Clasificación dinámica:</strong> {ctrlData.clasificacion_dinamica}</div>
               <div style={{ fontSize: 11.5, color: '#475569', background: '#f8fafc', padding: 8, borderRadius: 4, border: '1px solid #e2e8f0' }}>
                 {ctrlData.nota_saturacion}
@@ -117,11 +150,15 @@ export const StabilityPage: React.FC = () => {
                   <th>Actual</th>
                   <th>Estado</th>
                   <th>Verif.</th>
+                  <th>Explorar</th>
                 </tr>
               </thead>
               <tbody>
                 {boundData.fronteras.map((f: any) => (
-                  <tr key={f.id}>
+                  <tr
+                    key={f.id}
+                    style={{ background: selectedBoundary === f.id ? '#e6f0f7' : undefined }}
+                  >
                     <td><strong>{f.id}</strong></td>
                     <td>{f.nombre}</td>
                     <td><code>{f.ecuacion}</code></td>
@@ -131,12 +168,80 @@ export const StabilityPage: React.FC = () => {
                     <td style={{ color: f.verificado ? '#065f46' : '#991b1b', fontWeight: 600 }}>
                       {f.verificado ? 'Sí' : 'No'}
                     </td>
+                    <td>
+                      <button
+                        type="button"
+                        className={`hz-btn ${selectedBoundary === f.id ? 'hz-btn-primary' : ''}`}
+                        style={{ height: 22, fontSize: 11, padding: '0 7px' }}
+                        onClick={() => void probeBoundary(f.id)}
+                      >
+                        Lados ±δ
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
+      </div>
+
+      <div className="hz-card">
+        <div className="hz-card-header">
+          <span>Explorador interactivo de fronteras dinámicas ({selectedBoundary})</span>
+          {probeData && (
+            <span className="tabular" style={{ fontSize: 11, color: '#475569' }}>
+              Mecanismo: {probeData.mechanism}
+            </span>
+          )}
+        </div>
+        {probeBusy && !probeData ? (
+          <div style={{ padding: 14, color: '#64748b' }}>Sondeando vecindad de frontera…</div>
+        ) : probeData ? (
+          <div className="hz-table-wrap" style={{ padding: 10 }}>
+            <table className="hz-table tabular" style={{ fontSize: 11.5 }}>
+              <thead>
+                <tr>
+                  <th>Posición respecto a frontera</th>
+                  <th>{probeData.param_key}</th>
+                  <th>Mₘᵢₙ v0 [dB]</th>
+                  <th>Mₑբ v1 [dB]</th>
+                  <th>Bloqueo [s]</th>
+                  <th>p* [dB]</th>
+                  <th>F′(p*)</th>
+                  <th>Estabilidad / saturación</th>
+                  <th>Cargar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {probeData.sides.map((s: any) => (
+                  <tr key={s.side}>
+                    <td><strong>{s.side}</strong></td>
+                    <td>{fmt(s.param_value, 4)}</td>
+                    <td>{fmt(s.M_min_v0_dB, 3)}</td>
+                    <td>{fmt(s.M_eff_v1_dB, 3)}</td>
+                    <td>{fmt(s.blockage_duration_s, 3)}</td>
+                    <td>{s.period === 2 ? `[${fmt(s.p_tail_min_dB, 2)}, ${fmt(s.p_tail_max_dB, 2)}]` : fmt(s.p_final_dB, 3)}</td>
+                    <td>{fmt(s.deriv_fp, 4)}</td>
+                    <td>
+                      {s.stability_label} · {s.saturated ? 'Saturado en pₘₐₓ' : 'Interior'}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="hz-btn"
+                        style={{ height: 22, fontSize: 11, padding: '0 7px' }}
+                        onClick={() => setParam(s.param_key, s.param_value)}
+                      >
+                        Aplicar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </div>
     </div>
   );

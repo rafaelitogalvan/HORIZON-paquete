@@ -11,6 +11,7 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import { MathFormula } from '../components/MathFormula';
 import { fmt } from '../lib/format';
 import { regimeLabel } from '../lib/labels';
 import { interpSeries } from '../lib/simClock';
@@ -22,6 +23,7 @@ interface BlockMeta {
   code: string;
   title: string;
   eq: string;
+  tex: string;
   io: string;
   desc: string;
   editableKeys: { key: keyof SimulationParams; label: string; unit: string; min: number; max: number; step: number }[];
@@ -32,6 +34,7 @@ const BLOCK_META: Record<string, BlockMeta> = {
     code: 'TX',
     title: 'Transmisor RF (26 GHz)',
     eq: 'Pₜₓ,ₖ = Pₜₓ,₀ + pₖ [dB],  pₖ ∈ [pₘᵢₙ, pₘₐₓ]',
+    tex: 'P_{\\mathrm{tx},k} = P_{\\mathrm{tx},0} + p_k\\;[\\mathrm{dB}],\\quad p_k \\in [p_{\\min}, p_{\\max}]',
     io: 'Entrada: pₖ [dB] · Salida: señal nominal f, d',
     desc: 'Estación transmisora fija con refuerzo discreto suministrado por el lazo APC.',
     editableKeys: [
@@ -44,6 +47,7 @@ const BLOCK_META: Record<string, BlockMeta> = {
     code: 'CH',
     title: 'Canal y obstrucción periódica',
     eq: 'h(t) = b + a·cos(2πt / T);  u(h) = 10^(−ΔL/10) si h < 0,  1 si h ≥ 0',
+    tex: 'h(t) = b + a\\cos\\!\\left(\\frac{2\\pi t}{T}\\right),\\quad u(h)=\\begin{cases}10^{-\\Delta L/10}, & h<0 \\\\ 1, & h\\ge 0\\end{cases}',
     io: 'Entrada: t [s] · Salida: u(t) [–], h(t) [m]',
     desc: 'Guarda geométrica no suave en h = 0 m con referencia ITU-R P.526-15.',
     editableKeys: [
@@ -56,6 +60,7 @@ const BLOCK_META: Record<string, BlockMeta> = {
     code: 'LPF',
     title: 'Filtro pasabajas de potencia',
     eq: 'τ · dx/dt = u(h(t)) − x(t);  ρ = exp(−T / τ)',
+    tex: '\\tau\\frac{\\mathrm{d}x}{\\mathrm{d}t} = u(h(t)) - x(t),\\qquad \\rho = e^{-T/\\tau}',
     io: 'Entrada: u(t) [–] · Salida: x(t) [–]',
     desc: 'Integración exponencial exacta por tramos en escala de potencia lineal normalizada.',
     editableKeys: [
@@ -67,6 +72,7 @@ const BLOCK_META: Record<string, BlockMeta> = {
     code: 'MAR',
     title: 'Cálculo de margen de enlace',
     eq: 'M(t) = M₀ + 10·log₁₀(x(t)) − Aₐ  [dB]',
+    tex: 'M(t) = M_0 + 10\\log_{10}\\!\\big(x(t)\\big) - A_a\\;[\\mathrm{dB}]',
     io: 'Entrada: x(t) [–] · Salida: M(t) [dB]',
     desc: 'Convierte la potencia filtrada a decibelios frente al umbral de servicio 0 dB.',
     editableKeys: [
@@ -78,6 +84,7 @@ const BLOCK_META: Record<string, BlockMeta> = {
     code: 'APC',
     title: 'Controlador adaptativo (APC)',
     eq: 'pₖ₊₁ = sat_[pₘᵢₙ, pₘₐₓ](pₖ + K·tanh((mᵣ − Mₖ) / Eₛ))',
+    tex: 'p_{k+1} = \\mathrm{sat}_{[p_{\\min},p_{\\max}]}\\!\\left(p_k + K\\tanh\\!\\left(\\frac{m_r - M_k}{E_s}\\right)\\right)',
     io: 'Entrada: eₖ = mᵣ − Mₖ [dB] · Salida: pₖ₊₁ [dB]',
     desc: 'Mapa discreto ciclo a ciclo; equilibrio interior pierde estabilidad en K/Eₛ = 2.',
     editableKeys: [
@@ -90,6 +97,7 @@ const BLOCK_META: Record<string, BlockMeta> = {
     code: 'OP',
     title: 'Evaluación operativa',
     eq: 'Disponible si Mₘᵢₙ ≥ 0 dB · Estable si |F′(p*)| < 1',
+    tex: '\\mathrm{Disponible}\\iff M_{\\min}\\ge 0\\;\\mathrm{dB},\\qquad \\mathrm{Estable}\\iff |F\'(p^*)|<1',
     io: 'Entrada: M(t), pₖ [dB] · Salida: estado A–D',
     desc: 'Evalúa disponibilidad de servicio, cumplimiento de mᵣ, saturación y régimen dinámico.',
     editableKeys: [],
@@ -330,9 +338,9 @@ export const FunctionalDiagramPanel: React.FC = () => {
         }}
       >
         <div style={{ minWidth: 260, flex: 1 }}>
-          <div>
-            <strong style={{ color: '#0d2b45' }}>{info.title}:</strong>{' '}
-            <code className="tabular" style={{ color: '#0f172a' }}>{info.eq}</code>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+            <strong style={{ color: '#0d2b45' }}>{info.title}:</strong>
+            <MathFormula tex={info.tex} />
           </div>
           <div style={{ color: '#475569', fontSize: 11, marginTop: 2 }}>{info.desc}</div>
         </div>

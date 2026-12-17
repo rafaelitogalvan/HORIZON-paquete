@@ -62,8 +62,59 @@ export const PlotFrame: React.FC<PlotFrameProps> = ({
       filename,
       width: 1200,
       height: 700,
-      scale: 2,
+      scale: format === 'png' ? 3 : 1,
     });
+  };
+
+  const handleExportVectorPdf = async () => {
+    const el = getPlotEl();
+    if (!el) return;
+    const svgDataUrl = await Plotly.toImage(el, { format: 'svg', width: 1120, height: 640 });
+    const rawSvg = decodeURIComponent(svgDataUrl.replace(/^data:image\/svg\+xml[^,]*,/, ''));
+    const resp = await fetch('/api/export/figure-pdf', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename, svg: rawSvg }),
+    });
+    if (!resp.ok) return;
+    const blob = await resp.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${filename}.pdf`;
+    a.click();
+  };
+
+  const handleExportMat = async () => {
+    const el = getPlotEl() as (HTMLElement & { data?: Array<Record<string, unknown>> }) | null;
+    const variables: Record<string, number[]> = {};
+    if (el?.data) {
+      el.data.forEach((t, idx) => {
+        if (t.visible === 'legendonly' || t.visible === false) return;
+        const base = String(t.name ?? `serie_${idx + 1}`).replace(/[^A-Za-z0-9_]/g, '_').slice(0, 24);
+        if (Array.isArray(t.x)) {
+          const xs = (t.x as unknown[]).map(Number).filter(Number.isFinite);
+          if (xs.length) variables[`${base}_x`] = xs;
+        }
+        if (Array.isArray(t.y)) {
+          const ys = (t.y as unknown[]).map(Number).filter(Number.isFinite);
+          if (ys.length) variables[`${base}_y`] = ys;
+        }
+      });
+    }
+    const resp = await fetch('/api/export/mat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filename,
+        variables: Object.keys(variables).length ? variables : null,
+      }),
+    });
+    if (!resp.ok) return;
+    const blob = await resp.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${filename}.mat`;
+    a.click();
   };
 
   const handleExportCsv = () => {
@@ -122,11 +173,17 @@ export const PlotFrame: React.FC<PlotFrameProps> = ({
                 <DropdownMenu.Item className="hz-dropdown-item" onSelect={() => void handleExportImg('svg')}>
                   Descargar vector SVG
                 </DropdownMenu.Item>
+                <DropdownMenu.Item className="hz-dropdown-item" onSelect={() => void handleExportVectorPdf()}>
+                  Descargar PDF vectorial
+                </DropdownMenu.Item>
                 <DropdownMenu.Item className="hz-dropdown-item" onSelect={() => void handleExportImg('png')}>
-                  Descargar imagen PNG
+                  Descargar PNG (3600×2100)
                 </DropdownMenu.Item>
                 <DropdownMenu.Item className="hz-dropdown-item" onSelect={handleExportCsv}>
                   Exportar datos CSV
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className="hz-dropdown-item" onSelect={() => void handleExportMat()}>
+                  Exportar matriz MATLAB (.mat)
                 </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>

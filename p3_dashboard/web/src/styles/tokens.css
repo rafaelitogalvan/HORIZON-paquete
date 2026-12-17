@@ -1,4 +1,4 @@
-/* HORIZON v2.0 · Sistema de diseño de estación de trabajo RF y simulación científica */
+/* HORIZON · Sistema de diseño de estación de trabajo RF y simulación científica */
 :root {
   --hz-bg-canvas: #f1f5f9;
   --hz-bg-surface: #ffffff;
@@ -27,6 +27,7 @@
 
   --hz-radius-sm: 4px;
   --hz-radius-md: 6px;
+  --hz-bottom-bar: 52px;
 
   --hz-font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --hz-font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
@@ -55,7 +56,21 @@ html, body, #root {
   font-family: var(--hz-font-mono);
 }
 
-/* Shell de escritorio v2.0 */
+/* Fórmulas matemáticas KaTeX */
+.hz-math-block {
+  padding: 6px 10px;
+  background: var(--hz-bg-subtle);
+  border: 1px solid var(--hz-border);
+  border-radius: var(--hz-radius-sm);
+  overflow-x: auto;
+  color: var(--hz-text);
+}
+
+.hz-math-inline {
+  color: var(--hz-text);
+}
+
+/* Shell de escritorio */
 .hz-shell {
   display: flex;
   flex-direction: column;
@@ -68,11 +83,11 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 42px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 10px;
   background: var(--hz-bg-surface);
   border-bottom: 1px solid var(--hz-border-strong);
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
   z-index: 30;
 }
@@ -80,7 +95,7 @@ html, body, #root {
 .hz-topbar-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -94,22 +109,26 @@ html, body, #root {
   color: var(--hz-brand);
   white-space: nowrap;
   text-decoration: none;
+  flex-shrink: 0;
 }
 
 .hz-breadcrumb {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-size: 12px;
   color: var(--hz-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .hz-breadcrumb strong {
   color: var(--hz-text);
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hz-topbar-right {
@@ -123,12 +142,12 @@ html, body, #root {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 9px;
+  height: 24px;
+  padding: 0 8px;
   background: var(--hz-bg-subtle);
   border: 1px solid var(--hz-border);
   border-radius: var(--hz-radius-sm);
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--hz-text-secondary);
   white-space: nowrap;
 }
@@ -138,8 +157,8 @@ html, body, #root {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
-  padding: 0 10px;
+  height: 26px;
+  padding: 0 9px;
   border: 1px solid var(--hz-border-strong);
   border-radius: var(--hz-radius-sm);
   background: var(--hz-bg-surface);
@@ -174,7 +193,7 @@ html, body, #root {
 }
 
 .hz-btn-icon {
-  width: 28px;
+  width: 26px;
   padding: 0;
   justify-content: center;
 }
@@ -185,12 +204,13 @@ html, body, #root {
   display: flex;
   flex: 1;
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
 }
 
 /* Barra lateral de navegación jerárquica (Rail) */
 .hz-rail {
-  width: 228px;
+  width: 224px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -203,21 +223,36 @@ html, body, #root {
 }
 
 .hz-rail.collapsed {
-  width: 52px;
+  width: 48px;
 }
 
 .hz-rail-section {
-  padding: 8px 6px 4px;
+  padding: 6px 5px 3px;
 }
 
-.hz-rail-cat {
+.hz-rail-cat-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
   padding: 4px 8px;
+  margin-bottom: 2px;
+  border: none;
+  border-radius: var(--hz-radius-sm);
+  background: transparent;
+  font-family: var(--hz-font-sans);
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.45px;
   color: var(--hz-text-muted);
+  cursor: pointer;
   white-space: nowrap;
+}
+
+.hz-rail-cat-btn:hover {
+  background: var(--hz-bg-hover);
+  color: var(--hz-brand);
 }
 
 .hz-rail-link {
@@ -225,7 +260,7 @@ html, body, #root {
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 6px 9px;
+  padding: 5px 8px;
   margin-bottom: 1px;
   border: 1px solid transparent;
   border-radius: var(--hz-radius-sm);
@@ -241,7 +276,7 @@ html, body, #root {
 
 .hz-rail.collapsed .hz-rail-link {
   justify-content: center;
-  padding: 7px 0;
+  padding: 6px 0;
 }
 
 .hz-rail-link:hover {
@@ -265,6 +300,7 @@ html, body, #root {
   flex-direction: column;
   background: var(--hz-bg-canvas);
   overflow: hidden;
+  container-type: inline-size;
 }
 
 /* Páginas llenas (3D, gráficas principales) vs páginas con scroll vertical natural */
@@ -273,18 +309,21 @@ html, body, #root {
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .hz-page-scroll {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 14px 16px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .hz-card {
@@ -293,6 +332,7 @@ html, body, #root {
   border-radius: var(--hz-radius-md);
   display: flex;
   flex-direction: column;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -300,8 +340,9 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 8px 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 12px;
   background: var(--hz-bg-subtle);
   border-bottom: 1px solid var(--hz-border);
   font-size: 12px;
@@ -312,7 +353,13 @@ html, body, #root {
 .hz-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
+}
+
+@container (max-width: 960px) {
+  .hz-grid-2 {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Inspector contextual derecho (acoplado >=1280px, superpuesto <1280px) */
@@ -349,7 +396,7 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 38px;
+  height: 36px;
   padding: 0 12px;
   background: var(--hz-bg-subtle);
   border-bottom: 1px solid var(--hz-border);
@@ -389,7 +436,7 @@ html, body, #root {
 }
 
 .hz-num-input {
-  width: 66px;
+  width: 64px;
   height: 24px;
   padding: 0 6px;
   border: 1px solid var(--hz-border-strong);
@@ -490,7 +537,9 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
   background: var(--hz-bg-surface);
   overflow: hidden;
 }
@@ -500,8 +549,8 @@ html, body, #root {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: 6px;
+  padding: 5px 10px;
   background: var(--hz-bg-surface);
   border-bottom: 1px solid var(--hz-border);
   font-size: 12px;
@@ -512,8 +561,8 @@ html, body, #root {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 6px 12px;
+  gap: 10px 14px;
+  padding: 5px 12px;
   background: var(--hz-bg-subtle);
   border-bottom: 1px solid var(--hz-border);
   font-size: 12px;
@@ -538,13 +587,14 @@ html, body, #root {
   color: var(--hz-text);
 }
 
-/* Marco común de figuras científicas (PlotFrame) */
+/* Marco común de figuras científicas (PlotFrame) — nunca aplastado */
 .hz-plot-frame {
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
-  min-height: 0;
+  min-height: 310px;
+  min-width: 0;
   background: var(--hz-bg-surface);
   overflow: hidden;
 }
@@ -554,7 +604,7 @@ html, body, #root {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 30px;
+  min-height: 28px;
   padding: 3px 10px;
   border-bottom: 1px solid var(--hz-border);
   background: var(--hz-bg-surface);
@@ -604,7 +654,8 @@ html, body, #root {
 .hz-plot-host {
   position: relative;
   flex: 1;
-  min-height: 0;
+  min-height: 270px;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -653,7 +704,7 @@ html, body, #root {
 
 /* Dropdown menu Radix */
 .hz-dropdown-content {
-  min-width: 210px;
+  min-width: 220px;
   background: var(--hz-bg-surface);
   border: 1px solid var(--hz-border-strong);
   border-radius: var(--hz-radius-md);
@@ -683,9 +734,9 @@ html, body, #root {
 .hz-timeline-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 36px;
-  padding: 0 12px;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
   background: var(--hz-bg-surface);
   border-top: 1px solid var(--hz-border-strong);
   flex-shrink: 0;
@@ -694,13 +745,13 @@ html, body, #root {
 .hz-timeline-controls {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .hz-timeline-slider {
   flex: 1;
-  min-width: 80px;
+  min-width: 60px;
   accent-color: var(--hz-brand);
   cursor: pointer;
 }
@@ -709,39 +760,39 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 22px;
-  padding: 0 12px;
+  height: 20px;
+  padding: 0 10px;
   background: var(--hz-brand);
   color: #e2e8f0;
   font-family: var(--hz-font-mono);
   font-size: 10.5px;
   flex-shrink: 0;
-  gap: 12px;
+  gap: 10px;
 }
 
 .hz-status-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   overflow: hidden;
   white-space: nowrap;
 }
 
-/* REGLA 3: en ventanas < 1280px (1024x768, 1080x900, 1280x720 est.) el inspector nunca empuja hacia abajo: es superpuesto */
+/* REGLA 3: en ventanas < 1280px (800x600, 1024x768, 1080x900, 1280x720 o zoom >=125%) el inspector es superpuesto */
 @media (max-width: 1279px) {
   .hz-inspector-backdrop {
     display: block;
     position: fixed;
-    inset: 42px 0 58px 0;
+    inset: 36px 0 var(--hz-bottom-bar) 0;
     background: rgba(15, 23, 42, 0.22);
     z-index: 48;
   }
   .hz-sidebar {
     position: fixed !important;
-    top: 42px;
-    bottom: 58px;
+    top: 36px;
+    bottom: var(--hz-bottom-bar);
     right: 0;
-    width: min(330px, 88vw) !important;
+    width: min(320px, 88vw) !important;
     box-shadow: -8px 0 24px rgba(15, 23, 42, 0.16);
     z-index: 55;
   }
@@ -753,15 +804,43 @@ html, body, #root {
 @media (max-width: 1120px) {
   .hz-rail:not(.collapsed) {
     position: fixed;
-    top: 42px;
-    bottom: 58px;
+    top: 36px;
+    bottom: var(--hz-bottom-bar);
     left: 0;
-    width: 236px;
+    width: 232px;
     box-shadow: 8px 0 24px rgba(15, 23, 42, 0.16);
     z-index: 55;
   }
   .hz-status-pill {
     display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .hz-breadcrumb-cat {
+    display: none;
+  }
+  .hz-timeline-readout {
+    display: none;
+  }
+  .hz-btn-label-md {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .hz-btn-label-sm {
+    display: none;
+  }
+}
+
+/* En alturas pequeñas (800x600 o zoom 150%), no aplastar gráficas sino permitir scroll natural */
+@media (max-height: 660px) {
+  .hz-panel {
+    overflow-y: auto;
+  }
+  .hz-plot-frame {
+    min-height: 300px;
   }
 }
 
