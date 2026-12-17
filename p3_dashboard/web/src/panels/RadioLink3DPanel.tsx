@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Box, ChevronDown, Crosshair, Eye, FolderTree, Layers, RotateCcw, Ruler, Sliders, X } from 'lucide-react';
@@ -56,6 +56,25 @@ export const RadioLink3DPanel: React.FC = () => {
     () => !panelApi && typeof window !== 'undefined' && window.innerWidth >= 1120
   );
   const [dockTab, setDockTab] = useState<'all' | 'equip' | 'detail'>('all');
+  const [cadDockWidth, setCadDockWidth] = useState<number>(316);
+  const cadDragRef = useRef<{ x: number; w: number } | null>(null);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!cadDragRef.current) return;
+      const dx = cadDragRef.current.x - e.clientX;
+      setCadDockWidth(Math.max(252, Math.min(440, cadDragRef.current.w + dx)));
+    };
+    const onUp = () => {
+      cadDragRef.current = null;
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
   const [visibility, setVisibility] = useState<SceneVisibility>({
     tx: true,
     rx: true,
@@ -179,7 +198,7 @@ export const RadioLink3DPanel: React.FC = () => {
           </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
           <button
             type="button"
             className={`hz-btn ${measureMode ? 'hz-btn-primary' : ''}`}
@@ -193,6 +212,7 @@ export const RadioLink3DPanel: React.FC = () => {
             <Ruler size={12} />
             Medir
           </button>
+          <span className="hz-tb-sep" aria-hidden="true" />
 
           <button
             type="button"
@@ -565,7 +585,19 @@ export const RadioLink3DPanel: React.FC = () => {
         </div>
       </div>
       {showDetailPane && (
-        <aside className="hz-cad-inspector" aria-label="Inspección CAD del radioenlace">
+        <>
+          <div
+            className="hz-cad-splitter"
+            title="Arrastrar para ajustar el ancho del panel CAD"
+            onMouseDown={(e) => {
+              cadDragRef.current = { x: e.clientX, w: cadDockWidth };
+            }}
+          />
+          <aside
+            className="hz-cad-inspector"
+            style={{ width: cadDockWidth, flexBasis: cadDockWidth }}
+            aria-label="Inspección CAD del radioenlace"
+          >
           <div className="hz-cad-inspector-head">
             <span className="hz-cad-inspector-title">Inspección CAD · Tx / Rx</span>
             <div className="hz-cad-tabs" role="tablist" aria-label="Vista de inspección CAD">
@@ -587,7 +619,8 @@ export const RadioLink3DPanel: React.FC = () => {
             </div>
           )}
           {(dockTab === 'all' || dockTab === 'detail') && <ObstructionDetailPanel compact={dockTab === 'all'} />}
-        </aside>
+          </aside>
+        </>
       )}
       </div>
     </div>

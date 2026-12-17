@@ -175,7 +175,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   Exportar corrida completa (.mat)
                 </span>
               </DropdownMenu.Item>
-              <DropdownMenu.Separator style={{ height: 1, background: '#e2e8f0', margin: '4px 0' }} />
+              <DropdownMenu.Separator style={{ height: 1, background: '#2c4155', margin: '4px 0' }} />
               <DropdownMenu.Item className="hz-dropdown-item" onSelect={onOpenShortcuts}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <HelpCircle size={13} />

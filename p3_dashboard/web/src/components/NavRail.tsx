@@ -26,6 +26,12 @@ export const NavRail: React.FC = () => {
       className={`hz-rail ${navExpanded ? '' : 'collapsed'}`}
       aria-label="Navegación principal"
     >
+      {navExpanded && (
+        <div className="hz-rail-header">
+          <span>Explorador de modelo</span>
+          <span className="tabular" style={{ color: '#56d8c1', fontSize: 9 }}>17 vistas</span>
+        </div>
+      )}
       {ROUTE_CATEGORIES.map((cat) => {
         const items = ROUTES.filter((r) => r.category === cat.id);
         const isCatClosed = Boolean(collapsedCats[cat.id]) && navExpanded;
