@@ -3,149 +3,307 @@ import {
   ReactFlow,
   Background,
   Controls,
+  Handle,
   MarkerType,
-  type Node,
+  Position,
   type Edge,
+  type Node,
+  type NodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { fmt } from '../lib/format';
 import { regimeLabel } from '../lib/labels';
+import { interpSeries } from '../lib/simClock';
+import { useClockStore } from '../store/useClockStore';
 import { useHorizonStore } from '../store/useHorizonStore';
+import type { SimulationParams } from '../types/horizon';
 
-const BLOCK_EQUATIONS: Record<string, { title: string; eq: string; desc: string }> = {
+interface BlockMeta {
+  code: string;
+  title: string;
+  eq: string;
+  io: string;
+  desc: string;
+  editableKeys: { key: keyof SimulationParams; label: string; unit: string; min: number; max: number; step: number }[];
+}
+
+const BLOCK_META: Record<string, BlockMeta> = {
   tx: {
-    title: 'Transmisor RF',
+    code: 'TX',
+    title: 'Transmisor RF (26 GHz)',
     eq: 'Pₜₓ,ₖ = Pₜₓ,₀ + pₖ [dB],  pₖ ∈ [pₘᵢₙ, pₘₐₓ]',
-    desc: 'Emisor fijo con refuerzo discreto suministrado por el lazo APC.',
+    io: 'Entrada: pₖ [dB] · Salida: señal nominal f, d',
+    desc: 'Estación transmisora fija con refuerzo discreto suministrado por el lazo APC.',
+    editableKeys: [
+      { key: 'f_ghz', label: 'Frecuencia f', unit: 'GHz', min: 1.0, max: 60.0, step: 0.5 },
+      { key: 'd_m', label: 'Distancia d', unit: 'm', min: 20.0, max: 2000.0, step: 10.0 },
+      { key: 'p_max', label: 'Techo pₘₐₓ', unit: 'dB', min: 1.0, max: 20.0, step: 0.5 },
+    ],
   },
   canal: {
+    code: 'CH',
     title: 'Canal y obstrucción periódica',
-    eq: 'h(t) = b + a·cos(2πt / T);  u(h) = r si h < 0,  1 si h ≥ 0',
-    desc: 'Guarda geométrica en h = 0 m y referencia de difracción ITU-R P.526-15.',
+    eq: 'h(t) = b + a·cos(2πt / T);  u(h) = 10^(−ΔL/10) si h < 0,  1 si h ≥ 0',
+    io: 'Entrada: t [s] · Salida: u(t) [–], h(t) [m]',
+    desc: 'Guarda geométrica no suave en h = 0 m con referencia ITU-R P.526-15.',
+    editableKeys: [
+      { key: 'b', label: 'Holgura b', unit: 'm', min: -1.15, max: 1.15, step: 0.005 },
+      { key: 'a', label: 'Amplitud a', unit: 'm', min: 0.0, max: 1.0, step: 0.01 },
+      { key: 'T', label: 'Período T', unit: 's', min: 1.0, max: 12.0, step: 0.1 },
+    ],
   },
   filtro: {
-    title: 'Filtro pasabajas de potencia lineal',
+    code: 'LPF',
+    title: 'Filtro pasabajas de potencia',
     eq: 'τ · dx/dt = u(h(t)) − x(t);  ρ = exp(−T / τ)',
-    desc: 'Integración exponencial exacta por tramos sobre potencia lineal normalizada.',
+    io: 'Entrada: u(t) [–] · Salida: x(t) [–]',
+    desc: 'Integración exponencial exacta por tramos en escala de potencia lineal normalizada.',
+    editableKeys: [
+      { key: 'tau', label: 'Constante τ', unit: 's', min: 0.04, max: 1.5, step: 0.01 },
+      { key: 'DeltaL', label: 'Bloqueo ΔL', unit: 'dB', min: 2.0, max: 40.0, step: 0.5 },
+    ],
   },
   margen: {
+    code: 'MAR',
     title: 'Cálculo de margen de enlace',
     eq: 'M(t) = M₀ + 10·log₁₀(x(t)) − Aₐ  [dB]',
-    desc: 'Convierte la potencia filtrada a decibelios y evalúa el umbral de servicio en 0 dB.',
+    io: 'Entrada: x(t) [–] · Salida: M(t) [dB]',
+    desc: 'Convierte la potencia filtrada a decibelios frente al umbral de servicio 0 dB.',
+    editableKeys: [
+      { key: 'M0', label: 'Margen nominal M₀', unit: 'dB', min: 2.0, max: 35.0, step: 0.5 },
+      { key: 'Aa', label: 'Atenuación Aₐ', unit: 'dB', min: 0.0, max: 15.0, step: 0.2 },
+    ],
   },
   apc: {
-    title: 'Controlador adaptativo de potencia (APC)',
-    eq: 'pₖ₊₁ = sat(pₖ + K · tanh((mᵣ − Mₖ) / Eₛ))',
-    desc: 'Lazo discreto ciclo a ciclo con bifurcación flip interior en K/Eₛ = 2 y saturación dura.',
+    code: 'APC',
+    title: 'Controlador adaptativo (APC)',
+    eq: 'pₖ₊₁ = sat_[pₘᵢₙ, pₘₐₓ](pₖ + K·tanh((mᵣ − Mₖ) / Eₛ))',
+    io: 'Entrada: eₖ = mᵣ − Mₖ [dB] · Salida: pₖ₊₁ [dB]',
+    desc: 'Mapa discreto ciclo a ciclo; equilibrio interior pierde estabilidad en K/Eₛ = 2.',
+    editableKeys: [
+      { key: 'K', label: 'Ganancia K', unit: 'dB', min: 0.2, max: 8.0, step: 0.1 },
+      { key: 'Es', label: 'Escala Eₛ', unit: 'dB', min: 0.4, max: 5.0, step: 0.1 },
+      { key: 'mr', label: 'Objetivo mᵣ', unit: 'dB', min: 0.0, max: 12.0, step: 0.2 },
+    ],
   },
   decision: {
+    code: 'OP',
     title: 'Evaluación operativa',
-    eq: 'Estable si Mₘᵢₙ ≥ 0 dB y sin oscilación flip',
-    desc: 'Evalúa si el servicio se sostiene sin refuerzo o mediante ajuste de APC.',
+    eq: 'Disponible si Mₘᵢₙ ≥ 0 dB · Estable si |F′(p*)| < 1',
+    io: 'Entrada: M(t), pₖ [dB] · Salida: estado A–D',
+    desc: 'Evalúa disponibilidad de servicio, cumplimiento de mᵣ, saturación y régimen dinámico.',
+    editableKeys: [],
   },
 };
 
+interface SimulinkNodeData extends Record<string, unknown> {
+  code: string;
+  title: string;
+  metric: string;
+  sub: string;
+  accent: string;
+  selected: boolean;
+}
+
+const SimulinkBlockNode: React.FC<NodeProps<Node<SimulinkNodeData>>> = ({ data }) => (
+  <div
+    style={{
+      width: 174,
+      background: data.selected ? '#eef6fc' : '#ffffff',
+      border: `${data.selected ? '2px' : '1.5px'} solid ${data.selected ? '#0d2b45' : data.accent}`,
+      borderRadius: 5,
+      overflow: 'hidden',
+      boxShadow: data.selected ? '0 0 0 2px rgba(13, 43, 69, 0.15)' : '0 1px 3px rgba(15, 23, 42, 0.06)',
+      fontSize: 11,
+    }}
+  >
+    <Handle type="target" position={Position.Left} style={{ background: data.accent, width: 7, height: 7 }} />
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '3px 7px',
+        background: data.accent,
+        color: '#ffffff',
+        fontSize: 10,
+        fontWeight: 700,
+      }}
+    >
+      <span>{data.title}</span>
+      <span className="tabular" style={{ opacity: 0.9 }}>{data.code}</span>
+    </div>
+    <div style={{ padding: '5px 8px', color: '#0f172a' }}>
+      <div className="tabular" style={{ fontWeight: 700, fontSize: 11.5 }}>{data.metric}</div>
+      <div className="tabular" style={{ fontSize: 10, color: '#475569', marginTop: 2 }}>{data.sub}</div>
+    </div>
+    <Handle type="source" position={Position.Right} style={{ background: data.accent, width: 7, height: 7 }} />
+  </div>
+);
+
+const NODE_TYPES = { simulinkBlock: SimulinkBlockNode };
+
 export const FunctionalDiagramPanel: React.FC = () => {
   const params = useHorizonStore((s) => s.params);
+  const setParam = useHorizonStore((s) => s.setParam);
   const simData = useHorizonStore((s) => s.simData);
   const selectedBlock = useHorizonStore((s) => s.selectedBlock);
   const setSelectedBlock = useHorizonStore((s) => s.setSelectedBlock);
+  const cursorT = useClockStore((s) => s.cursorT);
+  const running = useClockStore((s) => s.running);
 
   const pw = simData?.v0_lenses.piecewise;
   const v1 = simData?.v1;
   const statusTxt = v1 ? regimeLabel(v1.regime_code, v1.estado_operativo) : '—';
 
-  const nodes: Node[] = useMemo(() => {
-    const baseStyle = (id: string, accent: string): React.CSSProperties => ({
-      background: selectedBlock === id ? '#e6f0f7' : '#ffffff',
-      border: `1.5px solid ${selectedBlock === id ? '#0d2b45' : accent}`,
-      borderRadius: 6,
-      padding: '8px 10px',
-      fontSize: 11.5,
-      width: 168,
-      color: '#0f172a',
-    });
+  const hNow = pw ? interpSeries(pw.t, pw.h, cursorT) : params.b;
+  const uNow = pw ? interpSeries(pw.t, pw.u, cursorT) : 1.0;
+  const xNow = pw ? interpSeries(pw.t, pw.x, cursorT) : 1.0;
+  const mNow = pw ? interpSeries(pw.t, pw.M, cursorT) : params.M0;
 
-    return [
+  const nodes: Node<SimulinkNodeData>[] = useMemo(
+    () => [
       {
         id: 'tx',
-        position: { x: 20, y: 35 },
-        data: { label: `Transmisor\n${fmt(params.f_ghz, 1)} GHz · +${v1 ? fmt(v1.p_final, 2) : '0,00'} dB` },
-        style: baseStyle('tx', '#0d2b45'),
+        type: 'simulinkBlock',
+        position: { x: 16, y: 26 },
+        data: {
+          code: 'TX',
+          title: 'Transmisor RF',
+          metric: `${fmt(params.f_ghz, 1)} GHz · d = ${fmt(params.d_m, 0)} m`,
+          sub: `p = +${v1 ? fmt(v1.p_final, 2) : '0,00'} dB (≤ ${fmt(params.p_max, 1)})`,
+          accent: '#0d2b45',
+          selected: selectedBlock === 'tx',
+        },
       },
       {
         id: 'canal',
-        position: { x: 220, y: 35 },
-        data: { label: `Canal y obstrucción\nb = ${fmt(params.b, 3)} m · a = ${fmt(params.a, 2)} m` },
-        style: baseStyle('canal', '#0072bd'),
+        type: 'simulinkBlock',
+        position: { x: 222, y: 26 },
+        data: {
+          code: 'CH',
+          title: 'Canal y guarda h = 0',
+          metric: `h(t) = ${fmt(hNow, 3)} m`,
+          sub: `b = ${fmt(params.b, 3)} m · u = ${fmt(uNow, 3)}`,
+          accent: hNow < 0 ? '#a2142f' : '#0072bd',
+          selected: selectedBlock === 'canal',
+        },
       },
       {
         id: 'filtro',
-        position: { x: 420, y: 35 },
-        data: { label: `Filtro de potencia\nτ = ${fmt(params.tau, 2)} s · ΔL = ${fmt(params.DeltaL, 1)} dB` },
-        style: baseStyle('filtro', '#d95319'),
+        type: 'simulinkBlock',
+        position: { x: 428, y: 26 },
+        data: {
+          code: 'LPF',
+          title: 'Filtro de potencia',
+          metric: `x(t) = ${fmt(xNow, 4)}`,
+          sub: `τ = ${fmt(params.tau, 2)} s · ΔL = ${fmt(params.DeltaL, 1)} dB`,
+          accent: '#d95319',
+          selected: selectedBlock === 'filtro',
+        },
       },
       {
         id: 'margen',
-        position: { x: 620, y: 35 },
-        data: { label: `Margen M(t)\nMₘᵢₙ = ${pw ? fmt(pw.M_min, 2) : '—'} dB` },
-        style: baseStyle('margen', '#0d2b45'),
+        type: 'simulinkBlock',
+        position: { x: 634, y: 26 },
+        data: {
+          code: 'MAR',
+          title: 'Margen M(t)',
+          metric: `M(t) = ${fmt(mNow, 2)} dB`,
+          sub: `Mₘᵢₙ = ${pw ? fmt(pw.M_min, 2) : '—'} dB`,
+          accent: mNow < 0 ? '#a2142f' : '#0d2b45',
+          selected: selectedBlock === 'margen',
+        },
       },
       {
         id: 'decision',
-        position: { x: 820, y: 35 },
-        data: { label: `Estado operativo\n${statusTxt}` },
-        style: baseStyle('decision', '#008073'),
+        type: 'simulinkBlock',
+        position: { x: 840, y: 26 },
+        data: {
+          code: 'OP',
+          title: 'Decisión operativa',
+          metric: statusTxt,
+          sub: `Bloqueo: ${pw ? fmt(pw.blockage_pct, 1) : '—'} %`,
+          accent: '#008073',
+          selected: selectedBlock === 'decision',
+        },
       },
       {
         id: 'apc',
-        position: { x: 420, y: 155 },
-        data: { label: `Controlador APC\nK/Eₛ = ${fmt(params.K / params.Es, 2)} · pₘₐₓ = ${fmt(params.p_max, 1)} dB` },
-        style: baseStyle('apc', '#008073'),
+        type: 'simulinkBlock',
+        position: { x: 428, y: 146 },
+        data: {
+          code: 'APC',
+          title: 'Controlador discreto',
+          metric: `K/Eₛ = ${fmt(params.K / params.Es, 2)} · P${v1?.period ?? 1}`,
+          sub: `mᵣ = ${fmt(params.mr, 1)} dB · λ = ${v1 ? fmt(v1.lyapunov, 2) : '—'}`,
+          accent: v1?.flip_active ? '#7e2f8e' : '#008073',
+          selected: selectedBlock === 'apc',
+        },
       },
-    ];
-  }, [params, pw, statusTxt, selectedBlock]);
+    ],
+    [params, pw, v1, statusTxt, selectedBlock, hNow, uNow, xNow, mNow]
+  );
 
   const edges: Edge[] = useMemo(
     () => [
-      { id: 'e1', source: 'tx', target: 'canal', label: 'pₖ', markerEnd: { type: MarkerType.ArrowClosed } },
-      { id: 'e2', source: 'canal', target: 'filtro', label: 'u(t)', markerEnd: { type: MarkerType.ArrowClosed } },
-      { id: 'e3', source: 'filtro', target: 'margen', label: 'x(t)', markerEnd: { type: MarkerType.ArrowClosed } },
-      { id: 'e4', source: 'margen', target: 'decision', label: 'M(t)', markerEnd: { type: MarkerType.ArrowClosed } },
+      { id: 'e1', source: 'tx', target: 'canal', label: `p = ${v1 ? fmt(v1.p_final, 2) : '0'} dB`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
+      { id: 'e2', source: 'canal', target: 'filtro', label: `u = ${fmt(uNow, 3)}`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
+      { id: 'e3', source: 'filtro', target: 'margen', label: `x = ${fmt(xNow, 3)}`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
+      { id: 'e4', source: 'margen', target: 'decision', label: `M = ${fmt(mNow, 2)} dB`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
       {
         id: 'e5',
         source: 'margen',
         target: 'apc',
         label: 'eₖ = mᵣ − Mₖ',
-        style: { stroke: '#008073', strokeDasharray: '5 3' },
+        animated: running,
+        style: { stroke: '#008073', strokeDasharray: '5 3', strokeWidth: 1.6 },
         markerEnd: { type: MarkerType.ArrowClosed, color: '#008073' },
       },
       {
         id: 'e6',
         source: 'apc',
         target: 'tx',
-        label: 'pₖ₊₁',
-        style: { stroke: '#008073', strokeDasharray: '5 3' },
+        label: 'pₖ₊₁ [dB]',
+        animated: running,
+        style: { stroke: '#008073', strokeDasharray: '5 3', strokeWidth: 1.6 },
         markerEnd: { type: MarkerType.ArrowClosed, color: '#008073' },
       },
     ],
-    []
+    [v1, uNow, xNow, mNow, running]
   );
 
-  const info = BLOCK_EQUATIONS[selectedBlock] ?? BLOCK_EQUATIONS.canal;
+  const info = BLOCK_META[selectedBlock] ?? BLOCK_META.canal;
 
   return (
     <div className="hz-panel">
-      <div className="hz-metrics-bar" style={{ justifyContent: 'space-between' }}>
-        <span>
-          <strong>{info.title}:</strong> <span className="tabular">{info.eq}</span>
+      {/* Barra compacta superior con selección rápida de bloques */}
+      <div className="hz-panel-toolbar" style={{ gap: 6 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+          <span style={{ fontSize: 11.5, fontWeight: 600, color: '#0d2b45' }}>Bloque:</span>
+          {Object.entries(BLOCK_META).map(([id, m]) => (
+            <button
+              key={id}
+              type="button"
+              className={`hz-btn ${selectedBlock === id ? 'hz-btn-primary' : ''}`}
+              style={{ height: 24, padding: '0 7px', fontSize: 11 }}
+              onClick={() => setSelectedBlock(id)}
+            >
+              {m.code}
+            </button>
+          ))}
+        </div>
+        <span className="tabular" style={{ fontSize: 11, color: '#475569' }}>
+          t = {fmt(cursorT, 3)} s · {info.io}
         </span>
-        <span style={{ color: '#64748b', fontSize: 11.5 }}>{info.desc}</span>
       </div>
-      <div className="hz-panel-body" style={{ padding: 0 }}>
+
+      {/* Área React Flow */}
+      <div style={{ flex: 1, minHeight: 165 }}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
+          nodeTypes={NODE_TYPES}
           fitView
           nodesDraggable={false}
           nodesConnectable={false}
@@ -155,6 +313,53 @@ export const FunctionalDiagramPanel: React.FC = () => {
           <Background gap={18} size={1} color="#e2e8f0" />
           <Controls showInteractive={false} />
         </ReactFlow>
+      </div>
+
+      {/* Inspector interactivo integrado con ecuaciones y edición directa */}
+      <div
+        style={{
+          padding: '7px 10px',
+          borderTop: '1px solid #cbd5e1',
+          background: '#f8fafc',
+          fontSize: 11.5,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+        }}
+      >
+        <div style={{ minWidth: 260, flex: 1 }}>
+          <div>
+            <strong style={{ color: '#0d2b45' }}>{info.title}:</strong>{' '}
+            <code className="tabular" style={{ color: '#0f172a' }}>{info.eq}</code>
+          </div>
+          <div style={{ color: '#475569', fontSize: 11, marginTop: 2 }}>{info.desc}</div>
+        </div>
+
+        {info.editableKeys.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            {info.editableKeys.map((ek) => (
+              <label key={ek.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <span>{ek.label}:</span>
+                <input
+                  type="number"
+                  className="hz-num-input"
+                  style={{ width: 62 }}
+                  value={params[ek.key]}
+                  min={ek.min}
+                  max={ek.max}
+                  step={ek.step}
+                  onChange={(e) => {
+                    const v = parseFloat(e.target.value);
+                    if (Number.isFinite(v)) setParam(ek.key, v);
+                  }}
+                />
+                <span style={{ fontSize: 10.5, color: '#64748b' }}>{ek.unit}</span>
+              </label>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -489,7 +489,8 @@ html, body, #root {
   background: var(--hz-bg-subtle);
   color: var(--hz-text-secondary);
   font-weight: 600;
-  font-size: 11.5px;
+  font-size: 11px;
+  line-height: 1.25;
 }
 
 .hz-table td.num {
@@ -680,6 +681,26 @@ html, body, #root {
   color: var(--hz-brand) !important;
   font-weight: 600;
   box-shadow: inset 0 2px 0 0 var(--hz-brand);
+}
+
+@media (max-width: 1480px) {
+  .hz-header {
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .hz-brand span {
+    font-size: 12px;
+  }
+  .hz-nav-btn {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 11.5px;
+  }
+  .hz-btn {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 11.5px;
+  }
 }
 
 /* Responsive móvil / pantallas compactas */

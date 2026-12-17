@@ -2,6 +2,17 @@
 
 Todos los cambios relevantes del paquete se documentan con razón científica explícita y evidencia verificable.
 
+## [1.4.0] - 2026-12-17 (`HORIZON RF Dynamics Studio v1.4.0` · Professional Engineering Release)
+### Añadido
+- **Subpáginas especializadas (100 % del área de trabajo) y atajos de teclado:** menú unificado en `Distribuciones` con 14 vistas individuales (`Escena 3D CAD`, `Arquitectura funcional`, `Respuesta temporal`, `Comparación de modelos`, `Contraste 26 GHz`, `Lazo APC`, `Telaraña y estroboscópico`, `Bifurcación flip`, `Atlas de regímenes y superficies`, `Optimización y Pareto`, `Laboratorio`, `Validación matemática`, `Análisis M&S`, `Radar de desempeño`), sincronizadas con la navegación superior y atajos (`Alt+1..7`, `Espacio`, `F`, `Ctrl+E`, `Ctrl+B`, `?`).
+- **Visor 3D RF con acabado CAD:** `GizmoHelper` / `GizmoViewport` de orientación interactiva, **7 cámaras CAD** (`General`, `Longitudinal`, `Superior`, `Transversal`, `Detalle`, `Tx`, `Rx`), plano de `Corte transversal` con circunferencias exactas `F₁` y `0,6 F₁` en el plano del obstáculo, herramienta interactiva `Medir` punto a punto, selección directa de objetos 3D (`tx`, `rx`, `obstacle`, `fresnel`), ensambles mecánicos refinados (`React.memo`) y niebla continua sobre terreno extendido sin bordes abruptos.
+- **Arquitectura funcional estilo Simulink:** nodos personalizados en `FunctionalDiagramPanel.tsx` con estado en vivo sincronizado al reloj `tSim`, flujo animado de señales (`pₖ`, `u(t)`, `x(t)`, `M(t)`, realimentación `eₖ = mᵣ − Mₖ`) e inspector integrado con edición paramétrica directa por bloque.
+- **Visualización científica perceptual:** selector de paletas perceptualmente uniformes (`Viridis`, `Cividis`, `Turbo`), contornos proyectados en superficies 3D y corte paramétrico `Corte 1D` simultáneo en `AtlasCodim2Panel.tsx`, además de rango legible `[-6,2, +0,8]` para el exponente de Lyapunov con anotación de superestabilidad en `K/Eₛ = 1`.
+
+### Corregido
+- Ajuste responsivo de la barra superior y compactación de controles para `1366×768`, `1920×1080` y `2560×1440` sin recortes ni desbordamiento horizontal.
+- Ajuste de ancho fijo y salto de línea en la tabla de `Validación matemática` (`VAL-01`..`VAL-12`) y en `FourStatesBar.tsx` para eliminar cualquier texto truncado.
+
 ## [1.3.0] - 2026-12-16 (`HORIZON RF Dynamics Studio v1.3.0` · Engineering Quality Release)
 ### Añadido
 - **Gestor de experimentos persistente (IndexedDB):** nuevo `ExperimentExplorer` ocultable con almacenamiento local (`horizon_experiments_db`), renombrado, duplicación, eliminación, importación/exportación JSON y superposición interactiva de hasta 4 curvas guardadas.

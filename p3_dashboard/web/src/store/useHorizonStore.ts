@@ -215,7 +215,26 @@ export const useHorizonStore = create<HorizonState>((set, get) => ({
     }
   },
 
-  setActiveLayout: (layout) => set({ activeLayout: layout }),
+  setActiveLayout: (layout) => {
+    const soloSpaceMap: Partial<Record<LayoutPresetId, WorkspaceSpace>> = {
+      solo_radio_link: 'radioenlace',
+      solo_functional_diagram: 'radioenlace',
+      solo_temporal_response: 'simulacion',
+      solo_model_compare: 'simulacion',
+      solo_experimental_contrast: 'simulacion',
+      solo_apc_loop: 'simulacion',
+      solo_nonlinear_phase: 'dinamica',
+      solo_bifurcation: 'dinamica',
+      solo_performance_radar: 'dinamica',
+      solo_atlas_codim2: 'atlas',
+      solo_optimization: 'optimizacion',
+      solo_experimental_lab: 'laboratorio',
+      solo_scientific_validation: 'laboratorio',
+      solo_advanced_ms: 'analisis_ms',
+    };
+    const nextSpace = soloSpaceMap[layout];
+    set(nextSpace ? { activeLayout: layout, activeSpace: nextSpace } : { activeLayout: layout });
+  },
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   toggleExplorer: () => set((s) => ({ explorerOpen: !s.explorerOpen })),
   setSelectedBlock: (blockId) => set({ selectedBlock: blockId }),

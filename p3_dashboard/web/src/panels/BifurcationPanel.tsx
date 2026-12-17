@@ -8,9 +8,12 @@ import { useHorizonStore } from '../store/useHorizonStore';
 
 export const BifurcationPanel: React.FC = () => {
   const atlasData = useHorizonStore((s) => s.atlasData);
+  const atlasParamsSignature = useHorizonStore((s) => s.atlasParamsSignature);
+  const paramsSignature = useHorizonStore((s) => s.paramsSignature);
   const runAtlas = useHorizonStore((s) => s.runAtlas);
   const params = useHorizonStore((s) => s.params);
   const patchParams = useHorizonStore((s) => s.patchParams);
+  const isStale = Boolean(atlasData && atlasParamsSignature && atlasParamsSignature !== paramsSignature);
 
   useEffect(() => {
     if (!atlasData) void runAtlas();
@@ -26,12 +29,12 @@ export const BifurcationPanel: React.FC = () => {
         { x: [2.0, 2.0], y: [0, bf.p_max], name: 'Umbral flip K/Eₛ = 2', mode: 'lines', line: { color: MATLAB_COLORS.orange, width: 1.4, dash: 'dash' } },
         {
           x: bf.ratio,
-          y: bf.lyapunov,
+          y: bf.lyapunov.map((lv) => Math.max(-6.0, lv)),
           name: 'Exponente de Lyapunov',
           xaxis: 'x2',
           yaxis: 'y2',
           mode: 'lines',
-          line: { color: MATLAB_COLORS.green, width: 1.5 },
+          line: { color: MATLAB_COLORS.green, width: 1.7 },
         },
         {
           x: [bf.ratio[0], bf.ratio[bf.ratio.length - 1]],
@@ -41,12 +44,12 @@ export const BifurcationPanel: React.FC = () => {
           yaxis: 'y2',
           mode: 'lines',
           showlegend: false,
-          line: { color: MATLAB_COLORS.slate, width: 1, dash: 'dot' },
+          line: { color: MATLAB_COLORS.slate, width: 1.1, dash: 'dot' },
         },
       ] as Data[],
       layout: matlabLayout('Razón de ganancia K / Eₛ', 'Refuerzo estacionario pₖ [dB]', undefined, {
         grid: { rows: 2, columns: 1, pattern: 'independent' },
-        yaxis: { domain: [0.38, 1.0], title: { text: 'Refuerzo pₖ [dB]', standoff: 6 }, automargin: true },
+        yaxis: { domain: [0.40, 1.0], title: { text: 'Refuerzo pₖ [dB]', standoff: 6 }, automargin: true },
         xaxis: { matches: 'x2', showticklabels: false, title: { text: '' } },
         xaxis2: {
           domain: [0, 1],
@@ -60,8 +63,9 @@ export const BifurcationPanel: React.FC = () => {
           mirror: true,
         },
         yaxis2: {
-          domain: [0.0, 0.30],
+          domain: [0.0, 0.31],
           anchor: 'x2',
+          range: [-6.2, 0.8],
           title: { text: 'Lyapunov λ', standoff: 6 },
           automargin: true,
           showgrid: true,
@@ -70,6 +74,17 @@ export const BifurcationPanel: React.FC = () => {
           linecolor: '#64748b',
           mirror: true,
         },
+        annotations: [
+          {
+            x: 1.0,
+            y: -5.4,
+            xref: 'x2',
+            yref: 'y2',
+            text: 'Superestable (λ → −∞)',
+            showarrow: false,
+            font: { size: 10, color: '#008073' },
+          },
+        ],
       }),
     };
   }, [atlasData]);
@@ -80,9 +95,13 @@ export const BifurcationPanel: React.FC = () => {
         <span style={{ fontSize: 12, color: '#475569' }}>
           Haz clic en cualquier valor de K/Eₛ para cargar ese punto de operación.
         </span>
-        <button type="button" className="hz-btn" onClick={() => void runAtlas()}>
+        <button
+          type="button"
+          className={`hz-btn ${isStale ? 'hz-btn-primary' : ''}`}
+          onClick={() => void runAtlas()}
+        >
           <RefreshCw size={12} />
-          Recalcular
+          {isStale ? 'Desactualizado · Recalcular' : 'Recalcular'}
         </button>
       </div>
       <div style={{ flex: 1, minHeight: 0 }}>

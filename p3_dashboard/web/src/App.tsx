@@ -6,6 +6,7 @@ import {
   type DockviewReadyEvent,
   type IDockviewPanelProps,
 } from 'dockview';
+import { X } from 'lucide-react';
 
 import { TopBar } from './components/TopBar';
 import { ParameterSidebar } from './components/ParameterSidebar';
@@ -27,16 +28,18 @@ import { PerformanceRadarPanel } from './panels/PerformanceRadarPanel';
 import { ExperimentalLabPanel } from './panels/ExperimentalLabPanel';
 import { ScientificValidationPanel } from './panels/ScientificValidationPanel';
 import { AdvancedMsPanel } from './panels/AdvancedMsPanel';
+import { useClockStore } from './store/useClockStore';
 import { useHorizonStore } from './store/useHorizonStore';
-import type { LayoutPresetId } from './types/horizon';
+import type { LayoutPresetId, WorkspaceSpace } from './types/horizon';
 
-const RadioLink3DPanelLazy = lazy(() => import('./panels/RadioLink3DPanel'));
+const loadRadio3D = () => import('./panels/RadioLink3DPanel');
+const RadioLink3DPanelLazy = lazy(loadRadio3D);
 
 const RadioLinkHost: React.FC = () => (
   <Suspense
     fallback={
       <div className="hz-panel" style={{ alignItems: 'center', justifyContent: 'center', color: '#475569' }}>
-        Cargando visor RF 3D…
+        Inicializando visor CAD 3D…
       </div>
     }
   >
@@ -44,7 +47,7 @@ const RadioLinkHost: React.FC = () => (
   </Suspense>
 );
 
-const STORAGE_KEY = 'horizon_dockview_layout_v2';
+const STORAGE_KEY = 'horizon_dockview_layout_v3';
 
 function wrapPanel(Comp: React.FC): React.FC<IDockviewPanelProps> {
   return (props) => (
@@ -71,8 +74,31 @@ const PANEL_COMPONENTS: Record<string, React.FC<IDockviewPanelProps>> = {
   advanced_ms: wrapPanel(AdvancedMsPanel),
 };
 
+const SOLO_PANEL_MAP: Partial<Record<LayoutPresetId, { id: string; title: string }>> = {
+  solo_radio_link: { id: 'radio_link', title: 'Escena 3D CAD / Perfil RF' },
+  solo_functional_diagram: { id: 'functional_diagram', title: 'Arquitectura funcional (Simulink)' },
+  solo_temporal_response: { id: 'temporal_response', title: 'Respuesta temporal' },
+  solo_model_compare: { id: 'model_compare', title: 'Comparación de modelos' },
+  solo_experimental_contrast: { id: 'experimental_contrast', title: 'Contraste experimental — 26 GHz' },
+  solo_apc_loop: { id: 'apc_loop', title: 'Controlador adaptativo APC' },
+  solo_nonlinear_phase: { id: 'nonlinear_phase', title: 'Telaraña y estroboscópico' },
+  solo_bifurcation: { id: 'bifurcation', title: 'Bifurcación flip y Lyapunov' },
+  solo_atlas_codim2: { id: 'atlas_codim2', title: 'Atlas interactivo de regímenes' },
+  solo_optimization: { id: 'optimization', title: 'Optimización y Pareto' },
+  solo_experimental_lab: { id: 'experimental_lab', title: 'Laboratorio experimental' },
+  solo_scientific_validation: { id: 'scientific_validation', title: 'Validación matemática' },
+  solo_advanced_ms: { id: 'advanced_ms', title: 'Análisis científico avanzado (M&S)' },
+  solo_performance_radar: { id: 'performance_radar', title: 'Radar de desempeño normalizado' },
+};
+
 function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
   api.clear();
+
+  const solo = SOLO_PANEL_MAP[preset];
+  if (solo) {
+    api.addPanel({ id: solo.id, component: solo.id, title: solo.title });
+    return;
+  }
 
   if (preset === 'perfil_temporal') {
     const p1 = api.addPanel({ id: 'radio_link', component: 'radio_link', title: 'Perfil del radioenlace' });
@@ -213,6 +239,7 @@ function applyDockviewPreset(api: DockviewApi, preset: LayoutPresetId) {
 export const App: React.FC = () => {
   const dockApiRef = useRef<DockviewApi | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const activeLayout = useHorizonStore((s) => s.activeLayout);
   const setActiveLayout = useHorizonStore((s) => s.setActiveLayout);
   const sidebarOpen = useHorizonStore((s) => s.sidebarOpen);
@@ -226,6 +253,7 @@ export const App: React.FC = () => {
   const runSimulation = useHorizonStore((s) => s.runSimulation);
 
   useEffect(() => {
+    void loadRadio3D();
     void fetchInitial();
     const stop = startSimClock();
     return stop;
@@ -237,9 +265,74 @@ export const App: React.FC = () => {
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
+  const handleToggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      void document.documentElement.requestFullscreen?.();
+    } else {
+      void document.exitFullscreen?.();
+    }
+  }, []);
+
+  useEffect(() => {
+    const spaceOrder: WorkspaceSpace[] = [
+      'radioenlace',
+      'simulacion',
+      'dinamica',
+      'atlas',
+      'optimizacion',
+      'laboratorio',
+      'analisis_ms',
+    ];
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+
+      if (e.altKey && e.key >= '1' && e.key <= '7') {
+        e.preventDefault();
+        useHorizonStore.getState().setActiveSpace(spaceOrder[Number(e.key) - 1]);
+        return;
+      }
+      if (e.ctrlKey && (e.key === 'e' || e.key === 'E')) {
+        e.preventDefault();
+        useHorizonStore.getState().toggleExplorer();
+        return;
+      }
+      if (e.ctrlKey && (e.key === 'b' || e.key === 'B')) {
+        e.preventDefault();
+        useHorizonStore.getState().toggleSidebar();
+        return;
+      }
+      if (isTyping) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        const cs = useClockStore.getState();
+        cs.setRunning(!cs.running);
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        handleToggleFullscreen();
+      } else if (e.key === '?') {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      } else if (e.key === 'Escape' && shortcutsOpen) {
+        setShortcutsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleToggleFullscreen, shortcutsOpen]);
+
   useEffect(() => {
     if (dockApiRef.current) {
       applyDockviewPreset(dockApiRef.current, activeLayout);
+    }
+    const st = useHorizonStore.getState();
+    if ((activeLayout === 'solo_atlas_codim2' || activeLayout === 'solo_bifurcation') && !st.atlasData) {
+      void st.runAtlas();
+    }
+    if (activeLayout === 'solo_optimization' && !st.advisorData) {
+      void st.runAdvisor();
     }
   }, [activeLayout]);
 
@@ -284,15 +377,6 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  const handleToggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      void document.documentElement.requestFullscreen?.();
-    } else {
-      void document.exitFullscreen?.();
-    }
-  }, []);
-
-  // Exportación CSV coherente con el experimento y lente activos (no fija exclusivamente en v0 por tramos)
   const handleExportCsv = useCallback(() => {
     const st = useHorizonStore.getState();
     const sim = st.simData;
@@ -308,7 +392,7 @@ export const App: React.FC = () => {
     const safeName = st.activeExperimentName.replace(/[^a-zA-Z0-9_-]+/g, '_');
 
     const rows = [
-      `# HORIZON RF Dynamics Studio v1.3.0`,
+      `# HORIZON RF Dynamics Studio`,
       `# Experimento: ${st.activeExperimentName}`,
       `# Lente activo: ${lensKey} | b=${st.params.b} m | a=${st.params.a} m | T=${st.params.T} s | tau=${st.params.tau} s | M0=${st.params.M0} dB | p_max=${st.params.p_max} dB`,
       't_s,h_m,u_lin,x_lin,M_lente_activo_dB,M_v1_peor_caso_dB',
@@ -339,6 +423,7 @@ export const App: React.FC = () => {
         onExportCsv={handleExportCsv}
         isFullscreen={isFullscreen}
         onToggleFullscreen={handleToggleFullscreen}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
       />
 
       {(lastError || paramValidationError) && (
@@ -386,9 +471,56 @@ export const App: React.FC = () => {
           <span>HORIZON-Core v1.1.0 (Python)</span>
         </div>
         <div className="hz-status-group">
-          <span>es-CO</span>
+          <span>Atajos: ? · Reproducir: Espacio · es-CO</span>
         </div>
       </footer>
+
+      {shortcutsOpen && (
+        <div
+          role="dialog"
+          aria-label="Atajos de teclado y navegación rápida"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.45)',
+            zIndex: 95,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              width: 'min(480px, 92vw)',
+              background: '#ffffff',
+              borderRadius: 6,
+              border: '1px solid #cbd5e1',
+              overflow: 'hidden',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', borderBottom: '1px solid #e2e8f0' }}>
+              <strong style={{ fontSize: 13, color: '#0d2b45' }}>Atajos de teclado y operación</strong>
+              <button type="button" className="hz-btn hz-btn-icon" onClick={() => setShortcutsOpen(false)}>
+                <X size={14} />
+              </button>
+            </div>
+            <div style={{ padding: 14 }}>
+              <table className="hz-table tabular" style={{ fontSize: 12 }}>
+                <tbody>
+                  <tr><td><strong>Alt + 1 .. Alt + 7</strong></td><td>Cambiar entre los 7 espacios principales</td></tr>
+                  <tr><td><strong>Espacio</strong></td><td>Reproducir o pausar el reloj físico simulado</td></tr>
+                  <tr><td><strong>F</strong></td><td>Alternar pantalla completa del área de trabajo</td></tr>
+                  <tr><td><strong>Ctrl + E</strong></td><td>Mostrar u ocultar Explorador de experimentos</td></tr>
+                  <tr><td><strong>Ctrl + B</strong></td><td>Mostrar u ocultar panel lateral de parámetros</td></tr>
+                  <tr><td><strong>?</strong></td><td>Abrir o cerrar esta guía rápida</td></tr>
+                  <tr><td><strong>Esc</strong></td><td>Cerrar diálogos activos</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

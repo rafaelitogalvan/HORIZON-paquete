@@ -1,6 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Box, Layers, RotateCcw } from 'lucide-react';
-import { RfScene3D, type CameraPreset, type SceneVisibility } from '../three/RfScene3D';
+import { Box, Layers, RotateCcw, Ruler, X } from 'lucide-react';
+import {
+  RfScene3D,
+  type CameraPreset,
+  type MeasurePoints,
+  type SceneVisibility,
+  type SelectedRfObject,
+} from '../three/RfScene3D';
 import { RadioLinkPanel } from './RadioLinkPanel';
 import { fmt } from '../lib/format';
 import { useHorizonStore } from '../store/useHorizonStore';
@@ -15,11 +21,13 @@ function detectWebGL(): boolean {
 }
 
 const CAMERA_BUTTONS: { id: CameraPreset; label: string }[] = [
-  { id: 'isometrica', label: 'Isométrica' },
+  { id: 'isometrica', label: 'General' },
   { id: 'longitudinal', label: 'Longitudinal' },
-  { id: 'detalle', label: 'Detalle obstáculo' },
-  { id: 'tx', label: 'Inspección Tx' },
-  { id: 'rx', label: 'Inspección Rx' },
+  { id: 'superior', label: 'Superior' },
+  { id: 'transversal', label: 'Transversal' },
+  { id: 'detalle', label: 'Detalle' },
+  { id: 'tx', label: 'Tx' },
+  { id: 'rx', label: 'Rx' },
 ];
 
 export const RadioLink3DPanel: React.FC = () => {
@@ -30,6 +38,9 @@ export const RadioLink3DPanel: React.FC = () => {
   const [scaleEy, setScaleEy] = useState<number>(5);
   const [equipScale, setEquipScale] = useState<number>(6);
   const [hVis, setHVis] = useState<number>(8);
+  const [selectedObject, setSelectedObject] = useState<SelectedRfObject>(null);
+  const [measureMode, setMeasureMode] = useState(false);
+  const [measurePoints, setMeasurePoints] = useState<MeasurePoints>({ p1: null, p2: null });
   const [visibility, setVisibility] = useState<SceneVisibility>({
     los: true,
     fresnel: true,
@@ -39,6 +50,7 @@ export const RadioLink3DPanel: React.FC = () => {
     grid: true,
     contact: true,
     dimensions: true,
+    crossSection: false,
   });
 
   const fpsElRef = useRef<HTMLSpanElement | null>(null);
@@ -47,6 +59,35 @@ export const RadioLink3DPanel: React.FC = () => {
   const hLiveDomRef = useRef<HTMLSpanElement | null>(null);
 
   const lp = useHorizonStore((s) => s.simData?.link_profile);
+  const params = useHorizonStore((s) => s.params);
+  const setSelectedBlock = useHorizonStore((s) => s.setSelectedBlock);
+
+  const handleSelectObject = (obj: SelectedRfObject) => {
+    setSelectedObject(obj);
+    if (obj === 'tx') setSelectedBlock('tx');
+    else if (obj === 'rx') setSelectedBlock('margen');
+    else if (obj === 'obstacle' || obj === 'fresnel') setSelectedBlock('canal');
+  };
+
+  const handleMeasureClick = (pt: [number, number, number]) => {
+    setMeasurePoints((prev) => {
+      if (!prev.p1 || (prev.p1 && prev.p2)) {
+        return { p1: pt, p2: null };
+      }
+      return { p1: prev.p1, p2: pt };
+    });
+  };
+
+  const measureDelta = useMemo(() => {
+    const { p1, p2 } = measurePoints;
+    if (!p1 || !p2) return null;
+    const dx = Math.abs(p2[0] - p1[0]);
+    const dyScaled = Math.abs(p2[1] - p1[1]);
+    const dyPhys = dyScaled / Math.max(scaleEy, 1);
+    const dz = Math.abs(p2[2] - p1[2]);
+    const dist3d = Math.sqrt(dx * dx + dyPhys * dyPhys + dz * dz);
+    return { dx, dyPhys, dz, dist3d };
+  }, [measurePoints, scaleEy]);
 
   if (viewMode === '2d') {
     return (
@@ -90,7 +131,20 @@ export const RadioLink3DPanel: React.FC = () => {
             <RotateCcw size={12} />
           </button>
 
-          <label style={{ fontSize: 11.5, marginLeft: 4 }}>
+          <button
+            type="button"
+            className={`hz-btn ${measureMode ? 'hz-btn-primary' : ''}`}
+            onClick={() => {
+              setMeasureMode((m) => !m);
+              if (measureMode) setMeasurePoints({ p1: null, p2: null });
+            }}
+            title="Herramienta de medición punto a punto en escena CAD"
+          >
+            <Ruler size={12} />
+            Medir
+          </button>
+
+          <label style={{ fontSize: 11.5, marginLeft: 3 }}>
             Ey:
             <select
               className="hz-select"
@@ -107,16 +161,16 @@ export const RadioLink3DPanel: React.FC = () => {
           </label>
 
           <label style={{ fontSize: 11.5 }}>
-            Altura LoS:
+            LoS:
             <input
               type="number"
               className="hz-num-input"
-              style={{ width: 46, marginLeft: 3 }}
+              style={{ width: 44, marginLeft: 3 }}
               value={hVis}
               min={3}
               max={25}
               step={1}
-              title="Altura de referencia de la LoS (solo visualización)"
+              title="Altura visual de referencia de la línea de vista"
               onChange={(e) => setHVis(Math.max(3, parseFloat(e.target.value) || 8))}
             />
           </label>
@@ -144,7 +198,6 @@ export const RadioLink3DPanel: React.FC = () => {
         </button>
       </div>
 
-      {/* Capas de visibilidad + estado físico separado */}
       <div className="hz-metrics-bar" style={{ gap: 10, justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 11.5 }}>
           {(
@@ -155,6 +208,7 @@ export const RadioLink3DPanel: React.FC = () => {
               ['obstacle', 'Obstáculo'],
               ['clearance', 'Despeje'],
               ['dimensions', 'Cotas'],
+              ['crossSection', 'Corte'],
               ['contact', 'Contacto'],
               ['grid', 'Cuadrícula'],
             ] as [keyof SceneVisibility, string][]
@@ -185,37 +239,102 @@ export const RadioLink3DPanel: React.FC = () => {
           cameraPreset={cameraPreset}
           resetCounter={resetCounter}
           visibility={visibility}
+          selectedObject={selectedObject}
+          onSelectObject={handleSelectObject}
+          measureMode={measureMode}
+          measurePoints={measurePoints}
+          onMeasureClick={handleMeasureClick}
           fpsElRef={fpsElRef}
           clipWarnRef={clipWarnRef}
           statusDomRef={statusDomRef}
           hLiveDomRef={hLiveDomRef}
         />
 
-        {/* Cotas y telemetría geométrica discreta (sin CDN) */}
+        {(selectedObject || measureMode || measureDelta) && (
+          <div
+            className="tabular"
+            style={{
+              position: 'absolute',
+              top: 8,
+              right: 8,
+              maxWidth: 260,
+              background: 'rgba(255,255,255,0.95)',
+              border: '1px solid #cbd5e1',
+              borderRadius: 5,
+              padding: '6px 9px',
+              fontSize: 11,
+              color: '#0f172a',
+              boxShadow: '0 4px 12px rgba(15,23,42,0.08)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+              <strong style={{ color: '#0d2b45' }}>
+                {measureMode ? 'Medición CAD' : 'Inspector de objeto 3D'}
+              </strong>
+              <button
+                type="button"
+                className="hz-icon-btn"
+                style={{ height: 18, width: 18 }}
+                onClick={() => {
+                  setSelectedObject(null);
+                  setMeasurePoints({ p1: null, p2: null });
+                  setMeasureMode(false);
+                }}
+              >
+                <X size={10} />
+              </button>
+            </div>
+            {measureMode && !measureDelta && (
+              <div style={{ color: '#475569' }}>
+                {measurePoints.p1 ? 'Seleccione el 2.º punto en la escena…' : 'Haga clic en dos puntos para medir distancias físicas.'}
+              </div>
+            )}
+            {measureDelta && (
+              <div>
+                ΔX = {fmt(measureDelta.dx, 2)} m · ΔY fís. = {fmt(measureDelta.dyPhys, 3)} m · ΔZ = {fmt(measureDelta.dz, 2)} m
+                <br />
+                <strong>Distancia D = {fmt(measureDelta.dist3d, 3)} m</strong>
+              </div>
+            )}
+            {!measureMode && selectedObject === 'tx' && (
+              <div>Estación Tx fija · f = {fmt(params.f_ghz, 1)} GHz · Ø ref. = 0,30 m · Techo pₘₐₓ = {fmt(params.p_max, 1)} dB</div>
+            )}
+            {!measureMode && selectedObject === 'rx' && (
+              <div>Estación Rx fija · filtro τ = {fmt(params.tau, 2)} s · M₀ = {fmt(params.M0, 1)} dB</div>
+            )}
+            {!measureMode && selectedObject === 'obstacle' && (
+              <div>Obstáculo dinámico · b = {fmt(params.b, 3)} m · a = {fmt(params.a, 2)} m · T = {fmt(params.T, 1)} s</div>
+            )}
+            {!measureMode && selectedObject === 'fresnel' && (
+              <div>1.ª Zona de Fresnel · F₁ máx = {lp ? fmt(lp.F1_mid_m, 3) : '—'} m · 0,6 F₁ = {lp ? fmt(lp.clearance_60_m, 3) : '—'} m</div>
+            )}
+          </div>
+        )}
+
         <div
           className="tabular"
           style={{
             position: 'absolute',
             left: 8,
             bottom: 8,
-            background: 'rgba(255,255,255,0.92)',
+            maxWidth: 'calc(100% - 130px)',
+            background: 'rgba(255,255,255,0.90)',
             border: '1px solid #cbd5e1',
             borderRadius: 4,
-            padding: '4px 8px',
-            fontSize: 11,
+            padding: '3px 7px',
+            fontSize: 10.5,
             color: '#0f172a',
             pointerEvents: 'none',
-            lineHeight: 1.45,
+            lineHeight: 1.35,
           }}
         >
           <div>
-            d = {lp ? fmt(lp.d_m, 0) : '—'} m · F₁ máx = {lp ? fmt(lp.F1_mid_m, 3) : '—'} m · 0,6 F₁ ={' '}
-            {lp ? fmt(lp.clearance_60_m, 3) : '—'} m · <span ref={hLiveDomRef}>h(t) = —</span> · Ey = {scaleEy}×, Eh ={' '}
-            {equipScale}× · <span ref={fpsElRef}>-- FPS</span>
+            d = {lp ? fmt(lp.d_m, 0) : '—'} m · F₁ = {lp ? fmt(lp.F1_mid_m, 3) : '—'} m · 0,6 F₁ ={' '}
+            {lp ? fmt(lp.clearance_60_m, 3) : '—'} m · <span ref={hLiveDomRef}>h(t) = —</span> · Ey={scaleEy}× · <span ref={fpsElRef}>En espera</span>
             <span ref={clipWarnRef} style={{ marginLeft: 8, color: '#a2142f', fontWeight: 600 }} />
           </div>
-          <div style={{ fontSize: 10, color: '#475569' }}>
-            Geometría RF (envolvente de Fresnel, no patrón de radiación EM) · Referencia mecánica Ø 0,30 m
+          <div style={{ fontSize: 9.5, color: '#475569' }}>
+            Geometría RF (Fresnel sin patrón EM) · Clic en objeto para inspeccionar
           </div>
         </div>
       </div>

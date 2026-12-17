@@ -17,7 +17,21 @@ export type LayoutPresetId =
   | 'barridos_atlas'
   | 'optimizacion'
   | 'laboratorio'
-  | 'analisis_ms';
+  | 'analisis_ms'
+  | 'solo_radio_link'
+  | 'solo_functional_diagram'
+  | 'solo_temporal_response'
+  | 'solo_model_compare'
+  | 'solo_experimental_contrast'
+  | 'solo_apc_loop'
+  | 'solo_nonlinear_phase'
+  | 'solo_bifurcation'
+  | 'solo_atlas_codim2'
+  | 'solo_optimization'
+  | 'solo_experimental_lab'
+  | 'solo_scientific_validation'
+  | 'solo_advanced_ms'
+  | 'solo_performance_radar';
 
 export interface SimulationParams {
   b: number;

@@ -83,11 +83,11 @@ export const FourStatesBar: React.FC<{ states?: FourOperationalStates; compact?:
           }}
         >
           <div style={{ fontWeight: 700, fontSize: 10.5, opacity: 0.85 }}>{it.title}</div>
-          <div style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <div style={{ fontWeight: 600, whiteSpace: 'normal', lineHeight: 1.25 }}>
             {it.status}
           </div>
           {!compact && (
-            <div className="tabular" style={{ fontSize: 10.5, opacity: 0.9, marginTop: 1 }}>
+            <div className="tabular" style={{ fontSize: 10.5, opacity: 0.9, marginTop: 2 }}>
               {it.meta}
             </div>
           )}

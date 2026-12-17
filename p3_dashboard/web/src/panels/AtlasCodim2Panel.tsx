@@ -8,6 +8,26 @@ import { regimeLabel } from '../lib/labels';
 import { MATLAB_COLORS, matlabLayout } from '../lib/matlabTheme';
 import { useHorizonStore } from '../store/useHorizonStore';
 
+const TURBO_SCALE: [number, string][] = [
+  [0.0, '#30123b'],
+  [0.1, '#4145ab'],
+  [0.2, '#4675ed'],
+  [0.3, '#39a2fc'],
+  [0.4, '#1bcfd4'],
+  [0.5, '#24eca6'],
+  [0.6, '#61fc6c'],
+  [0.7, '#a4fc3b'],
+  [0.8, '#e1dd37'],
+  [0.9, '#fb9b2a'],
+  [1.0, '#d23105'],
+];
+
+type ScientificPalette = 'Viridis' | 'Cividis' | 'Turbo';
+
+function getColorscale(pal: ScientificPalette): string | [number, string][] {
+  return pal === 'Turbo' ? TURBO_SCALE : pal;
+}
+
 type AtlasMode =
   | 'codim2_v1'
   | 'surface_ba'
@@ -34,18 +54,33 @@ export const AtlasCodim2Panel: React.FC = () => {
   const constraints = useHorizonStore((s) => s.advisorConstraints);
 
   const [mode, setMode] = useState<AtlasMode>('codim2_v1');
+  const [palette, setPalette] = useState<ScientificPalette>('Viridis');
+  const [showSlice, setShowSlice] = useState<boolean>(false);
 
   useEffect(() => {
     if (!atlasData) void runAtlas();
   }, [atlasData, runAtlas]);
 
-  const { data, layout, title } = useMemo(() => {
+  const activeScale = useMemo(() => getColorscale(palette), [palette]);
+
+  const { data, layout, title, sliceData, sliceLayout, sliceTitle } = useMemo(() => {
     if (!atlasData) {
-      return { data: [] as Data[], layout: matlabLayout('Holgura b [m]', 'Parámetro'), title: 'Atlas de regímenes' };
+      return {
+        data: [] as Data[],
+        layout: matlabLayout('Holgura b [m]', 'Parámetro'),
+        title: 'Atlas de regímenes',
+        sliceData: [] as Data[],
+        sliceLayout: matlabLayout('b [m]', 'Valor'),
+        sliceTitle: 'Corte paramétrico 1D',
+      };
     }
     const cm = atlasData.codim2;
+    const findNearestIdx = (arr: number[], target: number) =>
+      arr.reduce((best, val, idx) => (Math.abs(val - target) < Math.abs(arr[best] - target) ? idx : best), 0);
 
     if (mode === 'codim2_v1') {
+      const rIdx = findNearestIdx(cm.ratio, params.K / params.Es);
+      const mSlice = cm.z_Msteady_v1 ? cm.z_Msteady_v1[rIdx] : [];
       return {
         title: 'Mapa de regímenes codimensión 2 (b frente a K/Eₛ) · clic para simular punto',
         data: [
@@ -75,6 +110,13 @@ export const AtlasCodim2Panel: React.FC = () => {
             },
           },
           {
+            x: [cm.b[0], cm.b[cm.b.length - 1]],
+            y: [2.0, 2.0],
+            mode: 'lines',
+            name: 'Frontera flip K/Eₛ = 2',
+            line: { color: '#ffffff', width: 1.5, dash: 'dash' },
+          },
+          {
             x: [params.b],
             y: [params.K / params.Es],
             mode: 'markers',
@@ -83,64 +125,97 @@ export const AtlasCodim2Panel: React.FC = () => {
           },
         ] as Data[],
         layout: matlabLayout('Holgura nominal b [m]', 'Razón de ganancia K / Eₛ', undefined, { hovermode: 'closest' }),
+        sliceTitle: `Corte 1D en K/Eₛ ≈ ${fmt(cm.ratio[rIdx], 2)}`,
+        sliceData: mSlice.length
+          ? ([
+              { x: cm.b, y: mSlice, name: 'M estacionario APC [dB]', mode: 'lines', line: { color: MATLAB_COLORS.navy, width: 2 } },
+              { x: [cm.b[0], cm.b[cm.b.length - 1]], y: [0, 0], name: 'Umbral 0 dB', mode: 'lines', line: { color: MATLAB_COLORS.crimson, dash: 'dot', width: 1.2 } },
+            ] as Data[])
+          : ([] as Data[]),
+        sliceLayout: matlabLayout('Holgura nominal b [m]', 'Margen estacionario [dB]'),
       };
     }
 
     if (mode === 'surface_ba') {
+      const aIdx = findNearestIdx(cm.a, params.a);
       return {
-        title: 'Superficie 3D de margen mínimo filtrado Mₘᵢₙ(b, a) [dB]',
+        title: 'Superficie 3D e isolíneas de margen mínimo filtrado Mₘᵢₙ(b, a) [dB]',
         data: [
           {
             type: 'surface',
             x: cm.b,
             y: cm.a,
             z: cm.z_Mmin_ba,
-            colorscale: 'Viridis',
-            colorbar: { title: { text: 'Mₘᵢₙ [dB]' }, len: 0.78 },
+            colorscale: activeScale,
+            contours: {
+              z: { show: true, usecolormap: true, highlightcolor: '#0f172a', project: { z: true } },
+            },
+            colorbar: { title: { text: 'Mₘᵢₙ [dB]' }, len: 0.72, thickness: 14, x: 0.96 },
           },
         ] as Data[],
         layout: {
           autosize: true,
           paper_bgcolor: '#ffffff',
-          margin: { l: 8, r: 8, t: 10, b: 8 },
+          margin: { l: 12, r: 12, t: 12, b: 12 },
           separators: ',.',
           scene: {
+            aspectmode: 'cube',
+            camera: { eye: { x: 1.9, y: 1.8, z: 1.35 } },
             xaxis: { title: { text: 'b [m]' } },
             yaxis: { title: { text: 'a [m]' } },
             zaxis: { title: { text: 'Mₘᵢₙ [dB]' } },
           },
         },
+        sliceTitle: `Corte 1D en a ≈ ${fmt(cm.a[aIdx], 2)} m`,
+        sliceData: [
+          { x: cm.b, y: cm.z_Mmin_ba[aIdx], name: 'Mₘᵢₙ(b) [dB]', mode: 'lines', line: { color: MATLAB_COLORS.navy, width: 2 } },
+          { x: [cm.b[0], cm.b[cm.b.length - 1]], y: [0, 0], name: 'Umbral 0 dB', mode: 'lines', line: { color: MATLAB_COLORS.crimson, dash: 'dot', width: 1.2 } },
+        ] as Data[],
+        sliceLayout: matlabLayout('Holgura nominal b [m]', 'Mₘᵢₙ [dB]'),
       };
     }
 
     if (mode === 'surface_v1' && cm.z_Msteady_v1) {
+      const rIdx = findNearestIdx(cm.ratio, params.K / params.Es);
       return {
-        title: 'Superficie 3D de margen estacionario con APC M(b, K/Eₛ) [dB]',
+        title: 'Superficie 3D e isolíneas de margen estacionario con APC M(b, K/Eₛ) [dB]',
         data: [
           {
             type: 'surface',
             x: cm.b,
             y: cm.ratio,
             z: cm.z_Msteady_v1,
-            colorscale: 'Portland',
-            colorbar: { title: { text: 'M [dB]' }, len: 0.78 },
+            colorscale: activeScale,
+            contours: {
+              z: { show: true, usecolormap: true, highlightcolor: '#0f172a', project: { z: true } },
+            },
+            colorbar: { title: { text: 'M [dB]' }, len: 0.72, thickness: 14, x: 0.96 },
           },
         ] as Data[],
         layout: {
           autosize: true,
           paper_bgcolor: '#ffffff',
-          margin: { l: 8, r: 8, t: 10, b: 8 },
+          margin: { l: 12, r: 12, t: 12, b: 12 },
           separators: ',.',
           scene: {
+            aspectmode: 'cube',
+            camera: { eye: { x: 1.9, y: 1.8, z: 1.35 } },
             xaxis: { title: { text: 'b [m]' } },
             yaxis: { title: { text: 'K / Eₛ' } },
             zaxis: { title: { text: 'M estacionario [dB]' } },
           },
         },
+        sliceTitle: `Corte 1D en K/Eₛ ≈ ${fmt(cm.ratio[rIdx], 2)}`,
+        sliceData: [
+          { x: cm.b, y: cm.z_Msteady_v1[rIdx], name: 'M(b) APC [dB]', mode: 'lines', line: { color: MATLAB_COLORS.green, width: 2 } },
+          { x: [cm.b[0], cm.b[cm.b.length - 1]], y: [params.mr, params.mr], name: 'Objetivo mᵣ', mode: 'lines', line: { color: MATLAB_COLORS.orange, dash: 'dash', width: 1.2 } },
+        ] as Data[],
+        sliceLayout: matlabLayout('Holgura nominal b [m]', 'M estacionario [dB]'),
       };
     }
 
     if (mode === 'outage_ba' && cm.z_outage_ba) {
+      const aIdx = findNearestIdx(cm.a, params.a);
       return {
         title: 'Duración analítica bajo umbral M(t) < 0 dB por período [s]',
         data: [
@@ -149,18 +224,23 @@ export const AtlasCodim2Panel: React.FC = () => {
             x: cm.b,
             y: cm.a,
             z: cm.z_outage_ba,
-            colorscale: 'Reds',
+            colorscale: activeScale,
             contours: { coloring: 'heatmap', showlabels: true },
             colorbar: { title: { text: 'Duración [s]' }, len: 0.85 },
           },
-          { x: cm.a, y: cm.a, mode: 'lines', name: 'Contacto b = a', line: { color: '#0f172a', dash: 'dash', width: 1.4 } },
+          { x: cm.a, y: cm.a, mode: 'lines', name: 'Contacto b = a', line: { color: '#ffffff', dash: 'dash', width: 1.6 } },
         ] as Data[],
         layout: matlabLayout('Holgura nominal b [m]', 'Amplitud del obstáculo a [m]', undefined, { hovermode: 'closest' }),
+        sliceTitle: `Corte 1D de duración en a ≈ ${fmt(cm.a[aIdx], 2)} m`,
+        sliceData: [
+          { x: cm.b, y: cm.z_outage_ba[aIdx], name: 'Duración < 0 dB [s]', mode: 'lines', line: { color: MATLAB_COLORS.crimson, width: 2 } },
+        ] as Data[],
+        sliceLayout: matlabLayout('Holgura nominal b [m]', 'Duración [s]'),
       };
     }
 
     if (mode === 'feasible_v1' && cm.z_Msteady_v1 && cm.z_amp_v1) {
-      // Máscara de factibilidad por umbral sobre los arreglos devueltos (sin duplicar física)
+      const rIdx = findNearestIdx(cm.ratio, params.K / params.Es);
       const zFeas = cm.z_Msteady_v1.map((row, j) =>
         row.map((mVal, i) => {
           const amp = cm.z_amp_v1![j][i];
@@ -190,10 +270,16 @@ export const AtlasCodim2Panel: React.FC = () => {
           },
         ] as Data[],
         layout: matlabLayout('Holgura nominal b [m]', 'Razón de ganancia K / Eₛ', undefined, { hovermode: 'closest' }),
+        sliceTitle: `Corte 1D de amplitud de oscilación en K/Eₛ ≈ ${fmt(cm.ratio[rIdx], 2)}`,
+        sliceData: [
+          { x: cm.b, y: cm.z_amp_v1[rIdx], name: 'Amplitud oscilación [dB]', mode: 'lines', line: { color: MATLAB_COLORS.purple, width: 2 } },
+        ] as Data[],
+        sliceLayout: matlabLayout('Holgura nominal b [m]', 'Oscilación [dB]'),
       };
     }
 
     if (mode === 'codim2_v0') {
+      const aIdx = findNearestIdx(cm.a, params.a);
       return {
         title: 'Potencia requerida [dB] y fronteras de contacto geométrico b = ±a',
         data: [
@@ -202,7 +288,7 @@ export const AtlasCodim2Panel: React.FC = () => {
             x: cm.b,
             y: cm.a,
             z: cm.z_preq_ba,
-            colorscale: 'YlGnBu',
+            colorscale: activeScale,
             contours: { coloring: 'heatmap', showlabels: true },
             colorbar: { title: { text: 'p req. [dB]' }, len: 0.85 },
           },
@@ -210,6 +296,11 @@ export const AtlasCodim2Panel: React.FC = () => {
           { x: cm.a.map((v) => -v), y: cm.a, mode: 'lines', name: 'Contacto b = −a', line: { color: '#ffffff', dash: 'dash', width: 1.6 } },
         ] as Data[],
         layout: matlabLayout('Holgura nominal b [m]', 'Amplitud del obstáculo a [m]', undefined, { hovermode: 'closest' }),
+        sliceTitle: `Corte 1D de potencia requerida en a ≈ ${fmt(cm.a[aIdx], 2)} m`,
+        sliceData: [
+          { x: cm.b, y: cm.z_preq_ba[aIdx], name: 'p requerida [dB]', mode: 'lines', line: { color: MATLAB_COLORS.navy, width: 2 } },
+        ] as Data[],
+        sliceLayout: matlabLayout('Holgura nominal b [m]', 'p req. [dB]'),
       };
     }
 
@@ -224,10 +315,15 @@ export const AtlasCodim2Panel: React.FC = () => {
           { x: [-1.15, 1.15], y: [0, 0], name: 'Umbral 0 dB', mode: 'lines', line: { color: MATLAB_COLORS.crimson, width: 1.1, dash: 'dot' } },
         ] as Data[],
         layout: matlabLayout('Holgura nominal b [m]', 'Margen mínimo Mₘᵢₙ [dB]'),
+        sliceTitle: 'Duración relativa bajo umbral vs b',
+        sliceData: [
+          { x: c.b, y: c.pw_outage_pct, name: 'Indisponibilidad simulada [%]', mode: 'lines', line: { color: MATLAB_COLORS.crimson, width: 1.9 } },
+        ] as Data[],
+        sliceLayout: matlabLayout('Holgura nominal b [m]', 'Indisponibilidad [%]'),
       };
     }
 
-    const palette = [MATLAB_COLORS.green, MATLAB_COLORS.blue, MATLAB_COLORS.crimson];
+    const paletteGallery = [MATLAB_COLORS.green, MATLAB_COLORS.blue, MATLAB_COLORS.crimson];
     return {
       title: 'Galería interactiva de escenarios: Visible, Alterna y Sombra',
       data: atlasData.gallery.map((g, idx) => ({
@@ -235,11 +331,22 @@ export const AtlasCodim2Panel: React.FC = () => {
         y: g.M,
         name: `${g.label} · Mₘᵢₙ = ${fmt(g.M_min, 2)} dB`,
         mode: 'lines',
-        line: { color: palette[idx % palette.length], width: 1.9 },
+        line: { color: paletteGallery[idx % paletteGallery.length], width: 1.9 },
       })) as Data[],
       layout: matlabLayout('Tiempo t [s]', 'Margen M(t) [dB]'),
+      sliceTitle: 'Resumen de mínimos por escenario',
+      sliceData: [
+        {
+          type: 'bar',
+          x: atlasData.gallery.map((g) => g.label),
+          y: atlasData.gallery.map((g) => g.M_min),
+          name: 'Mₘᵢₙ [dB]',
+          marker: { color: paletteGallery },
+        },
+      ] as Data[],
+      sliceLayout: matlabLayout('Escenario', 'Mₘᵢₙ [dB]'),
     };
-  }, [atlasData, mode, params.b, params.K, params.Es, constraints.M_min_req, constraints.max_osc_db]);
+  }, [atlasData, mode, activeScale, params.b, params.a, params.K, params.Es, params.mr, constraints.M_min_req, constraints.max_osc_db]);
 
   const currentRegime = v1 ? regimeLabel(v1.regime_code, v1.estado_operativo) : '—';
 
@@ -271,6 +378,25 @@ export const AtlasCodim2Panel: React.FC = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <select
+            className="hz-select"
+            value={palette}
+            onChange={(e) => setPalette(e.target.value as ScientificPalette)}
+            aria-label="Paleta científica"
+            title="Paleta perceptual uniforme para mapas continuos y superficies 3D"
+          >
+            <option value="Viridis">Viridis</option>
+            <option value="Cividis">Cividis</option>
+            <option value="Turbo">Turbo</option>
+          </select>
+          <button
+            type="button"
+            className={`hz-btn ${showSlice ? 'hz-btn-primary' : ''}`}
+            onClick={() => setShowSlice((v) => !v)}
+            title="Mostrar u ocultar corte paramétrico 1D asociado"
+          >
+            Corte 1D
+          </button>
           {isComputing && sweepProgress > 0 && sweepProgress < 100 && (
             <>
               <span className="tabular" style={{ fontSize: 11, color: '#475569' }}>
@@ -304,7 +430,15 @@ export const AtlasCodim2Panel: React.FC = () => {
         </span>
       </div>
 
-      <div style={{ flex: 1, minHeight: 0 }}>
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: 'grid',
+          gridTemplateColumns: showSlice ? '1.35fr 1fr' : '1fr',
+          gap: 6,
+        }}
+      >
         <PlotFrame title={title} filename="HORIZON_atlas_regimenes">
           <ScientificPlot
             data={data}
@@ -321,6 +455,11 @@ export const AtlasCodim2Panel: React.FC = () => {
             }}
           />
         </PlotFrame>
+        {showSlice && (
+          <PlotFrame title={sliceTitle} filename="HORIZON_atlas_corte_1d">
+            <ScientificPlot data={sliceData} layout={sliceLayout} />
+          </PlotFrame>
+        )}
       </div>
     </div>
   );

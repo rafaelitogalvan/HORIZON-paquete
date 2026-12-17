@@ -79,52 +79,54 @@ export const ScientificValidationPanel: React.FC = () => {
       <div style={{ flex: 1, overflow: 'auto', padding: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
         {data && (
           <>
-            <table className="hz-table tabular" style={{ fontSize: 11.5 }}>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Prueba</th>
-                  <th>Estado</th>
-                  <th>Esperado</th>
-                  <th>Calculado</th>
-                  <th>Error</th>
-                  <th>Fórmula / criterio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.pruebas.map((p) => (
-                  <tr key={p.id} title={p.detalle}>
-                    <td><strong>{p.id}</strong></td>
-                    <td>{p.nombre}</td>
-                    <td>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          fontWeight: 600,
-                          color:
-                            p.estado === 'APROBADA'
-                              ? '#065f46'
-                              : p.estado === 'FALLIDA'
-                                ? '#991b1b'
-                                : '#475569',
-                        }}
-                      >
-                        {p.estado === 'APROBADA' && <CheckCircle2 size={13} />}
-                        {p.estado === 'FALLIDA' && <XCircle size={13} />}
-                        {p.estado === 'NO_APLICA' && <MinusCircle size={13} />}
-                        {p.estado === 'NO_APLICA' ? 'No aplica' : p.estado === 'APROBADA' ? 'Aprobada' : 'Fallida'}
-                      </span>
-                    </td>
-                    <td>{p.valor_esperado}</td>
-                    <td>{p.valor_calculado}</td>
-                    <td>{p.error}</td>
-                    <td style={{ whiteSpace: 'normal', maxWidth: 260 }}>{p.formula}</td>
+            <div className="hz-table-wrap">
+              <table className="hz-table tabular" style={{ fontSize: 11, tableLayout: 'fixed', width: '100%' }}>
+                <thead>
+                  <tr>
+                    <th style={{ width: 58 }}>ID</th>
+                    <th style={{ width: '18%' }}>Prueba</th>
+                    <th style={{ width: 82 }}>Estado</th>
+                    <th style={{ width: '20%' }}>Esperado</th>
+                    <th style={{ width: '20%' }}>Calculado</th>
+                    <th style={{ width: 76 }}>Error</th>
+                    <th>Fórmula / criterio</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.pruebas.map((p) => (
+                    <tr key={p.id} title={p.detalle}>
+                      <td style={{ whiteSpace: 'nowrap' }}><strong>{p.id}</strong></td>
+                      <td style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>{p.nombre}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            fontWeight: 600,
+                            color:
+                              p.estado === 'APROBADA'
+                                ? '#065f46'
+                                : p.estado === 'FALLIDA'
+                                  ? '#991b1b'
+                                  : '#475569',
+                          }}
+                        >
+                          {p.estado === 'APROBADA' && <CheckCircle2 size={12} />}
+                          {p.estado === 'FALLIDA' && <XCircle size={12} />}
+                          {p.estado === 'NO_APLICA' && <MinusCircle size={12} />}
+                          {p.estado === 'NO_APLICA' ? 'No aplica' : p.estado === 'APROBADA' ? 'Aprobada' : 'Fallida'}
+                        </span>
+                      </td>
+                      <td style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>{p.valor_esperado}</td>
+                      <td style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>{p.valor_calculado}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{p.error}</td>
+                      <td style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>{p.formula}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             <details style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 6, padding: 10, fontSize: 12 }}>
               <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#0d2b45' }}>
