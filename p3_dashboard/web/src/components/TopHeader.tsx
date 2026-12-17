@@ -106,13 +106,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
         <Link to="/radioenlace-3d" className="hz-brand">
           <svg viewBox="0 0 64 64" width="20" height="20" fill="none" aria-hidden="true">
-            <rect x="2" y="2" width="60" height="60" rx="10" fill="#0D2B45" />
-            <line x1="10" y1="32" x2="54" y2="32" stroke="#00A896" strokeWidth="2.6" strokeDasharray="4 3" />
-            <path d="M12 32 C22 14, 42 14, 52 32 C42 50, 22 50, 12 32 Z" stroke="#D98A16" strokeWidth="2.6" fill="none" />
+            <rect x="2" y="2" width="60" height="60" rx="10" fill="#0d2b45" stroke="#38bdf8" strokeWidth="2.5" />
+            <line x1="10" y1="32" x2="54" y2="32" stroke="#10b981" strokeWidth="2.6" strokeDasharray="4 3" />
+            <path d="M12 32 C22 14, 42 14, 52 32 C42 50, 22 50, 12 32 Z" stroke="#38bdf8" strokeWidth="2.6" fill="rgba(56,189,248,0.14)" />
             <circle cx="12" cy="32" r="3.5" fill="#FFFFFF" />
             <circle cx="52" cy="32" r="3.5" fill="#FFFFFF" />
           </svg>
           <span>HORIZON</span>
+          <span className="hz-brand-tag">RF STUDIO</span>
         </Link>
 
         <div className="hz-breadcrumb" aria-label="Ubicación actual">
@@ -124,6 +125,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
       <div className="hz-topbar-right">
         <div className="hz-status-pill tabular" title={activeExperimentName}>
+          <span className="hz-led-dot" aria-hidden="true" />
           <span>b = {fmt(params.b, 3)} m</span>
           <span>·</span>
           <span>f = {fmt(params.f_ghz, 1)} GHz</span>

@@ -1,8 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Box, ChevronDown, Eye, FolderTree, Layers, RotateCcw, Ruler, Sliders, X } from 'lucide-react';
+import { Box, ChevronDown, Crosshair, Eye, FolderTree, Layers, RotateCcw, Ruler, Sliders, X } from 'lucide-react';
 import { MathFormula } from '../components/MathFormula';
+import { ObstructionDetailPanel } from './ObstructionDetailPanel';
 import {
   RfScene3D,
   type CameraPreset,
@@ -12,6 +13,7 @@ import {
 } from '../three/RfScene3D';
 import { RadioLinkPanel } from './RadioLinkPanel';
 import { fmt } from '../lib/format';
+import { usePanelApi } from '../lib/PanelApiContext';
 import { useHorizonStore } from '../store/useHorizonStore';
 
 function detectWebGL(): boolean {
@@ -35,6 +37,7 @@ const CAMERA_BUTTONS: { id: CameraPreset; label: string }[] = [
 
 export const RadioLink3DPanel: React.FC = () => {
   const navigate = useNavigate();
+  const panelApi = usePanelApi();
   const webglOk = useMemo(() => detectWebGL(), []);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(webglOk ? '3d' : '2d');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('isometrica');
@@ -45,9 +48,12 @@ export const RadioLink3DPanel: React.FC = () => {
   const [selectedObject, setSelectedObject] = useState<SelectedRfObject>(null);
   const [measureMode, setMeasureMode] = useState(false);
   const [measurePoints, setMeasurePoints] = useState<MeasurePoints>({ p1: null, p2: null });
-  const [fresnelOpacity, setFresnelOpacity] = useState<number>(0.16);
-  const [obstacleOpacity, setObstacleOpacity] = useState<number>(0.88);
+  const [fresnelOpacity, setFresnelOpacity] = useState<number>(0.22);
+  const [obstacleOpacity, setObstacleOpacity] = useState<number>(0.90);
   const [treeOpen, setTreeOpen] = useState<boolean>(false);
+  const [showDetailPane, setShowDetailPane] = useState<boolean>(
+    () => !panelApi && typeof window !== 'undefined' && window.innerWidth >= 1180
+  );
   const [visibility, setVisibility] = useState<SceneVisibility>({
     tx: true,
     rx: true,
@@ -188,6 +194,17 @@ export const RadioLink3DPanel: React.FC = () => {
 
           <button
             type="button"
+            className={`hz-btn ${showDetailPane ? 'hz-btn-primary' : ''}`}
+            style={{ height: 25, padding: '0 7px', fontSize: 11.5 }}
+            onClick={() => setShowDetailPane((v) => !v)}
+            title="Mostrar u ocultar escena de detalle sincronizada de la obstrucción"
+          >
+            <Crosshair size={12} />
+            <span className="hz-btn-label-md">Detalle Sync</span>
+          </button>
+
+          <button
+            type="button"
             className={`hz-btn ${treeOpen ? 'hz-btn-primary' : ''}`}
             style={{ height: 25, padding: '0 8px', fontSize: 11.5 }}
             onClick={() => setTreeOpen((v) => !v)}
@@ -301,8 +318,9 @@ export const RadioLink3DPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Área 3D protagonista (> 92 % del viewport del panel) */}
-      <div style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      {/* Área 3D protagonista + escena de detalle sincronizada */}
+      <div style={{ display: 'flex', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+      <div style={{ position: 'relative', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
         <RfScene3D
           hVis={hVis}
           scaleEy={scaleEy}
@@ -330,14 +348,15 @@ export const RadioLink3DPanel: React.FC = () => {
             position: 'absolute',
             top: 10,
             left: 10,
-            background: 'rgba(255,255,255,0.90)',
-            border: '1px solid #cbd5e1',
-            borderRadius: 4,
-            padding: '3px 8px',
+            background: 'rgba(13, 20, 30, 0.88)',
+            border: '1px solid #334a66',
+            borderRadius: 3,
+            padding: '4px 9px',
             pointerEvents: 'none',
+            backdropFilter: 'blur(4px)',
           }}
         >
-          <span ref={statusDomRef} className="tabular" style={{ fontSize: 11, fontWeight: 600, color: '#0d2b45' }}>
+          <span ref={statusDomRef} className="tabular" style={{ fontSize: 11, fontWeight: 600, color: '#38bdf8' }}>
             Trayectoria directa libre
           </span>
         </div>
@@ -351,18 +370,19 @@ export const RadioLink3DPanel: React.FC = () => {
               width: 248,
               maxHeight: 'calc(100% - 104px)',
               overflowY: 'auto',
-              background: 'rgba(255,255,255,0.96)',
-              border: '1px solid #cbd5e1',
-              borderRadius: 6,
+              background: 'rgba(15, 23, 34, 0.96)',
+              border: '1px solid #334a66',
+              borderRadius: 4,
               padding: '8px 10px',
               fontSize: 11.5,
-              boxShadow: '0 6px 20px rgba(15,23,42,0.12)',
+              color: '#e2e8f0',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
               zIndex: 25,
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <strong style={{ color: '#0d2b45' }}>Árbol de objetos CAD</strong>
-              <button type="button" className="hz-icon-btn" style={{ height: 20, fontSize: 10.5 }} onClick={restoreAllVisibility}>
+              <strong style={{ color: '#7dd3fc' }}>Árbol de objetos CAD</strong>
+              <button type="button" className="hz-btn" style={{ height: 20, fontSize: 10.5, padding: '0 6px' }} onClick={restoreAllVisibility}>
                 Restaurar
               </button>
             </div>
@@ -506,25 +526,27 @@ export const RadioLink3DPanel: React.FC = () => {
             left: 10,
             bottom: 10,
             maxWidth: 'calc(100% - 140px)',
-            background: 'rgba(255,255,255,0.92)',
-            border: '1px solid #cbd5e1',
-            borderRadius: 4,
-            padding: '4px 8px',
+            background: 'rgba(13, 20, 30, 0.88)',
+            border: '1px solid #334a66',
+            borderRadius: 3,
+            padding: '5px 9px',
             fontSize: 10.5,
-            color: '#0f172a',
+            color: '#e2e8f0',
             pointerEvents: 'none',
-            lineHeight: 1.35,
+            lineHeight: 1.4,
           }}
         >
           <div>
             d = {lp ? fmt(lp.d_m, 0) : '—'} m · F₁ = {lp ? fmt(lp.F1_mid_m, 3) : '—'} m · 0,6 F₁ ={' '}
-            {lp ? fmt(lp.clearance_60_m, 3) : '—'} m · <span ref={hLiveDomRef}>h(t) = —</span> · Ey={scaleEy}× · <span ref={fpsElRef}>En espera</span>
-            <span ref={clipWarnRef} style={{ marginLeft: 8, color: '#a2142f', fontWeight: 600 }} />
+            {lp ? fmt(lp.clearance_60_m, 3) : '—'} m · <span ref={hLiveDomRef} style={{ color: '#38bdf8', fontWeight: 700 }}>h(t) = —</span> · Ey={scaleEy}× · <span ref={fpsElRef}>En espera</span>
+            <span ref={clipWarnRef} style={{ marginLeft: 8, color: '#f87171', fontWeight: 600 }} />
           </div>
-          <div style={{ fontSize: 9.5, color: '#475569' }}>
-            Geometría RF (envolvente física de Fresnel, sin patrón EM ni Ray Tracing) · Clic en objeto para inspeccionar
+          <div style={{ fontSize: 9.5, color: '#93a4ba' }}>
+            Geometría RF física (100 % y 60 % de Fresnel, sin campos EM ni Ray Tracing) · Clic en objeto para inspeccionar
           </div>
         </div>
+      </div>
+      {showDetailPane && <ObstructionDetailPanel />}
       </div>
     </div>
   );

@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import {
+  Environment,
   GizmoHelper,
   GizmoViewport,
   Grid,
+  Lightformer,
   Line,
   OrbitControls,
   OrthographicCamera,
@@ -140,11 +142,11 @@ const CameraRig: React.FC<{
       ctrl.target.set(halfD - 0.15 * equipScale, hVis - 0.1 * equipScale, 0);
     } else {
       const aspect = Math.max(0.8, size.width / Math.max(size.height, 1));
-      const fovRad = (36 * Math.PI) / 180;
+      const fovRad = (32 * Math.PI) / 180;
       const hFov = 2 * Math.atan(Math.tan(fovRad / 2) * aspect);
-      const fitDist = (dM * 0.62) / Math.max(Math.tan(hFov / 2), 0.32);
-      camera.position.set(dM * 0.26, hVis + Math.max(18, fitDist * 0.28), Math.max(fitDist * 0.92, dM * 0.72));
-      ctrl.target.set(0, hVis * 0.65, 0);
+      const fitDist = (dM * 0.64) / Math.max(Math.tan(hFov / 2), 0.28);
+      camera.position.set(dM * 0.24, hVis + Math.max(16, fitDist * 0.24), Math.max(fitDist * 0.92, dM * 0.74));
+      ctrl.target.set(0, hVis * 0.58, 0);
     }
     ctrl.update();
   }, [preset, dM, halfD, hVis, obsX, equipScale, f1Mid, scaleEy, resetCounter, camera, size.width, size.height]);
@@ -237,6 +239,37 @@ const DynamicRfElements: React.FC<{
     return { f1Pts, f60Pts };
   }, [obsX, hVis, f1Mid, scaleEy]);
 
+  // Meridianos longitudinales y anillos transversales científicos de la envolvente F1
+  const fresnelLines = useMemo(() => {
+    if (!lp) return { topPts: [] as [number, number, number][], botPts: [] as [number, number, number][], f60BotPts: [] as [number, number, number][], ribs: [] as [number, number, number][][] };
+    const topPts: [number, number, number][] = [];
+    const botPts: [number, number, number][] = [];
+    const f60BotPts: [number, number, number][] = [];
+    for (let i = 0; i < lp.x_m.length; i++) {
+      const x = lp.x_m[i] - halfD;
+      const r = lp.f1_upper_m[i] * scaleEy;
+      topPts.push([x, hVis + r, 0]);
+      botPts.push([x, hVis - r, 0]);
+      f60BotPts.push([x, hVis - 0.6 * r, 0]);
+    }
+    const ribs: [number, number, number][][] = [];
+    const ribFracs = [0.2, 0.35, 0.5, 0.65, 0.8];
+    const segs = 36;
+    for (const frac of ribFracs) {
+      const idx = Math.min(lp.x_m.length - 1, Math.round(frac * (lp.x_m.length - 1)));
+      const x = lp.x_m[idx] - halfD;
+      const rPhys = lp.f1_upper_m[idx];
+      const rY = rPhys * scaleEy;
+      const ring: [number, number, number][] = [];
+      for (let s = 0; s <= segs; s++) {
+        const th = (2 * Math.PI * s) / segs;
+        ring.push([x, hVis + rY * Math.sin(th), rPhys * Math.cos(th)]);
+      }
+      ribs.push(ring);
+    }
+    return { topPts, botPts, f60BotPts, ribs };
+  }, [lp, halfD, hVis, scaleEy]);
+
   useEffect(() => {
     return () => {
       fresnelGeom?.dispose();
@@ -324,7 +357,7 @@ const DynamicRfElements: React.FC<{
 
   const cursorT = useClockStore((s) => s.cursorT);
   const hCursor = pw ? interpSeries(pw.t, pw.h, cursorT) : 0.439;
-  const losColor = hCursor < 0 ? '#a2142f' : hCursor < f1Mid ? '#d97706' : '#008073';
+  const losColor = hCursor < 0 ? '#ef4444' : hCursor < f1Mid ? '#f59e0b' : '#10b981';
   const dimZ = Math.max(5.5, obsDepth * 1.45);
 
   const handleSurfacePick = (obj: SelectedRfObject, e: ThreeEvent<MouseEvent>) => {
@@ -350,7 +383,7 @@ const DynamicRfElements: React.FC<{
         />
       )}
 
-      {/* Cotas físicas CAD */}
+      {/* Cotas físicas CAD en contraste técnico */}
       {visibility.dimensions && (
         <group>
           <Line
@@ -358,13 +391,13 @@ const DynamicRfElements: React.FC<{
               [-halfD, 0.25, dimZ],
               [halfD, 0.25, dimZ],
             ]}
-            color="#0d2b45"
-            lineWidth={1.5}
+            color="#38bdf8"
+            lineWidth={1.4}
           />
           <Line
             points={[
               [-halfD, 0.25, 0],
-              [-halfD, 0.25, dimZ + 1.2],
+              [-halfD, 0.25, dimZ + 1.4],
             ]}
             color="#64748b"
             lineWidth={1}
@@ -372,17 +405,17 @@ const DynamicRfElements: React.FC<{
           <Line
             points={[
               [halfD, 0.25, 0],
-              [halfD, 0.25, dimZ + 1.2],
+              [halfD, 0.25, dimZ + 1.4],
             ]}
             color="#64748b"
             lineWidth={1}
           />
           <Line
             points={[
-              [obsX - obsWidth * 0.75, hVis, 0],
-              [obsX - obsWidth * 0.75, hVis - f1Mid * scaleEy, 0],
+              [obsX - obsWidth * 0.78, hVis, 0],
+              [obsX - obsWidth * 0.78, hVis - f1Mid * scaleEy, 0],
             ]}
-            color="#0072bd"
+            color="#38bdf8"
             lineWidth={2}
           />
         </group>
@@ -393,41 +426,60 @@ const DynamicRfElements: React.FC<{
         <group>
           <mesh position={[obsX, hVis * 0.7, 0]} rotation={[0, Math.PI / 2, 0]}>
             <planeGeometry args={[Math.max(12, obsDepth * 3), hVis * 1.8]} />
-            <meshBasicMaterial color="#0072bd" transparent opacity={0.06} side={THREE.DoubleSide} depthWrite={false} />
+            <meshBasicMaterial color="#38bdf8" transparent opacity={0.10} side={THREE.DoubleSide} depthWrite={false} />
           </mesh>
-          <Line points={sectionPoints.f1Pts} color="#0072bd" lineWidth={1.8} />
-          <Line points={sectionPoints.f60Pts} color="#edb120" lineWidth={1.5} dashed dashSize={0.35} gapSize={0.2} />
+          <Line points={sectionPoints.f1Pts} color="#38bdf8" lineWidth={2.0} />
+          <Line points={sectionPoints.f60Pts} color="#f59e0b" lineWidth={1.6} dashed dashSize={0.35} gapSize={0.2} />
         </group>
       )}
 
-      {/* 1.ª zona de Fresnel física */}
+      {/* 1.ª zona de Fresnel física translúcida con meridianos y costillas científicas */}
       {visibility.fresnel && fresnelGeom && (
-        <mesh
-          geometry={fresnelGeom}
-          onClick={(e) => handleSurfacePick('fresnel', e)}
-        >
-          <meshStandardMaterial
-            color={selectedObject === 'fresnel' ? '#0ea5e9' : '#0072bd'}
-            transparent
-            opacity={selectedObject === 'fresnel' ? Math.min(0.45, fresnelOpacity + 0.12) : fresnelOpacity}
-            roughness={0.45}
-            depthWrite={false}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
+        <group>
+          <mesh
+            geometry={fresnelGeom}
+            onClick={(e) => handleSurfacePick('fresnel', e)}
+          >
+            <meshPhysicalMaterial
+              color={selectedObject === 'fresnel' ? '#7dd3fc' : '#38bdf8'}
+              transparent
+              opacity={selectedObject === 'fresnel' ? Math.min(0.42, fresnelOpacity + 0.12) : fresnelOpacity}
+              roughness={0.18}
+              metalness={0.08}
+              clearcoat={0.5}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          {fresnelLines.topPts.length > 1 && (
+            <>
+              <Line points={fresnelLines.topPts} color="#38bdf8" lineWidth={1.25} transparent opacity={0.75} />
+              <Line points={fresnelLines.botPts} color="#38bdf8" lineWidth={1.25} transparent opacity={0.75} />
+              {fresnelLines.ribs.map((ring, idx) => (
+                <Line key={`rib-${idx}`} points={ring} color="#7dd3fc" lineWidth={0.9} transparent opacity={0.45} />
+              ))}
+            </>
+          )}
+        </group>
       )}
 
-      {/* Referencia 60 % de Fresnel */}
+      {/* Referencia 60 % de Fresnel (envolvente interna translúcida limpia sin wireframe) */}
       {visibility.fresnel60 && fresnel60Geom && (
-        <mesh geometry={fresnel60Geom}>
-          <meshStandardMaterial
-            color="#edb120"
-            transparent
-            opacity={0.16}
-            wireframe
-            depthWrite={false}
-          />
-        </mesh>
+        <group>
+          <mesh geometry={fresnel60Geom}>
+            <meshStandardMaterial
+              color="#f59e0b"
+              transparent
+              opacity={0.15}
+              roughness={0.3}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          {fresnelLines.f60BotPts.length > 1 && (
+            <Line points={fresnelLines.f60BotPts} color="#f59e0b" lineWidth={1.15} dashed dashSize={1.6} gapSize={1.0} />
+          )}
+        </group>
       )}
 
       {/* Obstáculo CAD estructural parametrizable (Blender GLB + envolvente dinámica) */}
@@ -455,14 +507,14 @@ const DynamicRfElements: React.FC<{
 
       {/* Cota visual de despeje entre LoS y obstáculo */}
       <mesh ref={clearanceMeshRef}>
-        <cylinderGeometry args={[0.35, 0.35, 1, 12]} />
-        <meshStandardMaterial color="#0d2b45" />
+        <cylinderGeometry args={[0.28, 0.28, 1, 12]} />
+        <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={0.4} />
       </mesh>
 
       {/* Aro indicador de evento de contacto h(t) = 0 */}
       <mesh ref={contactRingRef} position={[obsX, hVis, 0]} rotation={[0, Math.PI / 2, 0]} visible={false}>
-        <torusGeometry args={[1.4, 0.14, 12, 32]} />
-        <meshStandardMaterial color="#d95319" />
+        <torusGeometry args={[1.6, 0.16, 12, 32]} />
+        <meshStandardMaterial color="#f59e0b" emissive="#ef4444" emissiveIntensity={0.7} />
       </mesh>
     </>
   );
@@ -495,46 +547,54 @@ export const RfScene3D: React.FC<RfSceneProps> = (props) => {
     <Canvas
       shadows
       dpr={[1, 2]}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
       frameloop={running ? 'always' : 'demand'}
-      style={{ width: '100%', height: '100%', background: '#eef3f8' }}
+      style={{ width: '100%', height: '100%', background: 'linear-gradient(180deg, #131f2f 0%, #22344a 58%, #152130 100%)' }}
     >
-      <fog attach="fog" args={['#eef3f8', dM * 1.4, dM * 4.2]} />
+      <fog attach="fog" args={['#1d2d40', dM * 1.45, dM * 4.2]} />
+
+      {/* Iluminación de estudio PBR offline mediante Lightformers (sin CDN externo) */}
+      <Environment resolution={256} frames={1}>
+        <Lightformer intensity={2.2} position={[0, 12, 8]} scale={[20, 8, 1]} color="#f0f9ff" />
+        <Lightformer intensity={1.4} position={[-14, 6, -8]} scale={[14, 6, 1]} color="#bae6fd" />
+        <Lightformer intensity={1.1} position={[14, 5, -6]} scale={[12, 5, 1]} color="#fef3c7" />
+        <Lightformer intensity={0.6} position={[0, -6, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[30, 30, 1]} color="#1e293b" />
+      </Environment>
 
       {isOrtho ? (
         <OrthographicCamera makeDefault position={[0, props.hVis, dM]} near={0.1} far={5000} />
       ) : (
         <PerspectiveCamera
           makeDefault
-          fov={36}
+          fov={32}
           near={0.1}
           far={5000}
-          position={[dM * 0.26, props.hVis + 36, dM * 0.85]}
+          position={[dM * 0.28, props.hVis + 32, dM * 0.78]}
         />
       )}
 
-      <hemisphereLight args={['#ffffff', '#cbd5e1', 0.68]} />
-      <ambientLight intensity={0.45} />
-      <directionalLight position={[dM * 0.4, 95, 65]} intensity={0.95} castShadow />
-      <directionalLight position={[-dM * 0.35, 45, -55]} intensity={0.38} />
+      <hemisphereLight args={['#e0f2fe', '#1e293b', 0.72]} />
+      <ambientLight intensity={0.38} />
+      <directionalLight position={[dM * 0.4, 95, 65]} intensity={1.35} color="#ffffff" castShadow />
+      <directionalLight position={[-dM * 0.35, 45, -55]} intensity={0.55} color="#93c5fd" />
 
-      {/* Terreno CAD extendido con niebla suave (sin bordes rectangulares abruptos) */}
+      {/* Terreno CAD técnico oscuro estilo CST/ParaView */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow onClick={handleTerrainClick}>
         <planeGeometry args={[dM * 5.0, dM * 4.0]} />
-        <meshStandardMaterial color="#eef3f8" roughness={0.96} />
+        <meshStandardMaterial color="#182434" roughness={0.86} metalness={0.14} />
       </mesh>
 
       {props.visibility.grid && (
         <Grid
-          args={[dM * 1.8, dM * 1.0]}
+          args={[dM * 1.9, dM * 1.1]}
           cellSize={10}
           cellThickness={0.55}
-          cellColor="#cbd5e1"
+          cellColor="#2c415c"
           sectionSize={50}
-          sectionThickness={1.05}
-          sectionColor="#94a3b8"
+          sectionThickness={1.15}
+          sectionColor="#4e6f96"
           fadeDistance={dM * 2.8}
-          position={[0, 0.01, 0]}
+          position={[0, 0.015, 0]}
         />
       )}
 

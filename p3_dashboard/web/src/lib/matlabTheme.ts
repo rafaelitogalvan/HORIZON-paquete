@@ -1,4 +1,4 @@
-/* Tema centralizado de figuras científicas estilo MATLAB para Plotly.js */
+/* HORIZON Scientific Plot Engine · Estética MATLAB R2024b de publicación */
 import type { Config, Layout } from 'plotly.js-dist-min';
 
 export const MATLAB_COLORS = {
@@ -20,37 +20,58 @@ export function matlabLayout(
   extra?: Partial<Layout>
 ): Partial<Layout> {
   const baseXAxis = {
-    title: { text: xTitle, standoff: 6 },
+    title: { text: xTitle, standoff: 7, font: { size: 12, color: '#0f172a' } },
     automargin: true,
     showgrid: true,
-    gridcolor: '#e5eaf0',
+    gridcolor: '#dde5ef',
     gridwidth: 1,
     zeroline: true,
-    zerolinecolor: '#cbd5e1',
+    zerolinecolor: '#94a3b8',
+    zerolinewidth: 1,
     showline: true,
-    linecolor: '#64748b',
-    linewidth: 1,
-    mirror: true,
-    ticks: 'outside',
-    ticklen: 4,
-    tickcolor: '#64748b',
+    linecolor: '#334155',
+    linewidth: 1.2,
+    mirror: 'ticks' as const,
+    ticks: 'outside' as const,
+    ticklen: 5,
+    tickcolor: '#334155',
+    tickfont: { size: 11, color: '#1e293b' },
+    minor: {
+      ticks: 'outside' as const,
+      ticklen: 2.5,
+      showgrid: true,
+      gridcolor: '#f1f5f9',
+    },
+    showspikes: true,
+    spikemode: 'across',
+    spikecolor: '#64748b',
+    spikethickness: 1,
+    spikedash: 'dot',
   };
 
   const baseYAxis = {
-    title: { text: yTitle, standoff: 6 },
+    title: { text: yTitle, standoff: 7, font: { size: 12, color: '#0f172a' } },
     automargin: true,
     showgrid: true,
-    gridcolor: '#e5eaf0',
+    gridcolor: '#dde5ef',
     gridwidth: 1,
     zeroline: true,
-    zerolinecolor: '#cbd5e1',
+    zerolinecolor: '#94a3b8',
+    zerolinewidth: 1,
     showline: true,
-    linecolor: '#64748b',
-    linewidth: 1,
-    mirror: true,
-    ticks: 'outside',
-    ticklen: 4,
-    tickcolor: '#64748b',
+    linecolor: '#334155',
+    linewidth: 1.2,
+    mirror: 'ticks' as const,
+    ticks: 'outside' as const,
+    ticklen: 5,
+    tickcolor: '#334155',
+    tickfont: { size: 11, color: '#1e293b' },
+    minor: {
+      ticks: 'outside' as const,
+      ticklen: 2.5,
+      showgrid: true,
+      gridcolor: '#f1f5f9',
+    },
   };
 
   const extraObj = (extra ?? {}) as Record<string, unknown>;
@@ -78,10 +99,10 @@ export function matlabLayout(
       xanchor: 'left',
       y: 1.05,
       yanchor: 'bottom',
-      bgcolor: 'rgba(255,255,255,0.94)',
-      bordercolor: '#e2e8f0',
+      bgcolor: 'rgba(255,255,255,0.96)',
+      bordercolor: '#cbd5e1',
       borderwidth: 1,
-      font: { size: 10.5 },
+      font: { size: 10.5, color: '#0f172a' },
     },
     hovermode: 'x unified',
     ...extra,

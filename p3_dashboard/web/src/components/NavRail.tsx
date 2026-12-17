@@ -1,48 +1,9 @@
 import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import {
-  Activity,
-  Box,
-  ChevronDown,
-  ChevronRight,
-  Compass,
-  Cpu,
-  FlaskConical,
-  FolderKanban,
-  Gauge,
-  GitBranch,
-  GitCompare,
-  Layers,
-  LayoutGrid,
-  LineChart,
-  Mountain,
-  Orbit,
-  Radio,
-  ShieldCheck,
-  Sliders,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { ROUTE_CATEGORIES, ROUTES, type RouteCategoryId } from '../config/routes';
 import { useHorizonStore } from '../store/useHorizonStore';
-
-const ICON_MAP: Record<string, React.ReactNode> = {
-  'radioenlace-3d': <Box size={15} />,
-  'perfil-2d': <Radio size={15} />,
-  'arquitectura': <Cpu size={15} />,
-  'respuesta-temporal': <Activity size={15} />,
-  'comparacion': <GitCompare size={15} />,
-  'contraste-26ghz': <LineChart size={15} />,
-  'apc': <Gauge size={15} />,
-  'estabilidad': <ShieldCheck size={15} />,
-  'planos-fase': <Orbit size={15} />,
-  'bifurcaciones': <GitBranch size={15} />,
-  'atlas': <Compass size={15} />,
-  'superficies-3d': <Mountain size={15} />,
-  'optimizacion': <Sliders size={15} />,
-  'laboratorio': <FlaskConical size={15} />,
-  'sensibilidad-mc': <Layers size={15} />,
-  'experimentos': <FolderKanban size={15} />,
-  'multipanel': <LayoutGrid size={15} />,
-};
+import { RfIconMap } from './RfIcons';
 
 export const NavRail: React.FC = () => {
   const navExpanded = useHorizonStore((s) => s.navExpanded);
@@ -85,6 +46,7 @@ export const NavRail: React.FC = () => {
               items.map((item) => {
                 const isActive =
                   pathname === item.path || (pathname === '/' && item.path === '/radioenlace-3d');
+                const IconComp = RfIconMap[item.id];
                 return (
                   <NavLink
                     key={item.id}
@@ -93,7 +55,9 @@ export const NavRail: React.FC = () => {
                     title={item.title}
                     className={`hz-rail-link ${isActive ? 'active' : ''}`}
                   >
-                    <span style={{ flexShrink: 0, display: 'inline-flex' }}>{ICON_MAP[item.id]}</span>
+                    <span style={{ flexShrink: 0, display: 'inline-flex' }}>
+                      {IconComp ? <IconComp size={16} /> : null}
+                    </span>
                     {navExpanded && <span>{item.shortTitle}</span>}
                   </NavLink>
                 );

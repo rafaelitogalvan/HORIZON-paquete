@@ -53,10 +53,10 @@ const BlenderHeadGltf: React.FC<{
     return root;
   }, [gltf.scene, selected]);
 
-  // En vhlp1_head.glb el collarín al mástil está en x = -0.295 m y la antena apunta hacia +X
+  // En vhlp1_head.glb v3 el collarín al mástil está en x = -0.315 m y la antena apunta hacia +X
   return (
     <group
-      position={[facingDir * 0.295, 0, 0]}
+      position={[facingDir * 0.315, 0, 0]}
       rotation={[0, facingDir === 1 ? 0 : Math.PI, 0]}
     >
       <primitive object={cloned} />
