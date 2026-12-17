@@ -14,9 +14,11 @@ import { MATLAB_COLORS, matlabLayout } from '../lib/matlabTheme';
 import { interpSeries } from '../lib/simClock';
 import { useClockStore } from '../store/useClockStore';
 import { useHorizonStore } from '../store/useHorizonStore';
+import { useThemeStore } from '../store/useThemeStore';
 import type { LensMode } from '../types/horizon';
 
 export const TemporalResponsePanel: React.FC = () => {
+  const theme = useThemeStore((s) => s.theme);
   const simData = useHorizonStore((s) => s.simData);
   const params = useHorizonStore((s) => s.params);
   const lens = useHorizonStore((s) => s.lens);
@@ -65,6 +67,13 @@ export const TemporalResponsePanel: React.FC = () => {
       return { data: [] as Data[], layout: matlabLayout('Tiempo t [s]', 'Margen [dB]') };
     }
 
+    const isDark = theme === 'dark';
+    const colPiecewise = isDark ? '#38bdf8' : '#0f172a';
+    const colItur = isDark ? '#fb923c' : '#ea580c';
+    const colThreshold = isDark ? '#ef4444' : '#dc2626';
+    const colCursor = isDark ? '#94a3b8' : '#0d2b45';
+    const colGuard = isDark ? '#334155' : '#cbd5e1';
+
     const baseShapes: Partial<Shape>[] = [
       {
         type: 'line',
@@ -74,7 +83,7 @@ export const TemporalResponsePanel: React.FC = () => {
         y1: 1,
         yref: 'paper',
         editable: true,
-        line: { color: MATLAB_COLORS.green, width: 1.5, dash: 'dash' },
+        line: { color: isDark ? '#38bdf8' : '#0f172a', width: 1.5, dash: 'dash' },
       },
       {
         type: 'line',
@@ -84,7 +93,7 @@ export const TemporalResponsePanel: React.FC = () => {
         y1: 1,
         yref: 'paper',
         editable: true,
-        line: { color: MATLAB_COLORS.orange, width: 1.5, dash: 'dash' },
+        line: { color: colItur, width: 1.5, dash: 'dash' },
       },
       {
         type: 'line',
@@ -94,7 +103,7 @@ export const TemporalResponsePanel: React.FC = () => {
         y1: 1,
         yref: 'paper',
         editable: false,
-        line: { color: MATLAB_COLORS.navy, width: 1.4 },
+        line: { color: colCursor, width: 1.3 },
       },
     ];
 
@@ -119,7 +128,7 @@ export const TemporalResponsePanel: React.FC = () => {
 
     const traces: Data[] = [];
     if (lens === 'all' || lens === 'piecewise') {
-      traces.push({ x: pw.t, y: pw.M, name: 'Por tramos (guarda h = 0)', mode: 'lines', line: { color: MATLAB_COLORS.navy, width: 2 } });
+      traces.push({ x: pw.t, y: pw.M, name: 'Por tramos (guarda h = 0)', mode: 'lines', line: { color: colPiecewise, width: 2.1 } });
     }
     if (lens === 'all' || lens === 'smooth') {
       traces.push({ x: sm.t, y: sm.M, name: 'Suave (tanh)', mode: 'lines', line: { color: MATLAB_COLORS.blue, width: 1.6, dash: 'dash' } });
@@ -127,16 +136,22 @@ export const TemporalResponsePanel: React.FC = () => {
     if (lens === 'all' || lens === 'linear') {
       traces.push({ x: ln.t, y: ln.M, name: 'Linealizado', mode: 'lines', line: { color: MATLAB_COLORS.purple, width: 1.5, dash: 'dot' } });
     }
-    traces.push({ x: it.t, y: it.M, name: 'ITU-R P.526-15', mode: 'lines', line: { color: MATLAB_COLORS.orange, width: 1.3, dash: 'dashdot' } });
-    traces.push({ x: [0, params.T], y: [0, 0], name: 'Umbral 0 dB', mode: 'lines', line: { color: MATLAB_COLORS.crimson, width: 1.1, dash: 'dot' } });
+    traces.push({ x: it.t, y: it.M, name: 'ITU-R P.526-15', mode: 'lines', line: { color: colItur, width: 1.5, dash: 'dashdot' } });
+    traces.push({ x: [0, params.T], y: [0, 0], name: 'Umbral 0 dB', mode: 'lines', line: { color: colThreshold, width: 1.2, dash: 'dot' } });
     traces.push({
       x: [activeLens.t_M_min],
       y: [activeLens.M_min],
       text: ['Mₘᵢₙ'],
       textposition: 'bottom right',
+      textfont: { color: isDark ? '#f1f5f9' : '#0f172a', size: 11 },
       mode: 'markers+text',
       name: 'Mínimo del ciclo',
-      marker: { size: 8, symbol: 'diamond', color: MATLAB_COLORS.crimson },
+      marker: {
+        size: 8.5,
+        symbol: 'diamond',
+        color: isDark ? '#ef4444' : '#0f172a',
+        line: { color: isDark ? '#f1f5f9' : '#ffffff', width: 1.4 },
+      },
     });
 
     const guardShapes: Partial<Shape>[] = pw.guard_crossings.map(([tc]) => ({
@@ -147,16 +162,32 @@ export const TemporalResponsePanel: React.FC = () => {
       y1: 1,
       yref: 'paper',
       editable: false,
-      line: { color: '#cbd5e1', width: 1, dash: 'dot' },
+      line: { color: colGuard, width: 1, dash: 'dot' },
     }));
 
     return {
       data: traces,
       layout: matlabLayout('Tiempo t [s]', 'Margen M(t) [dB]', undefined, {
         shapes: [...baseShapes, ...guardShapes],
+        annotations: [
+          {
+            x: (marker1T + marker2T) * 0.5,
+            y: 0.16,
+            xref: 'x',
+            yref: 'paper',
+            text: `<b>M1: ${fmt(marker1T, 2)} | M2: ${fmt(marker2T, 2)}</b><br>${readout.summary}`,
+            showarrow: false,
+            align: 'left',
+            bgcolor: isDark ? '#182235' : '#f8fafc',
+            bordercolor: isDark ? '#334155' : '#cbd5e1',
+            borderwidth: 1,
+            borderpad: 6,
+            font: { family: 'Consolas, monospace', size: 10.5, color: isDark ? '#f1f5f9' : '#0f172a' },
+          },
+        ],
       }),
     };
-  }, [pw, sm, ln, it, activeLens, channel, powerScale, lens, params.T, marker1T, marker2T, cursorT]);
+  }, [pw, sm, ln, it, activeLens, channel, powerScale, lens, params.T, marker1T, marker2T, cursorT, theme, readout.summary]);
 
   const handleRelayout = (ev: Record<string, unknown>) => {
     const s0 = ev['shapes[0].x0'];

@@ -147,6 +147,45 @@ export const RadioStationAssembly: React.FC<StationProps> = React.memo(({
   const mastRadius = 0.048 * mastScale;
   const accentColor = selected ? '#d95319' : stationRole === 'tx' ? '#0d2b45' : '#008073';
 
+  // Geometría de torre metálica reticulada piramidal (celosía CAD con 4 montantes y arriostramiento en X)
+  const latticeGeometry = useMemo(() => {
+    const levels = 5;
+    const baseHalf = 0.42 * mastScale;
+    const topHalf = 0.14 * mastScale;
+    const hTower = Math.max(2.0, hVis - 0.18);
+    const pts: number[] = [];
+    const pushSeg = (a: [number, number, number], b: [number, number, number]) => {
+      pts.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+    };
+    const ringAt = (frac: number): [number, number, number][] => {
+      const y = 0.16 + frac * hTower;
+      const hw = baseHalf + (topHalf - baseHalf) * frac;
+      return [
+        [-hw, y, -hw],
+        [hw, y, -hw],
+        [hw, y, hw],
+        [-hw, y, hw],
+      ];
+    };
+    for (let lv = 0; lv < levels; lv++) {
+      const r0 = ringAt(lv / levels);
+      const r1 = ringAt((lv + 1) / levels);
+      for (let i = 0; i < 4; i++) {
+        const ni = (i + 1) % 4;
+        // Montantes inclinados de esquina
+        pushSeg(r0[i], r1[i]);
+        // Travesaños horizontales
+        pushSeg(r1[i], r1[ni]);
+        // Diagonales en X por cara
+        pushSeg(r0[i], r1[ni]);
+        pushSeg(r0[ni], r1[i]);
+      }
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    return geom;
+  }, [hVis, mastScale]);
+
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     if (!onSelect) return;
     e.stopPropagation();
@@ -155,30 +194,28 @@ export const RadioStationAssembly: React.FC<StationProps> = React.memo(({
 
   return (
     <group position={[xPos, 0, 0]} onClick={handleClick}>
+      {/* Base de concreto estructural */}
+      <mesh position={[0, 0.08, 0]} receiveShadow castShadow>
+        <boxGeometry args={[1.05 * mastScale, 0.16, 1.05 * mastScale]} />
+        <meshStandardMaterial color="#64748b" metalness={0.18} roughness={0.78} />
+      </mesh>
+
       {/* Zapata anclada con cartelas y pernos (Blender GLB) */}
-      <GlbErrorBoundary
-        fallback={
-          <mesh position={[0, 0.08, 0]} receiveShadow castShadow>
-            <boxGeometry args={[0.68 * mastScale, 0.16, 0.68 * mastScale]} />
-            <meshStandardMaterial color="#94a3b8" metalness={0.35} roughness={0.65} />
-          </mesh>
-        }
-      >
+      <GlbErrorBoundary fallback={null}>
         <Suspense fallback={null}>
           <BlenderFootingGltf mastScale={mastScale} />
         </Suspense>
       </GlbErrorBoundary>
 
-      {/* Mástil tubular galvanizado ajustado a altura visual hVis */}
-      <mesh position={[0, hVis * 0.5 + 0.15, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[mastRadius, mastRadius * 1.08, hVis + 0.3, 24]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.82} roughness={0.28} />
-      </mesh>
+      {/* Torre metálica reticulada (celosía de 4 patas + arriostramiento X) */}
+      <lineSegments geometry={latticeGeometry}>
+        <lineBasicMaterial color="#64748b" />
+      </lineSegments>
 
-      {/* Bajante coaxial paralelo al mástil */}
-      <mesh position={[-facingDir * (mastRadius * 1.25), hVis * 0.5 + 0.08, 0]}>
-        <cylinderGeometry args={[mastRadius * 0.18, mastRadius * 0.18, hVis, 10]} />
-        <meshStandardMaterial color="#1e293b" metalness={0.45} roughness={0.5} />
+      {/* Mástil central de soporte al cabezal */}
+      <mesh position={[0, hVis * 0.5 + 0.12, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[mastRadius * 0.72, mastRadius * 0.85, hVis + 0.24, 16]} />
+        <meshStandardMaterial color="#94a3b8" metalness={0.82} roughness={0.28} />
       </mesh>
 
       {/* Anillo identificador superior Tx / Rx */}

@@ -192,6 +192,7 @@ export const ExperimentsPage: React.FC = () => {
                   <tr>
                     <th style={{ width: 28 }}>Comp.</th>
                     <th>Nombre</th>
+                    <th>Estado</th>
                     <th>b [m]</th>
                     <th>Mₘᵢₙ v0</th>
                     <th>p apl.</th>
@@ -199,8 +200,12 @@ export const ExperimentsPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {experiments.map((exp) => (
-                    <tr key={exp.id} style={{ background: activeExperimentId === exp.id ? '#eef6fc' : undefined }}>
+                  {experiments.map((exp) => {
+                    const mMin = exp.metricas.M_min_v0_dB;
+                    const badgeClass = mMin < 0 ? 'hz-badge-crit' : mMin < 3 ? 'hz-badge-warn' : 'hz-badge-ok';
+                    const badgeLabel = mMin < 0 ? 'Obstruido' : mMin < 3 ? 'Crítico' : 'Libre';
+                    return (
+                    <tr key={exp.id} style={{ background: activeExperimentId === exp.id ? 'var(--hz-bg-active)' : undefined }}>
                       <td>
                         <input
                           type="checkbox"
@@ -214,7 +219,7 @@ export const ExperimentsPage: React.FC = () => {
                             type="text"
                             value={editingName}
                             autoFocus
-                            style={{ width: '100%', fontSize: 11.5, padding: '2px 4px', border: '1px solid #0d2b45', borderRadius: 3 }}
+                            style={{ width: '100%', fontSize: 11.5, padding: '2px 4px', border: '1px solid var(--accent-primary)', borderRadius: 3 }}
                             onChange={(e) => setEditingName(e.target.value)}
                             onBlur={() => {
                               void renameExperiment(exp.id, editingName).then(reload);
@@ -231,6 +236,7 @@ export const ExperimentsPage: React.FC = () => {
                           <strong>{exp.nombre}</strong>
                         )}
                       </td>
+                      <td><span className={`hz-badge ${badgeClass}`}>{badgeLabel}</span></td>
                       <td>{fmt(exp.params.b, 3)}</td>
                       <td>{fmt(exp.metricas.M_min_v0_dB, 2)} dB</td>
                       <td>{fmt(exp.metricas.p_final_dB, 2)} dB</td>
@@ -280,7 +286,8 @@ export const ExperimentsPage: React.FC = () => {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

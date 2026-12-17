@@ -122,6 +122,8 @@ export const RadioLink3DPanel: React.FC = () => {
   const clipWarnRef = useRef<HTMLSpanElement | null>(null);
   const statusDomRef = useRef<HTMLSpanElement | null>(null);
   const hLiveDomRef = useRef<HTMLSpanElement | null>(null);
+  const calloutDomRef = useRef<HTMLDivElement | null>(null);
+  const calloutHRef = useRef<HTMLSpanElement | null>(null);
 
   const lp = useHorizonStore((s) => s.simData?.link_profile);
   const params = useHorizonStore((s) => s.params);
@@ -363,25 +365,44 @@ export const RadioLink3DPanel: React.FC = () => {
           clipWarnRef={clipWarnRef}
           statusDomRef={statusDomRef}
           hLiveDomRef={hLiveDomRef}
+          calloutDomRef={calloutDomRef}
+          calloutHRef={calloutHRef}
         />
 
+        {/* Callout técnico proyectado en 2D junto a la cota vertical de obstrucción */}
         <div
+          ref={calloutDomRef}
+          className="hz-3d-callout"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            zIndex: 12,
+            opacity: 0,
+            transition: 'opacity 0.12s ease',
+          }}
+        >
+          <div className="hz-3d-callout-title">Obstrucción:</div>
+          <div>
+            <strong ref={calloutHRef}>h(t) = +{fmt(params.b, 3)} m</strong>
+          </div>
+          <div style={{ opacity: 0.88 }}>0,6 F₁ = {lp ? fmt(lp.clearance_60_m, 3) : '0,456'} m</div>
+        </div>
+
+        <div
+          className="hz-3d-hud"
           style={{
             position: 'absolute',
             top: 10,
             left: 10,
-            background: 'rgba(13, 20, 30, 0.88)',
-            border: '1px solid #334a66',
-            borderRadius: 3,
-            padding: '4px 9px',
+            padding: '5px 9px',
             pointerEvents: 'none',
-            backdropFilter: 'blur(4px)',
           }}
         >
-          <span ref={statusDomRef} className="tabular" style={{ fontSize: 11, fontWeight: 600, color: '#38bdf8' }}>
+          <span ref={statusDomRef} className="tabular" style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent-primary)' }}>
             Trayectoria directa libre
           </span>
-          <div className="tabular" style={{ marginTop: 4, color: '#b7c9dd', fontSize: 10, letterSpacing: '0.03em' }}>
+          <div className="tabular" style={{ marginTop: 3, color: 'var(--text-secondary)', fontSize: 10, letterSpacing: '0.03em' }}>
             ESCALA VISUAL · equipos ×{equipScale} · altura ×{scaleEy}
           </div>
         </div>
@@ -558,28 +579,25 @@ export const RadioLink3DPanel: React.FC = () => {
         )}
 
         <div
-          className="tabular"
+          className="tabular hz-3d-hud"
           style={{
             position: 'absolute',
             left: 10,
             bottom: 10,
             maxWidth: 'calc(100% - 140px)',
-            background: 'rgba(13, 20, 30, 0.88)',
-            border: '1px solid #334a66',
-            borderRadius: 3,
             padding: '5px 9px',
             fontSize: 10.5,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             pointerEvents: 'none',
             lineHeight: 1.4,
           }}
         >
           <div>
             d = {lp ? fmt(lp.d_m, 0) : '—'} m · F₁ = {lp ? fmt(lp.F1_mid_m, 3) : '—'} m · 0,6 F₁ ={' '}
-            {lp ? fmt(lp.clearance_60_m, 3) : '—'} m · <span ref={hLiveDomRef} style={{ color: '#38bdf8', fontWeight: 700 }}>h(t) = —</span> · Ey={scaleEy}× · <span ref={fpsElRef}>En espera</span>
-            <span ref={clipWarnRef} style={{ marginLeft: 8, color: '#f87171', fontWeight: 600 }} />
+            {lp ? fmt(lp.clearance_60_m, 3) : '—'} m · <span ref={hLiveDomRef} style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>h(t) = —</span> · Ey={scaleEy}× · <span ref={fpsElRef}>En espera</span>
+            <span ref={clipWarnRef} style={{ marginLeft: 8, color: 'var(--series-threshold)', fontWeight: 600 }} />
           </div>
-          <div style={{ fontSize: 9.5, color: '#93a4ba' }}>
+          <div style={{ fontSize: 9.5, color: 'var(--text-secondary)' }}>
             Geometría RF física (100 % y 60 % de Fresnel, sin campos EM ni Ray Tracing) · Clic en objeto para inspeccionar
           </div>
         </div>

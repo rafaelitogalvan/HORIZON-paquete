@@ -7,15 +7,18 @@ import {
   HelpCircle,
   Maximize,
   Minimize,
+  Moon,
   MoreHorizontal,
   PanelLeft,
   Save,
   SlidersHorizontal,
+  Sun,
 } from 'lucide-react';
 import { findRouteDef } from '../config/routes';
 import { saveExperiment } from '../lib/experimentDb';
 import { fmt } from '../lib/format';
 import { useHorizonStore } from '../store/useHorizonStore';
+import { useThemeStore } from '../store/useThemeStore';
 
 interface TopHeaderProps {
   onExportCsv: () => void;
@@ -43,6 +46,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     activeExperimentName,
   } = useHorizonStore();
   const [savedFlag, setSavedFlag] = useState(false);
+  const theme = useThemeStore((s) => s.theme);
+  const toggleTheme = useThemeStore((s) => s.toggleTheme);
 
   const handleQuickSave = async () => {
     if (!simData) return;
@@ -185,6 +190,22 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
+
+        <button
+          type="button"
+          className="hz-theme-switch"
+          onClick={toggleTheme}
+          title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+          aria-label="Cambiar tema claro u oscuro"
+          aria-pressed={theme === 'light'}
+        >
+          <span className={`hz-theme-opt ${theme === 'light' ? 'active' : ''}`} aria-hidden="true">
+            <Sun size={12} />
+          </span>
+          <span className={`hz-theme-opt ${theme === 'dark' ? 'active' : ''}`} aria-hidden="true">
+            <Moon size={12} />
+          </span>
+        </button>
 
         <button
           type="button"

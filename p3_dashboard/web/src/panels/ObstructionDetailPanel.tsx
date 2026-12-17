@@ -4,6 +4,7 @@ import { fmt } from '../lib/format';
 import { interpSeries } from '../lib/simClock';
 import { useClockStore } from '../store/useClockStore';
 import { useHorizonStore } from '../store/useHorizonStore';
+import { useThemeStore } from '../store/useThemeStore';
 
 /**
  * Escena técnica de detalle sincronizada del fenómeno de obstrucción en s = s_obs.
@@ -11,6 +12,8 @@ import { useHorizonStore } from '../store/useHorizonStore';
  * la penetración dinámica del obstáculo h(t) y un osciloscopio sincronizado de M(t).
  */
 export const ObstructionDetailPanel: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+  const theme = useThemeStore((s) => s.theme);
+  const isDark = theme === 'dark';
   const tSim = useClockStore((s) => s.tSim);
   const lp = useHorizonStore((s) => s.simData?.link_profile);
   const pw = useHorizonStore((s) => s.simData?.v0_lenses.piecewise);
@@ -71,19 +74,18 @@ export const ObstructionDetailPanel: React.FC<{ compact?: boolean }> = ({ compac
       style={{
         width: '100%',
         flexShrink: 0,
-        background: '#111a26',
-        borderLeft: '1px solid #263447',
+        background: 'var(--bg-panel)',
         display: 'flex',
         flexDirection: 'column',
-        color: '#e6edf6',
+        color: 'var(--text-primary)',
         overflowY: 'auto',
       }}
     >
       <div
         style={{
           padding: '7px 10px',
-          background: '#0d141e',
-          borderBottom: '1px solid #263447',
+          background: 'var(--bg-elevated)',
+          borderBottom: '1px solid var(--border-subtle)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -91,7 +93,7 @@ export const ObstructionDetailPanel: React.FC<{ compact?: boolean }> = ({ compac
           fontWeight: 700,
           letterSpacing: '0.45px',
           textTransform: 'uppercase',
-          color: '#7dd3fc',
+          color: 'var(--accent-primary)',
         }}
       >
         <span>Detalle transversal · s = {lp ? fmt(lp.obstacle_x_m, 0) : '100'} m</span>
@@ -111,8 +113,8 @@ export const ObstructionDetailPanel: React.FC<{ compact?: boolean }> = ({ compac
       </div>
 
       {/* Sección transversal CAD sincronizada */}
-      <div style={{ padding: compact ? '6px 7px 4px' : '8px 8px 4px', background: '#142030', borderBottom: '1px solid #2c4155' }}>
-        <svg viewBox={`0 0 264 ${svgH}`} width="100%" style={{ display: 'block', background: 'radial-gradient(circle at 50% 50%, #1c2e43 0%, #0e1723 100%)', border: '1px solid #2c4155', borderRadius: 3 }}>
+      <div style={{ padding: compact ? '6px 7px 4px' : '8px 8px 4px', background: 'var(--bg-panel)', borderBottom: '1px solid var(--border-subtle)' }}>
+        <svg viewBox={`0 0 264 ${svgH}`} width="100%" style={{ display: 'block', background: isDark ? 'radial-gradient(circle at 50% 50%, #1c2e43 0%, #0e1723 100%)' : 'radial-gradient(circle at 50% 50%, #ffffff 0%, #f1f5f9 100%)', border: '1px solid var(--border-subtle)', borderRadius: 3 }}>
           <defs>
             <clipPath id="hzF1Clip">
               <circle cx={cx} cy={cy} r={r1Px} />
@@ -184,44 +186,44 @@ export const ObstructionDetailPanel: React.FC<{ compact?: boolean }> = ({ compac
       </div>
 
       {/* Lecturas instantáneas sincronizadas */}
-      <div style={{ padding: compact ? '6px 8px' : '8px 10px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, borderBottom: '1px solid #2c4155', fontSize: 11 }}>
-        <div style={{ background: '#0b1119', border: '1px solid #223044', borderRadius: 3, padding: '4px 6px' }}>
-          <div style={{ fontSize: 9, color: '#a5b6c8', textTransform: 'uppercase' }}>Despeje h(t)</div>
+      <div style={{ padding: compact ? '6px 8px' : '8px 10px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5, borderBottom: '1px solid var(--border-subtle)', fontSize: 11 }}>
+        <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '4px 6px' }}>
+          <div style={{ fontSize: 9, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Despeje h(t)</div>
           <div className="tabular" style={{ fontSize: 12.5, fontWeight: 700, color: obsColor }}>
             {hNow >= 0 ? '+' : ''}{fmt(hNow, 3)} m
           </div>
         </div>
-        <div style={{ background: '#0b1119', border: '1px solid #223044', borderRadius: 3, padding: '4px 6px' }}>
-          <div style={{ fontSize: 9, color: '#a5b6c8', textTransform: 'uppercase' }}>Razón h / F₁</div>
-          <div className="tabular" style={{ fontSize: 12.5, fontWeight: 700, color: '#e7eff7' }}>
+        <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '4px 6px' }}>
+          <div style={{ fontSize: 9, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Razón h / F₁</div>
+          <div className="tabular" style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>
             {fmt(clearanceRatio * 100, 1)} %
           </div>
         </div>
-        <div style={{ background: '#0b1119', border: '1px solid #223044', borderRadius: 3, padding: '4px 6px' }}>
-          <div style={{ fontSize: 9, color: '#a5b6c8', textTransform: 'uppercase' }}>Margen M(t)</div>
-          <div className="tabular" style={{ fontSize: 12.5, fontWeight: 700, color: mNow < 0 ? '#ef525e' : '#28c889' }}>
+        <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '4px 6px' }}>
+          <div style={{ fontSize: 9, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Margen M(t)</div>
+          <div className="tabular" style={{ fontSize: 12.5, fontWeight: 700, color: mNow < 0 ? '#ef525e' : '#10b981' }}>
             {fmt(mNow, 2)} dB
           </div>
         </div>
-        <div style={{ background: '#0b1119', border: '1px solid #223044', borderRadius: 3, padding: '4px 6px' }}>
-          <div style={{ fontSize: 9, color: '#a5b6c8', textTransform: 'uppercase' }}>Potencia x(t)</div>
-          <div className="tabular" style={{ fontSize: 12.5, fontWeight: 700, color: '#56d8c1' }}>
+        <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 3, padding: '4px 6px' }}>
+          <div style={{ fontSize: 9, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Potencia x(t)</div>
+          <div className="tabular" style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--accent-primary)' }}>
             {fmt(xNow, 4)}
           </div>
         </div>
       </div>
 
       {/* Mini osciloscopio sincronizado de M(t) */}
-      <div style={{ padding: compact ? '6px 8px' : '8px 10px', borderBottom: compact ? 'none' : '1px solid #2c4155' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, color: '#a5b6c8', marginBottom: 3 }}>
+      <div style={{ padding: compact ? '6px 8px' : '8px 10px', borderBottom: compact ? 'none' : '1px solid var(--border-subtle)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, color: 'var(--text-secondary)', marginBottom: 3 }}>
           <span>RESPUESTA FILTRADA M(t)</span>
-          <span className="tabular" style={{ color: '#18b9ef' }}>t = {fmt(tSim, 2)} s · 0 dB</span>
+          <span className="tabular" style={{ color: 'var(--accent-primary)' }}>t = {fmt(tSim, 2)} s · 0 dB</span>
         </div>
-        <svg viewBox="0 0 236 58" width="100%" style={{ display: 'block', background: '#0b1119', border: '1px solid #223044', borderRadius: 3 }}>
-          <line x1="0" y1={sparkZeroY} x2="236" y2={sparkZeroY} stroke="#ef525e" strokeWidth="0.9" strokeDasharray="3 2" />
-          <text x="4" y={Math.max(10, sparkZeroY - 3)} fill="#ef525e" fontSize="8" fontFamily="Consolas, monospace">0 dB</text>
-          {sparkPath && <polyline points={sparkPath} fill="none" stroke="#18b9ef" strokeWidth="1.6" />}
-          <line x1={cursorX} y1="0" x2={cursorX} y2="58" stroke="#f4b544" strokeWidth="1.3" />
+        <svg viewBox="0 0 236 58" width="100%" style={{ display: 'block', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 3 }}>
+          <line x1="0" y1={sparkZeroY} x2="236" y2={sparkZeroY} stroke="#ef4444" strokeWidth="0.9" strokeDasharray="3 2" />
+          <text x="4" y={Math.max(10, sparkZeroY - 3)} fill="#ef4444" fontSize="8" fontFamily="Consolas, monospace">0 dB</text>
+          {sparkPath && <polyline points={sparkPath} fill="none" stroke={isDark ? '#38bdf8' : '#0284c7'} strokeWidth="1.6" />}
+          <line x1={cursorX} y1="0" x2={cursorX} y2="58" stroke="#f59e0b" strokeWidth="1.3" />
         </svg>
       </div>
 
