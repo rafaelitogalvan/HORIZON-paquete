@@ -2,6 +2,18 @@
 
 Todos los cambios relevantes del paquete se documentan con razón científica explícita y evidencia verificable.
 
+## [2.0.0] - 2026-12-17 (`HORIZON RF Dynamics Studio v2.0.0` · Frontend Engineering Redesign)
+### Cambiado
+- **Reconstrucción integral de arquitectura frontend:** reemplazo del diseño multipanel apretado de v1.4 por páginas independientes enrutadas mediante `react-router-dom` (`/radioenlace-3d`, `/perfil-2d`, `/arquitectura`, `/respuesta-temporal`, `/comparacion`, `/contraste-26ghz`, `/apc`, `/estabilidad`, `/planos-fase`, `/bifurcaciones`, `/atlas`, `/superficies-3d`, `/optimizacion`, `/laboratorio`, `/sensibilidad-mc`, `/experimentos`, `/multipanel`).
+- **Barra lateral jerárquica y plegable (`NavRail`):** 6 categorías técnicas (`Geometría y Sistema`, `Simulación y Contraste`, `Control y Dinámica`, `Regímenes y Síntesis`, `Experimentación`, `Espacio Avanzado`) con colapso automático a `52 px` en pantallas medianas (`<= 1440 px`).
+- **Visor 3D protagonista (`Radioenlace 3D`):** ocupa más del `77 %` del área útil de la ventana cuando el inspector derecho está cerrado, con cinta única de herramientas CAD (`Capas` y `Escala` en menús desplegables), 7 cámaras preconfiguradas, medición punto a punto y ensambles paramétricos `LatheGeometry` + `TubeGeometry` con materiales PBR (antena parabólica, shroud, radomo, ODU, guía de onda, mástil y placa base).
+- **Inspector de parámetros contextual y superpuesto (`ParameterDrawer`):** cerrado por defecto al abrir, redimensionable en escritorio y convertido automáticamente en cajón flotante (`position: fixed`) en anchos `<= 1279 px` para no comprimir gráficas ni la escena 3D.
+- **Reasignación por página de vistas científicas:** páginas dedicadas para `Estabilidad`, `Planos de fase y telaraña`, `Superficies 3D`, `Optimización y Pareto`, `Laboratorio y Validación`, `Sensibilidad y Monte Carlo`, `Experimentos` y `Estación multipanel` opcional en Dockview.
+- **Refinamiento gráfico y de nodos:** espaciado ampliado entre bloques funcionales en `FunctionalDiagramPanel` y márgenes ajustados en `PerformanceRadarPanel` para eliminar superposiciones.
+
+### Conservado
+- Núcleo científico `HORIZON-Core v1.1.0` (`p1_modelo/`), API FastAPI (`p3_dashboard/backend/api_fastapi.py`), mediciones de KU Leuven a 26 GHz y las 12 baterías de pruebas Python sin modificaciones matemáticas.
+
 ## [1.4.0] - 2026-12-17 (`HORIZON RF Dynamics Studio v1.4.0` · Professional Engineering Release)
 ### Añadido
 - **Subpáginas especializadas (100 % del área de trabajo) y atajos de teclado:** menú unificado en `Distribuciones` con 14 vistas individuales (`Escena 3D CAD`, `Arquitectura funcional`, `Respuesta temporal`, `Comparación de modelos`, `Contraste 26 GHz`, `Lazo APC`, `Telaraña y estroboscópico`, `Bifurcación flip`, `Atlas de regímenes y superficies`, `Optimización y Pareto`, `Laboratorio`, `Validación matemática`, `Análisis M&S`, `Radar de desempeño`), sincronizadas con la navegación superior y atajos (`Alt+1..7`, `Espacio`, `F`, `Ctrl+E`, `Ctrl+B`, `?`).

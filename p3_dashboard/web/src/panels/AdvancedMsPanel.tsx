@@ -9,10 +9,17 @@ import { useHorizonStore } from '../store/useHorizonStore';
 
 type MsTab = 'sensibilidad' | 'optimizacion_robusta' | 'fronteras' | 'tres_modelos' | 'controlador' | 'trazabilidad';
 
-export const AdvancedMsPanel: React.FC = () => {
+export const AdvancedMsPanel: React.FC<{ initialTab?: MsTab; singleTabMode?: boolean }> = ({
+  initialTab = 'sensibilidad',
+  singleTabMode = false,
+}) => {
   const params = useHorizonStore((s) => s.params);
   const paramsSignature = useHorizonStore((s) => s.paramsSignature);
-  const [tab, setTab] = useState<MsTab>('sensibilidad');
+  const [tab, setTab] = useState<MsTab>(initialTab);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
   const [seed, setSeed] = useState<number>(2026);
   const [nMc, setNMc] = useState<number>(120);
   const [rangePct, setRangePct] = useState<number>(15);
@@ -286,7 +293,7 @@ export const AdvancedMsPanel: React.FC = () => {
     <div className="hz-panel">
       <div className="hz-panel-toolbar">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-          {(
+          {!singleTabMode && (
             [
               ['sensibilidad', 'Sensibilidad y MC'],
               ['optimizacion_robusta', 'Optimización robusta'],
@@ -305,6 +312,15 @@ export const AdvancedMsPanel: React.FC = () => {
               {label}
             </button>
           ))}
+          {singleTabMode && (
+            <span style={{ fontSize: 12, fontWeight: 600, color: '#0d2b45' }}>
+              {tab === 'optimizacion_robusta'
+                ? 'Optimización robusta bajo incertidumbre paramétrica'
+                : tab === 'trazabilidad'
+                  ? 'Trazabilidad analítica frente a numérica'
+                  : 'Sensibilidad global (OAT) y análisis Monte Carlo'}
+            </span>
+          )}
         </div>
 
         <button
@@ -378,7 +394,7 @@ export const AdvancedMsPanel: React.FC = () => {
             )}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, minHeight: 240, flex: 1, padding: 6 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 10, minHeight: 340, flex: 1, padding: 8 }}>
             <PlotFrame title="Ranking de influencia (OAT + correlación MC)" filename="HORIZON_sensibilidad_global">
               <ScientificPlot data={sensPlot.data} layout={sensPlot.layout} />
             </PlotFrame>

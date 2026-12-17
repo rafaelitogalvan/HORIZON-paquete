@@ -1,6 +1,6 @@
-/* HORIZON · Tokens de diseño de ingeniería (Onshape / SimScale / MATLAB) */
+/* HORIZON v2.0 · Sistema de diseño de estación de trabajo RF y simulación científica */
 :root {
-  --hz-bg-canvas: #f5f7fa;
+  --hz-bg-canvas: #f1f5f9;
   --hz-bg-surface: #ffffff;
   --hz-bg-subtle: #f8fafc;
   --hz-bg-hover: #edf2f7;
@@ -12,18 +12,18 @@
   --hz-text-secondary: #475569;
   --hz-text-muted: #64748b;
 
-  /* Azul petróleo reservado para identidad y navegación */
+  /* Azul marino institucional HORIZON */
   --hz-brand: #0d2b45;
   --hz-brand-hover: #143d61;
   --hz-brand-soft: #e6f0f7;
 
-  /* Paleta científica reservada para variables y fenómenos */
+  /* Paleta científica */
   --hz-sci-blue: #0072bd;
   --hz-sci-orange: #d95319;
   --hz-sci-gold: #edb120;
   --hz-sci-purple: #7e2f8e;
   --hz-sci-green: #008073;
-  --hz-sci-red: #c0392b;
+  --hz-sci-red: #a2142f;
 
   --hz-radius-sm: 4px;
   --hz-radius-md: 6px;
@@ -55,88 +55,91 @@ html, body, #root {
   font-family: var(--hz-font-mono);
 }
 
-/* Shell principal moderno */
-.hz-app {
+/* Shell de escritorio v2.0 */
+.hz-shell {
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
+  overflow: hidden;
 }
 
-/* Barra superior única y limpia (5 espacios + acciones discretas) */
-.hz-header {
+.hz-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 44px;
-  padding: 0 14px;
+  height: 42px;
+  padding: 0 12px;
   background: var(--hz-bg-surface);
-  border-bottom: 1px solid var(--hz-border);
-  gap: 12px;
+  border-bottom: 1px solid var(--hz-border-strong);
+  gap: 10px;
   flex-shrink: 0;
+  z-index: 30;
+}
+
+.hz-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .hz-brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-weight: 700;
   font-size: 13.5px;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.35px;
   color: var(--hz-brand);
   white-space: nowrap;
+  text-decoration: none;
 }
 
-.hz-nav {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.hz-nav-btn {
+.hz-breadcrumb {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 11px;
-  border: 1px solid transparent;
-  border-radius: var(--hz-radius-sm);
-  background: transparent;
+  font-size: 12px;
   color: var(--hz-text-secondary);
-  font-family: var(--hz-font-sans);
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.hz-nav-btn:hover {
-  background: var(--hz-bg-hover);
+.hz-breadcrumb strong {
   color: var(--hz-text);
-}
-
-.hz-nav-btn.active {
-  background: var(--hz-brand);
-  color: #ffffff;
   font-weight: 600;
 }
 
-.hz-header-actions {
+.hz-topbar-right {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
 }
 
+.hz-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  background: var(--hz-bg-subtle);
+  border: 1px solid var(--hz-border);
+  border-radius: var(--hz-radius-sm);
+  font-size: 11.5px;
+  color: var(--hz-text-secondary);
+  white-space: nowrap;
+}
+
+/* Botones técnicos */
 .hz-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 28px;
-  padding: 0 9px;
+  padding: 0 10px;
   border: 1px solid var(--hz-border-strong);
   border-radius: var(--hz-radius-sm);
   background: var(--hz-bg-surface);
@@ -149,9 +152,14 @@ html, body, #root {
   transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
-.hz-btn:hover {
+.hz-btn:hover:not(:disabled) {
   background: var(--hz-bg-hover);
   border-color: #94a3b8;
+}
+
+.hz-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
 }
 
 .hz-btn-primary {
@@ -160,7 +168,7 @@ html, body, #root {
   color: #ffffff;
 }
 
-.hz-btn-primary:hover {
+.hz-btn-primary:hover:not(:disabled) {
   background: var(--hz-brand-hover);
   border-color: var(--hz-brand-hover);
 }
@@ -171,62 +179,190 @@ html, body, #root {
   justify-content: center;
 }
 
-/* Cuerpo: Área Dockview + Panel lateral de parámetros plegable */
-.hz-body {
+/* Área central: Rail izquierdo + Contenido principal + Inspector derecho */
+.hz-workspace {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
   overflow: hidden;
 }
 
-.hz-dock-host {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  position: relative;
-}
-
-.hz-sidebar {
-  width: 288px;
+/* Barra lateral de navegación jerárquica (Rail) */
+.hz-rail {
+  width: 228px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   background: var(--hz-bg-surface);
-  border-left: 1px solid var(--hz-border);
+  border-right: 1px solid var(--hz-border-strong);
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: width 0.14s ease;
+  z-index: 40;
+}
+
+.hz-rail.collapsed {
+  width: 52px;
+}
+
+.hz-rail-section {
+  padding: 8px 6px 4px;
+}
+
+.hz-rail-cat {
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--hz-text-muted);
+  white-space: nowrap;
+}
+
+.hz-rail-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 9px;
+  margin-bottom: 1px;
+  border: 1px solid transparent;
+  border-radius: var(--hz-radius-sm);
+  background: transparent;
+  color: var(--hz-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.hz-rail.collapsed .hz-rail-link {
+  justify-content: center;
+  padding: 7px 0;
+}
+
+.hz-rail-link:hover {
+  background: var(--hz-bg-hover);
+  color: var(--hz-text);
+}
+
+.hz-rail-link.active {
+  background: var(--hz-brand-soft);
+  border-color: #bfd7ea;
+  color: var(--hz-brand);
+  font-weight: 600;
+}
+
+/* Contenido principal de cada página */
+.hz-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--hz-bg-canvas);
   overflow: hidden;
 }
 
-.hz-sidebar-header {
+/* Páginas llenas (3D, gráficas principales) vs páginas con scroll vertical natural */
+.hz-page-fill {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hz-page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hz-card {
+  background: var(--hz-bg-surface);
+  border: 1px solid var(--hz-border-strong);
+  border-radius: var(--hz-radius-md);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.hz-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 36px;
-  padding: 0 12px;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--hz-bg-subtle);
   border-bottom: 1px solid var(--hz-border);
   font-size: 12px;
   font-weight: 600;
   color: var(--hz-brand);
 }
 
+.hz-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Inspector contextual derecho (acoplado >=1280px, superpuesto <1280px) */
+.hz-inspector-backdrop {
+  display: none;
+}
+
+.hz-sidebar {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--hz-bg-surface);
+  border-left: 1px solid var(--hz-border-strong);
+  overflow: hidden;
+  z-index: 50;
+}
+
+.hz-resize-handle {
+  position: absolute;
+  left: -3px;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 55;
+}
+
+.hz-resize-handle:hover {
+  background: rgba(13, 43, 69, 0.16);
+}
+
+.hz-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  padding: 0 12px;
+  background: var(--hz-bg-subtle);
+  border-bottom: 1px solid var(--hz-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hz-brand);
+  flex-shrink: 0;
+}
+
 .hz-sidebar-scroll {
   flex: 1;
   overflow-y: auto;
   padding: 10px 12px;
-}
-
-.hz-section-title {
-  margin: 12px 0 6px 0;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--hz-border);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--hz-text-muted);
-}
-
-.hz-section-title:first-child {
-  margin-top: 2px;
 }
 
 .hz-param {
@@ -253,7 +389,7 @@ html, body, #root {
 }
 
 .hz-num-input {
-  width: 68px;
+  width: 66px;
   height: 24px;
   padding: 0 6px;
   border: 1px solid var(--hz-border-strong);
@@ -279,7 +415,6 @@ html, body, #root {
   min-width: 24px;
 }
 
-/* Radix Slider personalizado */
 .hz-slider-root {
   position: relative;
   display: flex;
@@ -315,120 +450,10 @@ html, body, #root {
   cursor: pointer;
 }
 
-.hz-slider-thumb:focus {
-  outline: 2px solid var(--hz-brand-soft);
-}
-
-/* Panel interno dentro de Dockview */
-.hz-panel {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  background: var(--hz-bg-surface);
-  overflow: hidden;
-}
-
-.hz-panel-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  background: var(--hz-bg-subtle);
-  border-bottom: 1px solid var(--hz-border);
-  font-size: 12px;
-  flex-shrink: 0;
-}
-
-.hz-panel-body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 8px;
-}
-
-/* Marco común de figuras científicas (PlotFrame) */
-.hz-plot-frame {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  background: var(--hz-bg-surface);
-  overflow: hidden;
-}
-
-.hz-plot-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 30px;
-  padding: 2px 10px;
-  border-bottom: 1px solid var(--hz-border);
-  background: var(--hz-bg-surface);
-  flex-shrink: 0;
-}
-
-.hz-plot-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--hz-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.hz-plot-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex-shrink: 0;
-}
-
-.hz-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 22px;
-  min-width: 24px;
-  padding: 0 5px;
-  border: 1px solid var(--hz-border);
-  border-radius: var(--hz-radius-sm);
-  background: var(--hz-bg-subtle);
-  color: var(--hz-text-secondary);
-  font-family: var(--hz-font-sans);
-  font-size: 10.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.hz-icon-btn:hover {
-  background: var(--hz-bg-hover);
-  color: var(--hz-text);
-  border-color: var(--hz-border-strong);
-}
-
-.hz-plot-host {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.hz-plot-inner {
-  position: absolute;
-  inset: 4px;
-}
-
-/* Grupos plegables de parámetros */
 .hz-param-group {
   border-bottom: 1px solid var(--hz-border);
-  padding-bottom: 4px;
-  margin-bottom: 6px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .hz-param-summary {
@@ -436,8 +461,8 @@ html, body, #root {
   align-items: center;
   justify-content: space-between;
   padding: 5px 2px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 10.5px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.4px;
   color: var(--hz-text-secondary);
@@ -460,13 +485,135 @@ html, body, #root {
   content: '▸';
 }
 
-.hz-plot-fill {
+/* Toolbars y contenedores científicos */
+.hz-panel {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
-  min-height: 220px;
+  background: var(--hz-bg-surface);
+  overflow: hidden;
 }
 
-/* Tablas técnicas limpias sin desbordamiento */
+.hz-panel-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--hz-bg-surface);
+  border-bottom: 1px solid var(--hz-border);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.hz-metrics-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px;
+  background: var(--hz-bg-subtle);
+  border-bottom: 1px solid var(--hz-border);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.hz-metric-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.hz-metric-label {
+  color: var(--hz-text-muted);
+  font-size: 11.5px;
+}
+
+.hz-metric-val {
+  font-family: var(--hz-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--hz-text);
+}
+
+/* Marco común de figuras científicas (PlotFrame) */
+.hz-plot-frame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--hz-bg-surface);
+  overflow: hidden;
+}
+
+.hz-plot-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  padding: 3px 10px;
+  border-bottom: 1px solid var(--hz-border);
+  background: var(--hz-bg-surface);
+  flex-shrink: 0;
+}
+
+.hz-plot-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hz-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hz-plot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.hz-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  min-width: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--hz-border);
+  border-radius: var(--hz-radius-sm);
+  background: var(--hz-bg-subtle);
+  color: var(--hz-text-secondary);
+  font-family: var(--hz-font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.hz-icon-btn:hover {
+  background: var(--hz-bg-hover);
+  color: var(--hz-text);
+  border-color: var(--hz-border-strong);
+}
+
+.hz-plot-host {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hz-plot-inner {
+  position: absolute;
+  inset: 4px;
+}
+
+/* Tablas técnicas */
 .hz-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -493,43 +640,6 @@ html, body, #root {
   line-height: 1.25;
 }
 
-.hz-table td.num {
-  font-family: var(--hz-font-mono);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-/* Resumen numérico en línea (no tarjetas gigantes) */
-.hz-metrics-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  padding: 6px 10px;
-  background: var(--hz-bg-subtle);
-  border-bottom: 1px solid var(--hz-border);
-  font-size: 12px;
-}
-
-.hz-metric-item {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.hz-metric-label {
-  color: var(--hz-text-muted);
-  font-size: 11.5px;
-}
-
-.hz-metric-val {
-  font-family: var(--hz-font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  color: var(--hz-text);
-}
-
-/* Select compacto */
 .hz-select {
   height: 26px;
   padding: 0 8px;
@@ -548,8 +658,8 @@ html, body, #root {
   border: 1px solid var(--hz-border-strong);
   border-radius: var(--hz-radius-md);
   padding: 4px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-  z-index: 900;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+  z-index: 950;
 }
 
 .hz-dropdown-item {
@@ -569,70 +679,42 @@ html, body, #root {
   color: var(--hz-brand);
 }
 
-/* Barra de línea de tiempo física global */
+/* Barra de línea de tiempo y estado */
 .hz-timeline-bar {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 34px;
-  padding: 4px 12px;
+  height: 36px;
+  padding: 0 12px;
   background: var(--hz-bg-surface);
-  border-top: 1px solid var(--hz-border);
+  border-top: 1px solid var(--hz-border-strong);
   flex-shrink: 0;
-  overflow-x: auto;
 }
 
 .hz-timeline-controls {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .hz-timeline-slider {
   flex: 1;
-  min-width: 110px;
+  min-width: 80px;
   accent-color: var(--hz-brand);
   cursor: pointer;
 }
 
-.hz-timeline-events {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.hz-event-chip {
-  height: 22px;
-  padding: 0 7px;
-  border: 1px solid var(--hz-border-strong);
-  border-radius: 999px;
-  background: var(--hz-bg-subtle);
-  color: var(--hz-text-secondary);
-  font-family: var(--hz-font-mono);
-  font-size: 10.5px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.hz-event-chip:hover {
-  background: var(--hz-brand-soft);
-  border-color: var(--hz-brand);
-  color: var(--hz-brand);
-}
-
-/* Barra inferior de estado discreta */
 .hz-statusbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 26px;
+  height: 22px;
   padding: 0 12px;
   background: var(--hz-brand);
   color: #e2e8f0;
   font-family: var(--hz-font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   flex-shrink: 0;
   gap: 12px;
 }
@@ -640,12 +722,50 @@ html, body, #root {
 .hz-status-group {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   overflow: hidden;
   white-space: nowrap;
 }
 
-/* Refinamiento de Dockview Light Theme (Onshape / SimScale limpio) */
+/* REGLA 3: en ventanas < 1280px (1024x768, 1080x900, 1280x720 est.) el inspector nunca empuja hacia abajo: es superpuesto */
+@media (max-width: 1279px) {
+  .hz-inspector-backdrop {
+    display: block;
+    position: fixed;
+    inset: 42px 0 58px 0;
+    background: rgba(15, 23, 42, 0.22);
+    z-index: 48;
+  }
+  .hz-sidebar {
+    position: fixed !important;
+    top: 42px;
+    bottom: 58px;
+    right: 0;
+    width: min(330px, 88vw) !important;
+    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.16);
+    z-index: 55;
+  }
+  .hz-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1120px) {
+  .hz-rail:not(.collapsed) {
+    position: fixed;
+    top: 42px;
+    bottom: 58px;
+    left: 0;
+    width: 236px;
+    box-shadow: 8px 0 24px rgba(15, 23, 42, 0.16);
+    z-index: 55;
+  }
+  .hz-status-pill {
+    display: none;
+  }
+}
+
+/* Dockview opcional para espacio Multipanel */
 .dockview-theme-light {
   --dv-paneview-header-border-color: var(--hz-border);
   --dv-tabs-and-actions-container-background-color: #eef2f6;
@@ -664,60 +784,9 @@ html, body, #root {
   --dv-tabs-container-scrollbar-color: var(--hz-border-strong);
 }
 
-.dockview-theme-light .dv-tabs-and-actions-container {
-  background-color: #eef2f6 !important;
-  border-bottom: 1px solid var(--hz-border) !important;
-}
-
-.dockview-theme-light .dv-tab {
-  background-color: #eef2f6 !important;
-  color: #475569 !important;
-  font-size: 12px;
-  font-weight: 500;
-}
-
 .dockview-theme-light .dv-tab.dv-active-tab {
   background-color: #ffffff !important;
   color: var(--hz-brand) !important;
   font-weight: 600;
   box-shadow: inset 0 2px 0 0 var(--hz-brand);
-}
-
-@media (max-width: 1480px) {
-  .hz-header {
-    padding: 0 8px;
-    gap: 6px;
-  }
-  .hz-brand span {
-    font-size: 12px;
-  }
-  .hz-nav-btn {
-    padding: 0 7px;
-    gap: 4px;
-    font-size: 11.5px;
-  }
-  .hz-btn {
-    padding: 0 7px;
-    gap: 4px;
-    font-size: 11.5px;
-  }
-}
-
-/* Responsive móvil / pantallas compactas */
-@media (max-width: 900px) {
-  .hz-body {
-    flex-direction: column;
-  }
-  .hz-sidebar {
-    width: 100%;
-    height: 230px;
-    border-left: none;
-    border-top: 1px solid var(--hz-border);
-  }
-  .hz-header {
-    padding: 0 8px;
-  }
-  .hz-brand span {
-    display: none;
-  }
 }

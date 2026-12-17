@@ -179,7 +179,7 @@ export const FunctionalDiagramPanel: React.FC = () => {
       {
         id: 'canal',
         type: 'simulinkBlock',
-        position: { x: 222, y: 26 },
+        position: { x: 256, y: 26 },
         data: {
           code: 'CH',
           title: 'Canal y guarda h = 0',
@@ -192,7 +192,7 @@ export const FunctionalDiagramPanel: React.FC = () => {
       {
         id: 'filtro',
         type: 'simulinkBlock',
-        position: { x: 428, y: 26 },
+        position: { x: 496, y: 26 },
         data: {
           code: 'LPF',
           title: 'Filtro de potencia',
@@ -205,7 +205,7 @@ export const FunctionalDiagramPanel: React.FC = () => {
       {
         id: 'margen',
         type: 'simulinkBlock',
-        position: { x: 634, y: 26 },
+        position: { x: 736, y: 26 },
         data: {
           code: 'MAR',
           title: 'Margen M(t)',
@@ -218,7 +218,7 @@ export const FunctionalDiagramPanel: React.FC = () => {
       {
         id: 'decision',
         type: 'simulinkBlock',
-        position: { x: 840, y: 26 },
+        position: { x: 976, y: 26 },
         data: {
           code: 'OP',
           title: 'Decisión operativa',
@@ -231,7 +231,7 @@ export const FunctionalDiagramPanel: React.FC = () => {
       {
         id: 'apc',
         type: 'simulinkBlock',
-        position: { x: 428, y: 146 },
+        position: { x: 496, y: 152 },
         data: {
           code: 'APC',
           title: 'Controlador discreto',
@@ -247,7 +247,7 @@ export const FunctionalDiagramPanel: React.FC = () => {
 
   const edges: Edge[] = useMemo(
     () => [
-      { id: 'e1', source: 'tx', target: 'canal', label: `p = ${v1 ? fmt(v1.p_final, 2) : '0'} dB`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
+      { id: 'e1', source: 'tx', target: 'canal', label: `pₖ = ${v1 ? fmt(v1.p_final, 2) : '0'} dB`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
       { id: 'e2', source: 'canal', target: 'filtro', label: `u = ${fmt(uNow, 3)}`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
       { id: 'e3', source: 'filtro', target: 'margen', label: `x = ${fmt(xNow, 3)}`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
       { id: 'e4', source: 'margen', target: 'decision', label: `M = ${fmt(mNow, 2)} dB`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },

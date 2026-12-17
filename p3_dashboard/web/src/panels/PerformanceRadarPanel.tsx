@@ -46,7 +46,7 @@ export const PerformanceRadarPanel: React.FC = () => {
         autosize: true,
         paper_bgcolor: '#ffffff',
         separators: ',.',
-        margin: { l: 165, r: 165, t: 48, b: 48 },
+        margin: { l: 110, r: 110, t: 30, b: 30 },
         font: { family: 'Inter, Segoe UI, system-ui, sans-serif', size: 11, color: '#0f172a' },
         polar: {
           domain: { x: [0.04, 0.96], y: [0.04, 0.96] },

@@ -38,7 +38,7 @@ type AtlasMode =
   | 'continuation'
   | 'gallery';
 
-export const AtlasCodim2Panel: React.FC = () => {
+export const AtlasCodim2Panel: React.FC<{ only2D?: boolean }> = ({ only2D = false }) => {
   const atlasData = useHorizonStore((s) => s.atlasData);
   const atlasParamsSignature = useHorizonStore((s) => s.atlasParamsSignature);
   const paramsSignature = useHorizonStore((s) => s.paramsSignature);
@@ -355,16 +355,25 @@ export const AtlasCodim2Panel: React.FC = () => {
       <div className="hz-panel-toolbar">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {(
-            [
-              ['codim2_v1', 'Regímenes (b, K/Eₛ)'],
-              ['surface_ba', '3D Mₘᵢₙ(b, a)'],
-              ['surface_v1', '3D M(b, K/Eₛ)'],
-              ['outage_ba', 'Duración < 0 dB'],
-              ['codim2_v0', 'Potencia y b = ±a'],
-              ['feasible_v1', 'Región factible'],
-              ['continuation', 'Ida y vuelta'],
-              ['gallery', 'Galería'],
-            ] as [AtlasMode, string][]
+            (only2D
+              ? [
+                  ['codim2_v1', 'Regímenes (b, K/Eₛ)'],
+                  ['outage_ba', 'Duración < 0 dB'],
+                  ['codim2_v0', 'Potencia y b = ±a'],
+                  ['feasible_v1', 'Región factible'],
+                  ['continuation', 'Ida y vuelta'],
+                  ['gallery', 'Galería'],
+                ]
+              : [
+                  ['codim2_v1', 'Regímenes (b, K/Eₛ)'],
+                  ['surface_ba', '3D Mₘᵢₙ(b, a)'],
+                  ['surface_v1', '3D M(b, K/Eₛ)'],
+                  ['outage_ba', 'Duración < 0 dB'],
+                  ['codim2_v0', 'Potencia y b = ±a'],
+                  ['feasible_v1', 'Región factible'],
+                  ['continuation', 'Ida y vuelta'],
+                  ['gallery', 'Galería'],
+                ]) as [AtlasMode, string][]
           ).map(([id, label]) => (
             <button
               key={id}

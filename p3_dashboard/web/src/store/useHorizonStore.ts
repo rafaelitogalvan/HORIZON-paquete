@@ -55,7 +55,9 @@ export function validateSimulationParams(p: SimulationParams): string | null {
 interface HorizonState {
   activeSpace: WorkspaceSpace;
   activeLayout: LayoutPresetId;
+  navExpanded: boolean;
   sidebarOpen: boolean;
+  sidebarWidth: number;
   explorerOpen: boolean;
   selectedBlock: string;
   lens: LensMode;
@@ -107,7 +109,11 @@ interface HorizonState {
   // Acciones
   setActiveSpace: (space: WorkspaceSpace) => void;
   setActiveLayout: (layout: LayoutPresetId) => void;
+  toggleNav: () => void;
+  setNavExpanded: (expanded: boolean) => void;
   toggleSidebar: () => void;
+  setSidebarOpen: (open: boolean) => void;
+  setSidebarWidth: (w: number) => void;
   toggleExplorer: () => void;
   setSelectedBlock: (blockId: string) => void;
   setLens: (lens: LensMode) => void;
@@ -146,7 +152,9 @@ let atlasInFlightKey: string | null = null;
 export const useHorizonStore = create<HorizonState>((set, get) => ({
   activeSpace: 'radioenlace',
   activeLayout: 'perfil_temporal',
-  sidebarOpen: true,
+  navExpanded: true,
+  sidebarOpen: false,
+  sidebarWidth: 304,
   explorerOpen: false,
   selectedBlock: 'canal',
   lens: 'piecewise',
@@ -235,7 +243,11 @@ export const useHorizonStore = create<HorizonState>((set, get) => ({
     const nextSpace = soloSpaceMap[layout];
     set(nextSpace ? { activeLayout: layout, activeSpace: nextSpace } : { activeLayout: layout });
   },
+  toggleNav: () => set((s) => ({ navExpanded: !s.navExpanded })),
+  setNavExpanded: (navExpanded) => set({ navExpanded }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+  setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
+  setSidebarWidth: (sidebarWidth) => set({ sidebarWidth: Math.max(264, Math.min(440, sidebarWidth)) }),
   toggleExplorer: () => set((s) => ({ explorerOpen: !s.explorerOpen })),
   setSelectedBlock: (blockId) => set({ selectedBlock: blockId }),
   setLens: (lens) => set({ lens }),

@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Box, Layers, RotateCcw, Ruler, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { Box, ChevronDown, Eye, Layers, RotateCcw, Ruler, Sliders, X } from 'lucide-react';
 import {
   RfScene3D,
   type CameraPreset,
@@ -31,6 +33,7 @@ const CAMERA_BUTTONS: { id: CameraPreset; label: string }[] = [
 ];
 
 export const RadioLink3DPanel: React.FC = () => {
+  const navigate = useNavigate();
   const webglOk = useMemo(() => detectWebGL(), []);
   const [viewMode, setViewMode] = useState<'3d' | '2d'>(webglOk ? '3d' : '2d');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('isometrica');
@@ -71,9 +74,7 @@ export const RadioLink3DPanel: React.FC = () => {
 
   const handleMeasureClick = (pt: [number, number, number]) => {
     setMeasurePoints((prev) => {
-      if (!prev.p1 || (prev.p1 && prev.p2)) {
-        return { p1: pt, p2: null };
-      }
+      if (!prev.p1 || (prev.p1 && prev.p2)) return { p1: pt, p2: null };
       return { p1: prev.p1, p2: pt };
     });
   };
@@ -92,7 +93,7 @@ export const RadioLink3DPanel: React.FC = () => {
   if (viewMode === '2d') {
     return (
       <div className="hz-panel">
-        <div className="hz-panel-toolbar" style={{ padding: '4px 10px' }}>
+        <div className="hz-panel-toolbar">
           <span style={{ fontSize: 12, fontWeight: 600 }}>Perfil longitudinal 2D</span>
           {webglOk && (
             <button type="button" className="hz-btn hz-btn-primary" onClick={() => setViewMode('3d')}>
@@ -110,13 +111,15 @@ export const RadioLink3DPanel: React.FC = () => {
 
   return (
     <div className="hz-panel">
-      <div className="hz-panel-toolbar">
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+      {/* Única cinta CAD superior limpia en 1 sola fila */}
+      <div className="hz-panel-toolbar" style={{ padding: '4px 10px', flexWrap: 'nowrap', overflowX: 'auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           {CAMERA_BUTTONS.map((cam) => (
             <button
               key={cam.id}
               type="button"
               className={`hz-btn ${cameraPreset === cam.id ? 'hz-btn-primary' : ''}`}
+              style={{ height: 25, padding: '0 7px', fontSize: 11.5 }}
               onClick={() => setCameraPreset(cam.id)}
             >
               {cam.label}
@@ -125,110 +128,132 @@ export const RadioLink3DPanel: React.FC = () => {
           <button
             type="button"
             className="hz-btn hz-btn-icon"
+            style={{ height: 25, width: 25 }}
             onClick={() => setResetCounter((c) => c + 1)}
             title="Restablecer cámara"
           >
             <RotateCcw size={12} />
           </button>
+        </div>
 
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
           <button
             type="button"
             className={`hz-btn ${measureMode ? 'hz-btn-primary' : ''}`}
+            style={{ height: 25, padding: '0 8px', fontSize: 11.5 }}
             onClick={() => {
               setMeasureMode((m) => !m);
               if (measureMode) setMeasurePoints({ p1: null, p2: null });
             }}
-            title="Herramienta de medición punto a punto en escena CAD"
+            title="Medición punto a punto"
           >
             <Ruler size={12} />
             Medir
           </button>
 
-          <label style={{ fontSize: 11.5, marginLeft: 3 }}>
-            Ey:
-            <select
-              className="hz-select"
-              style={{ marginLeft: 3 }}
-              value={scaleEy}
-              onChange={(e) => setScaleEy(Number(e.target.value))}
-              aria-label="Exageración transversal"
-            >
-              <option value={1}>1×</option>
-              <option value={5}>5×</option>
-              <option value={10}>10×</option>
-              <option value={20}>20×</option>
-            </select>
-          </label>
+          {/* Capas agrupadas en menú desplegable */}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button type="button" className="hz-btn" style={{ height: 25, padding: '0 8px', fontSize: 11.5 }}>
+                <Eye size={12} />
+                Capas
+                <ChevronDown size={11} />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content className="hz-dropdown-content" sideOffset={6} align="end">
+                {(
+                  [
+                    ['los', 'Línea de vista (LoS)'],
+                    ['fresnel', '1.ª zona de Fresnel'],
+                    ['fresnel60', 'Referencia 60 % Fresnel'],
+                    ['obstacle', 'Obstáculo dinámico'],
+                    ['clearance', 'Cota de despeje'],
+                    ['dimensions', 'Cotas métricas'],
+                    ['crossSection', 'Plano de corte transversal'],
+                    ['contact', 'Indicador de contacto h = 0'],
+                    ['grid', 'Cuadrícula de terreno'],
+                  ] as [keyof SceneVisibility, string][]
+                ).map(([key, label]) => (
+                  <DropdownMenu.CheckboxItem
+                    key={key}
+                    className="hz-dropdown-item"
+                    checked={visibility[key]}
+                    onSelect={(e) => e.preventDefault()}
+                    onCheckedChange={(checked) =>
+                      setVisibility((prev) => ({ ...prev, [key]: Boolean(checked) }))
+                    }
+                  >
+                    <span>{label}</span>
+                    <strong style={{ color: '#0d2b45' }}>{visibility[key] ? '✓' : ''}</strong>
+                  </DropdownMenu.CheckboxItem>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
 
-          <label style={{ fontSize: 11.5 }}>
-            LoS:
-            <input
-              type="number"
-              className="hz-num-input"
-              style={{ width: 44, marginLeft: 3 }}
-              value={hVis}
-              min={3}
-              max={25}
-              step={1}
-              title="Altura visual de referencia de la línea de vista"
-              onChange={(e) => setHVis(Math.max(3, parseFloat(e.target.value) || 8))}
-            />
-          </label>
+          {/* Escalas agrupadas */}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button type="button" className="hz-btn" style={{ height: 26 }}>
+                <Sliders size={12} />
+                Escala ({scaleEy}×)
+                <ChevronDown size={11} />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content className="hz-dropdown-content" sideOffset={6} align="end" style={{ padding: 10, minWidth: 220 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12 }}>
+                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Exageración transversal (Ey):</span>
+                    <select className="hz-select" value={scaleEy} onChange={(e) => setScaleEy(Number(e.target.value))}>
+                      <option value={1}>1×</option>
+                      <option value={5}>5×</option>
+                      <option value={10}>10×</option>
+                      <option value={20}>20×</option>
+                    </select>
+                  </label>
+                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Altura visual LoS [m]:</span>
+                    <input
+                      type="number"
+                      className="hz-num-input"
+                      style={{ width: 54 }}
+                      value={hVis}
+                      min={3}
+                      max={25}
+                      step={1}
+                      onChange={(e) => setHVis(Math.max(3, parseFloat(e.target.value) || 8))}
+                    />
+                  </label>
+                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Escala de equipos:</span>
+                    <select className="hz-select" value={equipScale} onChange={(e) => setEquipScale(Number(e.target.value))}>
+                      <option value={1}>1×</option>
+                      <option value={4}>4×</option>
+                      <option value={6}>6×</option>
+                      <option value={10}>10×</option>
+                    </select>
+                  </label>
+                </div>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
 
-          <label style={{ fontSize: 11.5 }}>
-            Equipos:
-            <select
-              className="hz-select"
-              style={{ marginLeft: 3 }}
-              value={equipScale}
-              onChange={(e) => setEquipScale(Number(e.target.value))}
-              aria-label="Escala visual de equipos"
-            >
-              <option value={1}>1×</option>
-              <option value={4}>4×</option>
-              <option value={6}>6×</option>
-              <option value={10}>10×</option>
-            </select>
-          </label>
+          <button
+            type="button"
+            className="hz-btn"
+            style={{ height: 26 }}
+            onClick={() => navigate('/perfil-2d')}
+            title="Abrir página dedicada del perfil longitudinal 2D"
+          >
+            <Layers size={12} />
+            Perfil 2D
+          </button>
         </div>
-
-        <button type="button" className="hz-btn" onClick={() => setViewMode('2d')}>
-          <Layers size={12} />
-          Vista 2D
-        </button>
       </div>
 
-      <div className="hz-metrics-bar" style={{ gap: 10, justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 11.5 }}>
-          {(
-            [
-              ['los', 'LoS'],
-              ['fresnel', '1.ª Fresnel'],
-              ['fresnel60', '60 % Fresnel'],
-              ['obstacle', 'Obstáculo'],
-              ['clearance', 'Despeje'],
-              ['dimensions', 'Cotas'],
-              ['crossSection', 'Corte'],
-              ['contact', 'Contacto'],
-              ['grid', 'Cuadrícula'],
-            ] as [keyof SceneVisibility, string][]
-          ).map(([key, label]) => (
-            <label key={key} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={visibility[key]}
-                onChange={(e) => setVisibility((prev) => ({ ...prev, [key]: e.target.checked }))}
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-
-        <span ref={statusDomRef} className="tabular" style={{ fontSize: 11.5, fontWeight: 600, color: '#0d2b45' }}>
-          Trayectoria directa libre
-        </span>
-      </div>
-
+      {/* Área 3D protagonista (> 92 % del viewport del panel) */}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <RfScene3D
           hVis={hVis}
@@ -250,24 +275,41 @@ export const RadioLink3DPanel: React.FC = () => {
           hLiveDomRef={hLiveDomRef}
         />
 
+        <div
+          style={{
+            position: 'absolute',
+            top: 10,
+            left: 10,
+            background: 'rgba(255,255,255,0.90)',
+            border: '1px solid #cbd5e1',
+            borderRadius: 4,
+            padding: '3px 8px',
+            pointerEvents: 'none',
+          }}
+        >
+          <span ref={statusDomRef} className="tabular" style={{ fontSize: 11, fontWeight: 600, color: '#0d2b45' }}>
+            Trayectoria directa libre
+          </span>
+        </div>
+
         {(selectedObject || measureMode || measureDelta) && (
           <div
             className="tabular"
             style={{
               position: 'absolute',
-              top: 8,
-              right: 8,
-              maxWidth: 260,
+              top: 10,
+              right: 10,
+              maxWidth: 270,
               background: 'rgba(255,255,255,0.95)',
               border: '1px solid #cbd5e1',
               borderRadius: 5,
-              padding: '6px 9px',
+              padding: '7px 10px',
               fontSize: 11,
               color: '#0f172a',
-              boxShadow: '0 4px 12px rgba(15,23,42,0.08)',
+              boxShadow: '0 4px 14px rgba(15,23,42,0.10)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
               <strong style={{ color: '#0d2b45' }}>
                 {measureMode ? 'Medición CAD' : 'Inspector de objeto 3D'}
               </strong>
@@ -315,13 +357,13 @@ export const RadioLink3DPanel: React.FC = () => {
           className="tabular"
           style={{
             position: 'absolute',
-            left: 8,
-            bottom: 8,
-            maxWidth: 'calc(100% - 130px)',
-            background: 'rgba(255,255,255,0.90)',
+            left: 10,
+            bottom: 10,
+            maxWidth: 'calc(100% - 140px)',
+            background: 'rgba(255,255,255,0.92)',
             border: '1px solid #cbd5e1',
             borderRadius: 4,
-            padding: '3px 7px',
+            padding: '4px 8px',
             fontSize: 10.5,
             color: '#0f172a',
             pointerEvents: 'none',
@@ -334,7 +376,7 @@ export const RadioLink3DPanel: React.FC = () => {
             <span ref={clipWarnRef} style={{ marginLeft: 8, color: '#a2142f', fontWeight: 600 }} />
           </div>
           <div style={{ fontSize: 9.5, color: '#475569' }}>
-            Geometría RF (Fresnel sin patrón EM) · Clic en objeto para inspeccionar
+            Geometría RF (envolvente física de Fresnel, sin patrón EM ni Ray Tracing) · Clic en objeto para inspeccionar
           </div>
         </div>
       </div>

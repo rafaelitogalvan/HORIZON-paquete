@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { Data } from 'plotly.js-dist-min';
 import { Download, FileText, GitCompare, Play, Save, Upload } from 'lucide-react';
 import { FourStatesBar } from '../components/FourStatesBar';
@@ -94,7 +95,8 @@ function downloadBlob(content: string, filename: string, mime: string) {
 const COMPARE_COLORS = [MATLAB_COLORS.navy, MATLAB_COLORS.orange, MATLAB_COLORS.green, MATLAB_COLORS.purple];
 
 export const ExperimentalLabPanel: React.FC = () => {
-  const { params, paramsSignature, syncAllFromParams, setActiveSpace } = useHorizonStore();
+  const navigate = useNavigate();
+  const { params, paramsSignature, syncAllFromParams } = useHorizonStore();
   const [subTab, setSubTab] = useState<'escenarios' | 'comparador'>('escenarios');
   const [scenarios, setScenarios] = useState<ScenarioDef[]>([]);
   const [selectedId, setSelectedId] = useState<string>('ESC-04');
@@ -455,7 +457,7 @@ export const ExperimentalLabPanel: React.FC = () => {
                     id: selectedScenario.id,
                     name: `${selectedScenario.id} · ${selectedScenario.nombre}`,
                   });
-                  setActiveSpace('radioenlace');
+                  navigate('/respuesta-temporal');
                 }}
               >
                 <Upload size={12} />
