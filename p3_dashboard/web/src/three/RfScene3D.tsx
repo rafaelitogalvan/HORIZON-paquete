@@ -142,11 +142,11 @@ const CameraRig: React.FC<{
       ctrl.target.set(halfD - 0.15 * equipScale, hVis - 0.1 * equipScale, 0);
     } else {
       const aspect = Math.max(0.8, size.width / Math.max(size.height, 1));
-      const fovRad = (32 * Math.PI) / 180;
+      const fovRad = (31 * Math.PI) / 180;
       const hFov = 2 * Math.atan(Math.tan(fovRad / 2) * aspect);
-      const fitDist = (dM * 0.64) / Math.max(Math.tan(hFov / 2), 0.28);
-      camera.position.set(dM * 0.24, hVis + Math.max(16, fitDist * 0.24), Math.max(fitDist * 0.92, dM * 0.74));
-      ctrl.target.set(0, hVis * 0.58 - dM * 0.055, 0);
+      const fitDist = (dM * 0.57) / Math.max(Math.tan(hFov / 2), 0.28);
+      camera.position.set(dM * 0.20, hVis + Math.max(14, fitDist * 0.21), Math.max(fitDist * 0.86, dM * 0.66));
+      ctrl.target.set(0, hVis * 0.56, 0);
     }
     ctrl.update();
   }, [preset, dM, halfD, hVis, obsX, equipScale, f1Mid, scaleEy, resetCounter, camera, size.width, size.height]);
@@ -549,9 +549,9 @@ export const RfScene3D: React.FC<RfSceneProps> = (props) => {
       dpr={[1, 2]}
       gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
       frameloop={running ? 'always' : 'demand'}
-      style={{ width: '100%', height: '100%', background: 'linear-gradient(180deg, #131f2f 0%, #22344a 58%, #152130 100%)' }}
+      style={{ width: '100%', height: '100%', background: 'linear-gradient(180deg, #0d1623 0%, #19293c 55%, #111c2a 100%)' }}
     >
-      <fog attach="fog" args={['#1d2d40', dM * 1.45, dM * 4.2]} />
+      <fog attach="fog" args={['#152334', dM * 1.6, dM * 4.5]} />
 
       {/* Iluminación de estudio PBR offline mediante Lightformers (sin CDN externo) */}
       <Environment resolution={256} frames={1}>
@@ -586,14 +586,14 @@ export const RfScene3D: React.FC<RfSceneProps> = (props) => {
 
       {props.visibility.grid && (
         <Grid
-          args={[dM * 1.9, dM * 1.1]}
+          args={[dM * 1.8, dM * 1.0]}
           cellSize={10}
-          cellThickness={0.55}
-          cellColor="#2c415c"
+          cellThickness={0.45}
+          cellColor="#213247"
           sectionSize={50}
-          sectionThickness={1.15}
-          sectionColor="#4e6f96"
-          fadeDistance={dM * 2.8}
+          sectionThickness={0.95}
+          sectionColor="#36506e"
+          fadeDistance={dM * 2.6}
           position={[0, 0.015, 0]}
         />
       )}

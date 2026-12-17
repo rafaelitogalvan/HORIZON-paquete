@@ -1,20 +1,20 @@
-/* HORIZON v3.0 · CST / HFSS Carbon-Slate RF Workstation Design System
- * Marco de estación de trabajo oscuro técnico + Visor CAD de estudio + Hojas de figuras MATLAB blancas */
+/* HORIZON v3.1 · Graphite / Slate Scientific Engineering Design System
+ * Marco de estación de trabajo científico + Visor CAD de estudio + Hojas de figuras MATLAB blancas */
 :root {
-  /* Superficies del marco de aplicación (Carbon-Slate RF Chrome) */
-  --hz-chrome-deep: #0d141e;
-  --hz-chrome-base: #131c29;
-  --hz-chrome-elev: #192434;
-  --hz-chrome-hover: #223044;
-  --hz-chrome-input: #0b1119;
-  --hz-chrome-border: #263447;
-  --hz-chrome-border-hi: #34475f;
-  --hz-chrome-text: #e6edf6;
-  --hz-chrome-muted: #93a4ba;
-  --hz-chrome-dim: #647891;
+  /* Superficies del marco de aplicación (Graphite / Slate Scientific Engineering) */
+  --hz-chrome-deep: #0b1119;
+  --hz-chrome-base: #111c28;
+  --hz-chrome-elev: #172433;
+  --hz-chrome-hover: #1d2e40;
+  --hz-chrome-input: #0a1017;
+  --hz-chrome-border: #2c4155;
+  --hz-chrome-border-hi: #3a546d;
+  --hz-chrome-text: #e7eff7;
+  --hz-chrome-muted: #a5b6c8;
+  --hz-chrome-dim: #7389a1;
 
   /* Lienzo de ingeniería y hojas científicas MATLAB */
-  --hz-bg-canvas: #d6dfe9;
+  --hz-bg-canvas: #d9e2ec;
   --hz-bg-surface: #ffffff;
   --hz-bg-subtle: #f4f7fa;
   --hz-bg-hover: #e7eef6;
@@ -26,13 +26,17 @@
   --hz-text-secondary: #334155;
   --hz-text-muted: #526378;
 
-  /* Identidad RF HORIZON */
+  /* Identidad RF HORIZON y señales operativas */
   --hz-brand: #0d2b45;
   --hz-brand-hover: #143d61;
   --hz-brand-soft: #e1effa;
-  --hz-accent: #0ea5e9;
-  --hz-accent-soft: rgba(14, 165, 233, 0.16);
-  --hz-amber: #f59e0b;
+  --hz-accent: #18b9ef;
+  --hz-accent-sel: #087eaf;
+  --hz-accent-soft: rgba(24, 185, 239, 0.16);
+  --hz-sig-teal: #56d8c1;
+  --hz-amber: #f4b544;
+  --hz-crit: #ef525e;
+  --hz-ok: #28c889;
 
   /* Paleta científica MATLAB */
   --hz-sci-blue: #0072bd;
@@ -667,6 +671,7 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   width: 100%;
+  height: 100%;
   flex: 1;
   min-height: 0;
   min-width: 0;
@@ -675,40 +680,70 @@ html, body, #root {
 }
 
 .hz-cad-inspector {
-  width: 320px;
-  flex: 0 0 320px;
+  width: 316px;
+  flex: 0 0 316px;
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-  background: #111a26;
-  border-left: 1px solid #344b64;
+  background: var(--hz-chrome-base);
+  border-left: 1px solid var(--hz-chrome-border);
+  color: var(--hz-chrome-text);
+}
+.hz-cad-inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  background: var(--hz-chrome-deep);
+  border-bottom: 1px solid var(--hz-chrome-border);
+  flex-shrink: 0;
 }
 .hz-cad-inspector-title {
-  padding: 6px 9px;
-  background: #0d141e;
-  border-bottom: 1px solid #344b64;
   color: #9bdcf6;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: .04em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hz-cad-tabs {
+  display: inline-flex;
+  gap: 3px;
+}
+.hz-cad-tab {
+  height: 21px;
+  padding: 0 7px;
+  border: 1px solid var(--hz-chrome-border);
+  border-radius: 3px;
+  background: var(--hz-chrome-elev);
+  color: var(--hz-chrome-muted);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hz-cad-tab.active {
+  background: var(--hz-accent-sel);
+  border-color: var(--hz-accent);
+  color: #ffffff;
 }
 .hz-cad-preview-stack {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   padding: 6px;
-  border-bottom: 1px solid #344b64;
+  border-bottom: 1px solid var(--hz-chrome-border);
+  flex-shrink: 0;
 }
 
 .hz-cad-preview {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid #41617e;
+  border: 1px solid var(--hz-chrome-border-hi);
   border-radius: 4px;
-  background: #152334;
-  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.28);
-  color: #e7eff7;
+  background: #142232;
+  color: var(--hz-chrome-text);
 }
 
 .hz-cad-preview-head,
@@ -716,26 +751,75 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 7px;
-  font-size: 10px;
-  line-height: 1.3;
+  gap: 4px;
+  padding: 3px 6px;
+  font-size: 9.5px;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.hz-cad-preview-head { border-bottom: 1px solid #344b64; }
+.hz-cad-preview-head {
+  background: #0d1724;
+  border-bottom: 1px solid var(--hz-chrome-border);
+}
+.hz-cad-preview-head strong {
+  color: #e7eff7;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
 .hz-cad-preview-head button {
-  border: 0;
-  background: transparent;
-  color: #61cdf5;
+  border: 1px solid rgba(24, 185, 239, 0.35);
+  border-radius: 2px;
+  padding: 1px 5px;
+  background: rgba(24, 185, 239, 0.12);
+  color: #67d6fa;
   cursor: pointer;
   font: inherit;
+  font-weight: 600;
 }
-.hz-cad-preview-head button:focus-visible { outline: 2px solid #61cdf5; }
-.hz-cad-preview-scene { height: clamp(105px, 16vh, 145px); }
-.hz-cad-preview-foot { color: #adc2d6; border-top: 1px solid #344b64; }
+.hz-cad-preview-head button:hover {
+  background: var(--hz-accent-sel);
+  color: #ffffff;
+}
+.hz-cad-preview-head button:focus-visible { outline: 2px solid var(--hz-accent); }
+.hz-cad-preview-scene { height: 102px; }
+.hz-cad-preview-foot {
+  color: var(--hz-chrome-muted);
+  border-top: 1px solid var(--hz-chrome-border);
+  font-family: var(--hz-font-mono);
+  font-size: 9px;
+}
+
+/* Estado explícito de cálculo en hojas científicas */
+.hz-plot-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12.5px;
+}
+.hz-plot-loading-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: #e1effa;
+  border: 1px solid #93c5fd;
+  color: #0d2b45;
+  font-weight: 600;
+  font-size: 12px;
+}
 
 @media (max-width: 1120px), (max-height: 680px) {
-  .hz-cad-inspector { width: 270px; flex-basis: 270px; }
-  .hz-cad-preview-scene { height: 92px; }
+  .hz-cad-inspector { width: 276px; flex-basis: 276px; }
+  .hz-cad-preview-scene { height: 86px; }
 }
 
 .hz-panel-toolbar {

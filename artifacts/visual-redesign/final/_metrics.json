@@ -1,0 +1,410 @@
+{
+  "views": [
+    {
+      "id": "01-radioenlace-3d",
+      "path": "/radioenlace-3d",
+      "scrollX": 0,
+      "plots": 0,
+      "minPlotH": null,
+      "totalTraces": 0,
+      "canvases": 3,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "02-perfil-2d",
+      "path": "/perfil-2d",
+      "scrollX": 0,
+      "plots": 1,
+      "minPlotH": 616,
+      "totalTraces": 6,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "03-arquitectura",
+      "path": "/arquitectura",
+      "scrollX": 0,
+      "plots": 0,
+      "minPlotH": null,
+      "totalTraces": 0,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "04-respuesta-temporal",
+      "path": "/respuesta-temporal",
+      "scrollX": 0,
+      "plots": 1,
+      "minPlotH": 606,
+      "totalTraces": 4,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "05-comparacion",
+      "path": "/comparacion",
+      "scrollX": 0,
+      "plots": 1,
+      "minPlotH": 606,
+      "totalTraces": 3,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "06-contraste-26ghz",
+      "path": "/contraste-26ghz",
+      "scrollX": 0,
+      "plots": 1,
+      "minPlotH": 560,
+      "totalTraces": 4,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "07-apc",
+      "path": "/apc",
+      "scrollX": 0,
+      "plots": 1,
+      "minPlotH": 562,
+      "totalTraces": 5,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "08-estabilidad",
+      "path": "/estabilidad",
+      "scrollX": 0,
+      "plots": 2,
+      "minPlotH": 273,
+      "totalTraces": 5,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "09-planos-fase",
+      "path": "/planos-fase",
+      "scrollX": 0,
+      "plots": 3,
+      "minPlotH": 273,
+      "totalTraces": 8,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "10-bifurcaciones",
+      "path": "/bifurcaciones",
+      "scrollX": 0,
+      "plots": 1,
+      "minPlotH": 591,
+      "totalTraces": 6,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "11-atlas",
+      "path": "/atlas",
+      "scrollX": 0,
+      "plots": 2,
+      "minPlotH": 591,
+      "totalTraces": 5,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "12-superficies-3d",
+      "path": "/superficies-3d",
+      "scrollX": 0,
+      "plots": 2,
+      "minPlotH": 614,
+      "totalTraces": 3,
+      "canvases": 1,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "13-optimizacion",
+      "path": "/optimizacion",
+      "scrollX": 0,
+      "plots": 1,
+      "minPlotH": 454,
+      "totalTraces": 3,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "14-laboratorio",
+      "path": "/laboratorio",
+      "scrollX": 0,
+      "plots": 1,
+      "minPlotH": 367,
+      "totalTraces": 2,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "15-sensibilidad-mc",
+      "path": "/sensibilidad-mc",
+      "scrollX": 0,
+      "plots": 2,
+      "minPlotH": 287,
+      "totalTraces": 5,
+      "canvases": 0,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "16-experimentos",
+      "path": "/experimentos",
+      "scrollX": 0,
+      "plots": 0,
+      "minPlotH": null,
+      "totalTraces": 0,
+      "canvases": 0,
+      "hasCalc": true,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    },
+    {
+      "id": "17-multipanel",
+      "path": "/multipanel",
+      "scrollX": 0,
+      "plots": 1,
+      "minPlotH": 273,
+      "totalTraces": 4,
+      "canvases": 1,
+      "hasCalc": false,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "failedReqs": 0
+    }
+  ],
+  "interactions": [
+    {
+      "action": "Radioenlace 3D -> Cámara Tx",
+      "ok": true
+    },
+    {
+      "action": "Radioenlace 3D -> Cámara Rx",
+      "ok": true
+    },
+    {
+      "action": "Radioenlace 3D -> Cámara Transversal",
+      "ok": true
+    },
+    {
+      "action": "Radioenlace 3D -> Estado bloqueado t=2.0s",
+      "ok": true
+    },
+    {
+      "action": "Experimentos -> Guardar corrida en IndexedDB y graficar",
+      "ok": true
+    },
+    {
+      "action": "Arquitectura -> Inspector bloque APC",
+      "ok": true
+    }
+  ],
+  "responsive": [
+    {
+      "viewport": "1100x700",
+      "route": "/radioenlace-3d",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1100x700",
+      "route": "/arquitectura",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1100x700",
+      "route": "/atlas",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1100x700",
+      "route": "/experimentos",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1100x700",
+      "route": "/multipanel",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1366x768",
+      "route": "/radioenlace-3d",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1366x768",
+      "route": "/arquitectura",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1366x768",
+      "route": "/atlas",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1366x768",
+      "route": "/experimentos",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1366x768",
+      "route": "/multipanel",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/radioenlace-3d",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/arquitectura",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/atlas",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/experimentos",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/multipanel",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1920x1080",
+      "route": "/radioenlace-3d",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1920x1080",
+      "route": "/arquitectura",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1920x1080",
+      "route": "/atlas",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1920x1080",
+      "route": "/experimentos",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1920x1080",
+      "route": "/multipanel",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "2560x1440",
+      "route": "/radioenlace-3d",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "2560x1440",
+      "route": "/arquitectura",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "2560x1440",
+      "route": "/atlas",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "2560x1440",
+      "route": "/experimentos",
+      "scrollX": 0,
+      "ok": true
+    },
+    {
+      "viewport": "2560x1440",
+      "route": "/multipanel",
+      "scrollX": 0,
+      "ok": true
+    }
+  ],
+  "extras": [
+    "extra-01-tx-focus.png",
+    "extra-02-rx-focus.png",
+    "extra-03-transversal.png",
+    "extra-04-blocked-state.png",
+    "extra-05-experimentos-saved.png"
+  ]
+}

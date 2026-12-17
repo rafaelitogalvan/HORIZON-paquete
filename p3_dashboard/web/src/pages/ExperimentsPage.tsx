@@ -132,10 +132,10 @@ export const ExperimentsPage: React.FC = () => {
 
   return (
     <div className="hz-page-scroll hz-experiments-page">
-      <div className="hz-panel-toolbar" style={{ borderRadius: 6, border: '1px solid var(--hz-border-strong)' }}>
+      <div className="hz-panel-toolbar" style={{ borderRadius: 4, border: '1px solid var(--hz-chrome-border)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-          <strong style={{ color: '#0d2b45' }}>Repositorio local de experimentos (IndexedDB · {experiments.length})</strong>
-          {notice && <span style={{ color: '#065f46', fontWeight: 600 }}>{notice}</span>}
+          <strong>Repositorio local de experimentos (IndexedDB · {experiments.length})</strong>
+          {notice && <span style={{ color: '#28c889', fontWeight: 600 }}>{notice}</span>}
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button type="button" className="hz-btn hz-btn-primary" disabled={!simData} onClick={() => void handleSaveCurrent()}>
@@ -166,14 +166,21 @@ export const ExperimentsPage: React.FC = () => {
       </div>
 
       <div className="hz-grid-2 hz-experiments-workspace">
-        <div className="hz-card" style={{ padding: 10 }}>
-          <div style={{ fontWeight: 600, fontSize: 12.5, color: '#0d2b45', marginBottom: 8 }}>
-            Corridas almacenadas (marque hasta 4 para superponer)
+        <div className="hz-card">
+          <div className="hz-card-header">
+            <span>Corridas almacenadas (marque hasta 4 para superponer)</span>
+            <span className="tabular">{experiments.length} registro(s)</span>
           </div>
+          <div style={{ padding: 12, flex: 1, display: 'flex', flexDirection: 'column' }}>
           {experiments.length === 0 ? (
             <div className="hz-experiments-empty">
               <strong>No hay experimentos guardados aún.</strong>
-              <p>Guarde la corrida calculada para conservar parámetros, métricas y la serie M(t) en este equipo.</p>
+              <p>Guarde la corrida calculada para conservar parámetros, métricas y la serie M(t) en IndexedDB local y superponer curvas.</p>
+              {simData && (
+                <div className="tabular" style={{ fontSize: 11.5, color: '#0d2b45', background: '#e1effa', padding: '5px 8px', borderRadius: 3, width: '100%' }}>
+                  Sesión activa: b = {fmt(params.b, 3)} m · Mₘᵢₙ v0 = {fmt(simData.v0_lenses.piecewise.M_min, 2)} dB · p* = {fmt(simData.v1.p_final, 2)} dB
+                </div>
+              )}
               <button type="button" className="hz-btn hz-btn-primary" disabled={!simData} onClick={() => void handleSaveCurrent()}>
                 <Save size={13} /> Guardar corrida actual
               </button>
@@ -278,6 +285,7 @@ export const ExperimentsPage: React.FC = () => {
               </table>
             </div>
           )}
+          </div>
         </div>
 
         <div className="hz-card" style={{ minHeight: 420 }}>

@@ -7,7 +7,7 @@ export const OptimizationPage: React.FC = () => {
 
   return (
     <div className="hz-page-fill">
-      <div className="hz-panel-toolbar" style={{ background: '#f8fafc' }}>
+      <div className="hz-panel-toolbar">
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <button
             type="button"

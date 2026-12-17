@@ -1,6 +1,7 @@
 import React from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
+import { Environment, Lightformer, OrbitControls, PerspectiveCamera } from '@react-three/drei';
+import * as THREE from 'three';
 import { RadioStationAssembly } from './models/LinkEquipment';
 
 interface Props {
@@ -9,25 +10,41 @@ interface Props {
   onSelect: () => void;
 }
 
-/** Enlarged engineering view. It reuses the actual station GLB assembly. */
-export const StationCadPreview: React.FC<Props> = ({ role, scale, onSelect }) => (
-  <div className="hz-cad-preview">
-    <div className="hz-cad-preview-head">
-      <strong>{role === 'tx' ? 'TX · TRANSMISOR' : 'RX · RECEPTOR'}</strong>
-      <button type="button" onClick={onSelect} aria-label={`Inspeccionar ${role.toUpperCase()} en escena`}>Inspeccionar</button>
+/** Vista CAD de estudio ampliada que reutiliza los activos GLB reales de la estación. */
+export const StationCadPreview: React.FC<Props> = ({ role, scale, onSelect }) => {
+  const dir = role === 'tx' ? 1 : -1;
+  return (
+    <div className="hz-cad-preview">
+      <div className="hz-cad-preview-head">
+        <strong>{role === 'tx' ? 'TX · 26 GHz' : 'RX · 26 GHz'}</strong>
+        <button type="button" onClick={onSelect} aria-label={`Inspeccionar ${role.toUpperCase()} en escena`}>
+          Foco
+        </button>
+      </div>
+      <div className="hz-cad-preview-scene">
+        <Canvas
+          dpr={[1, 1.5]}
+          frameloop="demand"
+          gl={{ antialias: true, powerPreference: 'low-power', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}
+        >
+          <color attach="background" args={['#132030']} />
+          <Environment resolution={128} frames={1}>
+            <Lightformer intensity={2.4} position={[3, 6, 4]} scale={[8, 4, 1]} color="#f0f9ff" />
+            <Lightformer intensity={1.3} position={[-4, 3, -3]} scale={[6, 4, 1]} color="#bae6fd" />
+          </Environment>
+          <PerspectiveCamera makeDefault fov={34} position={[dir * 5.2, 8.2, 6.8]} />
+          <OrbitControls enableDamping minDistance={4} maxDistance={16} target={[dir * 0.45, 7.0, 0]} />
+          <ambientLight intensity={0.45} />
+          <hemisphereLight args={['#e8f5ff', '#1e293b', 0.9]} />
+          <directionalLight position={[5, 10, 6]} intensity={1.8} color="#ffffff" />
+          <directionalLight position={[-5, 4, -4]} intensity={0.75} color="#7dd3fc" />
+          <RadioStationAssembly xPos={0} hVis={7} facingDir={dir} equipScale={scale} stationRole={role} />
+        </Canvas>
+      </div>
+      <div className="hz-cad-preview-foot">
+        <span>GLB CAD · Ø 0,30 m</span>
+        <span>×{scale}</span>
+      </div>
     </div>
-    <div className="hz-cad-preview-scene">
-      <Canvas dpr={[1, 1.5]} frameloop="demand" gl={{ antialias: true, powerPreference: 'low-power' }}>
-        <color attach="background" args={['#17283b']} />
-        <PerspectiveCamera makeDefault fov={38} position={[role === 'tx' ? 5.5 : -5.5, 8.1, 7.5]} />
-        <OrbitControls enableDamping minDistance={5} maxDistance={18} target={[0, 6.8, 0]} />
-        <ambientLight intensity={0.85} />
-        <hemisphereLight args={['#e8f5ff', '#334155', 1.2]} />
-        <directionalLight position={[5, 9, 6]} intensity={2.1} color="#ffffff" />
-        <directionalLight position={[-5, 4, -4]} intensity={0.8} color="#99d5ff" />
-        <RadioStationAssembly xPos={0} hVis={7} facingDir={role === 'tx' ? 1 : -1} equipScale={scale} stationRole={role} />
-      </Canvas>
-    </div>
-    <div className="hz-cad-preview-foot">Cabezal CAD ampliado · escala visual ×{scale}</div>
-  </div>
-);
+  );
+};

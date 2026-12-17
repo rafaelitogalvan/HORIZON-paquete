@@ -111,45 +111,70 @@ interface SimulinkNodeData extends Record<string, unknown> {
   sub: string;
   accent: string;
   selected: boolean;
+  role: 'forward' | 'tx' | 'margen' | 'apc';
 }
+
+const handleStyle = (color: string): React.CSSProperties => ({
+  background: color,
+  border: '1.5px solid #0b1119',
+  width: 8,
+  height: 8,
+});
 
 const SimulinkBlockNode: React.FC<NodeProps<Node<SimulinkNodeData>>> = ({ data }) => (
   <div
     style={{
-      width: 192,
-      background: data.selected ? '#eef6fc' : '#ffffff',
-      border: `${data.selected ? '2px' : '1.5px'} solid ${data.selected ? '#0d2b45' : data.accent}`,
+      width: 196,
+      background: data.selected ? '#192b3f' : '#132030',
+      border: `${data.selected ? '2px' : '1.5px'} solid ${data.selected ? '#18b9ef' : data.accent}`,
       borderRadius: 5,
       overflow: 'hidden',
-      boxShadow: data.selected ? '0 0 0 2px rgba(13, 43, 69, 0.15)' : '0 1px 3px rgba(15, 23, 42, 0.06)',
+      boxShadow: data.selected ? '0 0 0 3px rgba(24, 185, 239, 0.24)' : '0 6px 16px rgba(0, 0, 0, 0.34)',
       fontSize: 12,
+      color: '#e7eff7',
     }}
   >
-    <Handle type="target" position={Position.Left} style={{ background: data.accent, width: 7, height: 7 }} />
+    {data.role !== 'apc' ? (
+      <>
+        <Handle id="in" type="target" position={Position.Left} style={handleStyle(data.accent)} />
+        <Handle id="out" type="source" position={Position.Right} style={handleStyle(data.accent)} />
+      </>
+    ) : (
+      <>
+        <Handle id="fb-in" type="target" position={Position.Right} style={handleStyle('#56d8c1')} />
+        <Handle id="fb-out" type="source" position={Position.Left} style={handleStyle('#56d8c1')} />
+      </>
+    )}
+    {data.role === 'tx' && <Handle id="fb-in" type="target" position={Position.Bottom} style={handleStyle('#56d8c1')} />}
+    {data.role === 'margen' && <Handle id="fb-out" type="source" position={Position.Bottom} style={handleStyle('#56d8c1')} />}
+
     <div
       style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '7px 9px',
+        padding: '6px 10px',
         background: data.accent,
         color: '#ffffff',
         fontSize: 11,
         fontWeight: 700,
+        letterSpacing: '0.02em',
       }}
     >
       <span>{data.title}</span>
-      <span className="tabular" style={{ opacity: 0.9 }}>{data.code}</span>
+      <span className="tabular" style={{ opacity: 0.92, fontSize: 10 }}>{data.code}</span>
     </div>
-    <div style={{ padding: '9px 10px', color: '#0f172a' }}>
-      <div className="tabular" style={{ fontWeight: 700, fontSize: 12.5 }}>{data.metric}</div>
-      <div className="tabular" style={{ fontSize: 11, color: '#475569', marginTop: 4 }}>{data.sub}</div>
+    <div style={{ padding: '9px 10px' }}>
+      <div className="tabular" style={{ fontWeight: 700, fontSize: 12.5, color: '#f8fafc' }}>{data.metric}</div>
+      <div className="tabular" style={{ fontSize: 10.5, color: '#a5b6c8', marginTop: 4 }}>{data.sub}</div>
     </div>
-    <Handle type="source" position={Position.Right} style={{ background: data.accent, width: 7, height: 7 }} />
   </div>
 );
 
 const NODE_TYPES = { simulinkBlock: SimulinkBlockNode };
+
+const EDGE_LABEL_STYLE = { fill: '#e7eff7', fontWeight: 600, fontSize: 10.5, fontFamily: 'Consolas, monospace' };
+const EDGE_LABEL_BG = { fill: '#0d1724', fillOpacity: 0.96, stroke: '#2c4155', strokeWidth: 1 };
 
 export const FunctionalDiagramPanel: React.FC = () => {
   const params = useHorizonStore((s) => s.params);
@@ -174,79 +199,85 @@ export const FunctionalDiagramPanel: React.FC = () => {
       {
         id: 'tx',
         type: 'simulinkBlock',
-        position: { x: 16, y: 26 },
+        position: { x: 20, y: 34 },
         data: {
           code: 'TX',
           title: 'Transmisor RF',
           metric: `${fmt(params.f_ghz, 1)} GHz · d = ${fmt(params.d_m, 0)} m`,
           sub: `p = +${v1 ? fmt(v1.p_final, 2) : '0,00'} dB (≤ ${fmt(params.p_max, 1)})`,
-          accent: '#0d2b45',
+          accent: '#15436b',
           selected: selectedBlock === 'tx',
+          role: 'tx',
         },
       },
       {
         id: 'canal',
         type: 'simulinkBlock',
-        position: { x: 256, y: 26 },
+        position: { x: 300, y: 34 },
         data: {
           code: 'CH',
           title: 'Canal y guarda h = 0',
           metric: `h(t) = ${fmt(hNow, 3)} m`,
           sub: `b = ${fmt(params.b, 3)} m · u = ${fmt(uNow, 3)}`,
-          accent: hNow < 0 ? '#a2142f' : '#0072bd',
+          accent: hNow < 0 ? '#b91c1c' : '#0284c7',
           selected: selectedBlock === 'canal',
+          role: 'forward',
         },
       },
       {
         id: 'filtro',
         type: 'simulinkBlock',
-        position: { x: 496, y: 26 },
+        position: { x: 580, y: 34 },
         data: {
           code: 'LPF',
           title: 'Filtro de potencia',
           metric: `x(t) = ${fmt(xNow, 4)}`,
           sub: `τ = ${fmt(params.tau, 2)} s · ΔL = ${fmt(params.DeltaL, 1)} dB`,
-          accent: '#d95319',
+          accent: '#c2410c',
           selected: selectedBlock === 'filtro',
+          role: 'forward',
         },
       },
       {
         id: 'margen',
         type: 'simulinkBlock',
-        position: { x: 736, y: 26 },
+        position: { x: 860, y: 34 },
         data: {
           code: 'MAR',
           title: 'Margen M(t)',
           metric: `M(t) = ${fmt(mNow, 2)} dB`,
           sub: `Mₘᵢₙ = ${pw ? fmt(pw.M_min, 2) : '—'} dB`,
-          accent: mNow < 0 ? '#a2142f' : '#0d2b45',
+          accent: mNow < 0 ? '#b91c1c' : '#15436b',
           selected: selectedBlock === 'margen',
+          role: 'margen',
         },
       },
       {
         id: 'decision',
         type: 'simulinkBlock',
-        position: { x: 976, y: 26 },
+        position: { x: 1140, y: 34 },
         data: {
           code: 'OP',
           title: 'Decisión operativa',
           metric: statusTxt,
           sub: `Bloqueo: ${pw ? fmt(pw.blockage_pct, 1) : '—'} %`,
-          accent: '#008073',
+          accent: '#0f766e',
           selected: selectedBlock === 'decision',
+          role: 'forward',
         },
       },
       {
         id: 'apc',
         type: 'simulinkBlock',
-        position: { x: 496, y: 250 },
+        position: { x: 440, y: 236 },
         data: {
           code: 'APC',
           title: 'Controlador discreto',
           metric: `K/Eₛ = ${fmt(params.K / params.Es, 2)} · P${v1?.period ?? 1}`,
           sub: `mᵣ = ${fmt(params.mr, 1)} dB · λ = ${v1 ? fmt(v1.lyapunov, 2) : '—'}`,
-          accent: v1?.flip_active ? '#7e2f8e' : '#008073',
+          accent: v1?.flip_active ? '#7e2f8e' : '#0f766e',
           selected: selectedBlock === 'apc',
+          role: 'apc',
         },
       },
     ],
@@ -255,27 +286,101 @@ export const FunctionalDiagramPanel: React.FC = () => {
 
   const edges: Edge[] = useMemo(
     () => [
-      { id: 'e1', source: 'tx', target: 'canal', label: `pₖ = ${v1 ? fmt(v1.p_final, 2) : '0'} dB`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
-      { id: 'e2', source: 'canal', target: 'filtro', label: `u = ${fmt(uNow, 3)}`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
-      { id: 'e3', source: 'filtro', target: 'margen', label: `x = ${fmt(xNow, 3)}`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
-      { id: 'e4', source: 'margen', target: 'decision', label: `M = ${fmt(mNow, 2)} dB`, animated: running, markerEnd: { type: MarkerType.ArrowClosed } },
+      {
+        id: 'e1',
+        type: 'smoothstep',
+        source: 'tx',
+        sourceHandle: 'out',
+        target: 'canal',
+        targetHandle: 'in',
+        label: `pₖ = ${v1 ? fmt(v1.p_final, 2) : '0'} dB`,
+        labelStyle: EDGE_LABEL_STYLE,
+        labelBgStyle: EDGE_LABEL_BG,
+        labelBgPadding: [5, 3],
+        labelBgBorderRadius: 3,
+        animated: running,
+        style: { stroke: '#67d6fa', strokeWidth: 1.8 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#67d6fa' },
+      },
+      {
+        id: 'e2',
+        type: 'smoothstep',
+        source: 'canal',
+        sourceHandle: 'out',
+        target: 'filtro',
+        targetHandle: 'in',
+        label: `u = ${fmt(uNow, 3)}`,
+        labelStyle: EDGE_LABEL_STYLE,
+        labelBgStyle: EDGE_LABEL_BG,
+        labelBgPadding: [5, 3],
+        labelBgBorderRadius: 3,
+        animated: running,
+        style: { stroke: '#67d6fa', strokeWidth: 1.8 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#67d6fa' },
+      },
+      {
+        id: 'e3',
+        type: 'smoothstep',
+        source: 'filtro',
+        sourceHandle: 'out',
+        target: 'margen',
+        targetHandle: 'in',
+        label: `x = ${fmt(xNow, 3)}`,
+        labelStyle: EDGE_LABEL_STYLE,
+        labelBgStyle: EDGE_LABEL_BG,
+        labelBgPadding: [5, 3],
+        labelBgBorderRadius: 3,
+        animated: running,
+        style: { stroke: '#67d6fa', strokeWidth: 1.8 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#67d6fa' },
+      },
+      {
+        id: 'e4',
+        type: 'smoothstep',
+        source: 'margen',
+        sourceHandle: 'out',
+        target: 'decision',
+        targetHandle: 'in',
+        label: `M = ${fmt(mNow, 2)} dB`,
+        labelStyle: EDGE_LABEL_STYLE,
+        labelBgStyle: EDGE_LABEL_BG,
+        labelBgPadding: [5, 3],
+        labelBgBorderRadius: 3,
+        animated: running,
+        style: { stroke: '#67d6fa', strokeWidth: 1.8 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#67d6fa' },
+      },
       {
         id: 'e5',
+        type: 'smoothstep',
         source: 'margen',
+        sourceHandle: 'fb-out',
         target: 'apc',
-        label: 'eₖ = mᵣ − Mₖ',
+        targetHandle: 'fb-in',
+        label: 'Realimentación eₖ = mᵣ − Mₖ',
+        labelStyle: { ...EDGE_LABEL_STYLE, fill: '#56d8c1' },
+        labelBgStyle: EDGE_LABEL_BG,
+        labelBgPadding: [6, 3],
+        labelBgBorderRadius: 3,
         animated: running,
-        style: { stroke: '#008073', strokeDasharray: '5 3', strokeWidth: 1.6 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#008073' },
+        style: { stroke: '#56d8c1', strokeDasharray: '6 4', strokeWidth: 1.8 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#56d8c1' },
       },
       {
         id: 'e6',
+        type: 'smoothstep',
         source: 'apc',
+        sourceHandle: 'fb-out',
         target: 'tx',
-        label: 'pₖ₊₁ [dB]',
+        targetHandle: 'fb-in',
+        label: 'Control pₖ₊₁ [dB]',
+        labelStyle: { ...EDGE_LABEL_STYLE, fill: '#56d8c1' },
+        labelBgStyle: EDGE_LABEL_BG,
+        labelBgPadding: [6, 3],
+        labelBgBorderRadius: 3,
         animated: running,
-        style: { stroke: '#008073', strokeDasharray: '5 3', strokeWidth: 1.6 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#008073' },
+        style: { stroke: '#56d8c1', strokeDasharray: '6 4', strokeWidth: 1.8 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: '#56d8c1' },
       },
     ],
     [v1, uNow, xNow, mNow, running]
@@ -288,37 +393,38 @@ export const FunctionalDiagramPanel: React.FC = () => {
       {/* Barra compacta superior con selección rápida de bloques */}
       <div className="hz-panel-toolbar" style={{ gap: 6 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
-          <span style={{ fontSize: 11.5, fontWeight: 600, color: '#0d2b45' }}>Bloque:</span>
+          <span style={{ fontSize: 11.5, fontWeight: 600 }}>Bloque:</span>
           {Object.entries(BLOCK_META).map(([id, m]) => (
             <button
               key={id}
               type="button"
               className={`hz-btn ${selectedBlock === id ? 'hz-btn-primary' : ''}`}
-              style={{ height: 24, padding: '0 7px', fontSize: 11 }}
+              style={{ height: 24, padding: '0 8px', fontSize: 11 }}
               onClick={() => setSelectedBlock(id)}
             >
               {m.code}
             </button>
           ))}
         </div>
-        <span className="tabular" style={{ fontSize: 11, color: '#475569' }}>
+        <span className="tabular" style={{ fontSize: 11 }}>
           t = {fmt(cursorT, 3)} s · {info.io}
         </span>
       </div>
 
-      {/* Área React Flow */}
-      <div style={{ flex: 1, minHeight: 165 }}>
+      {/* Área React Flow con lienzo técnico Graphite/Slate */}
+      <div style={{ flex: 1, minHeight: 220, background: '#0e1724' }}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
           nodeTypes={NODE_TYPES}
           fitView
+          fitViewOptions={{ padding: 0.14 }}
           nodesDraggable={false}
           nodesConnectable={false}
           onNodeClick={(_, node) => setSelectedBlock(node.id)}
           proOptions={{ hideAttribution: true }}
         >
-          <Background gap={18} size={1} color="#e2e8f0" />
+          <Background gap={22} size={1.1} color="#24374f" />
           <Controls showInteractive={false} />
         </ReactFlow>
       </div>
@@ -326,34 +432,37 @@ export const FunctionalDiagramPanel: React.FC = () => {
       {/* Inspector interactivo integrado con ecuaciones y edición directa */}
       <div
         style={{
-          padding: '7px 10px',
-          borderTop: '1px solid #cbd5e1',
-          background: '#f8fafc',
+          padding: '9px 14px',
+          borderTop: '1px solid #2c4155',
+          background: '#111c28',
+          color: '#e7eff7',
           fontSize: 11.5,
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 10,
+          gap: 12,
         }}
       >
-        <div style={{ minWidth: 260, flex: 1 }}>
+        <div style={{ minWidth: 280, flex: 1 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-            <strong style={{ color: '#0d2b45' }}>{info.title}:</strong>
-            <MathFormula tex={info.tex} />
+            <strong style={{ color: '#67d6fa', fontSize: 12.5 }}>{info.title}</strong>
+            <span style={{ background: '#0b1119', border: '1px solid #2c4155', borderRadius: 3, padding: '3px 8px', color: '#e7eff7' }}>
+              <MathFormula tex={info.tex} />
+            </span>
           </div>
-          <div style={{ color: '#475569', fontSize: 11, marginTop: 2 }}>{info.desc}</div>
+          <div style={{ color: '#a5b6c8', fontSize: 11, marginTop: 4 }}>{info.desc}</div>
         </div>
 
         {info.editableKeys.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
             {info.editableKeys.map((ek) => (
-              <label key={ek.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <label key={ek.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#e7eff7' }}>
                 <span>{ek.label}:</span>
                 <input
                   type="number"
                   className="hz-num-input"
-                  style={{ width: 62 }}
+                  style={{ width: 66, background: '#0b1119', borderColor: '#3a546d', color: '#f0f9ff' }}
                   value={params[ek.key]}
                   min={ek.min}
                   max={ek.max}
@@ -363,7 +472,7 @@ export const FunctionalDiagramPanel: React.FC = () => {
                     if (Number.isFinite(v)) setParam(ek.key, v);
                   }}
                 />
-                <span style={{ fontSize: 10.5, color: '#64748b' }}>{ek.unit}</span>
+                <span style={{ fontSize: 10.5, color: '#a5b6c8' }}>{ek.unit}</span>
               </label>
             ))}
           </div>
