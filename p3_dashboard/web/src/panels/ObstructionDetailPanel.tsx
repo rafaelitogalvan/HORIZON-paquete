@@ -68,7 +68,7 @@ export const ObstructionDetailPanel: React.FC = () => {
     <aside
       aria-label="Escena de detalle de obstrucción sincronizada"
       style={{
-        width: 282,
+        width: '100%',
         flexShrink: 0,
         background: '#111a26',
         borderLeft: '1px solid #263447',

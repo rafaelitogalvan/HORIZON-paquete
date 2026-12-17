@@ -116,13 +116,13 @@ interface SimulinkNodeData extends Record<string, unknown> {
 const SimulinkBlockNode: React.FC<NodeProps<Node<SimulinkNodeData>>> = ({ data }) => (
   <div
     style={{
-      width: 174,
+      width: 192,
       background: data.selected ? '#eef6fc' : '#ffffff',
       border: `${data.selected ? '2px' : '1.5px'} solid ${data.selected ? '#0d2b45' : data.accent}`,
       borderRadius: 5,
       overflow: 'hidden',
       boxShadow: data.selected ? '0 0 0 2px rgba(13, 43, 69, 0.15)' : '0 1px 3px rgba(15, 23, 42, 0.06)',
-      fontSize: 11,
+      fontSize: 12,
     }}
   >
     <Handle type="target" position={Position.Left} style={{ background: data.accent, width: 7, height: 7 }} />
@@ -131,19 +131,19 @@ const SimulinkBlockNode: React.FC<NodeProps<Node<SimulinkNodeData>>> = ({ data }
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '3px 7px',
+        padding: '7px 9px',
         background: data.accent,
         color: '#ffffff',
-        fontSize: 10,
+        fontSize: 11,
         fontWeight: 700,
       }}
     >
       <span>{data.title}</span>
       <span className="tabular" style={{ opacity: 0.9 }}>{data.code}</span>
     </div>
-    <div style={{ padding: '5px 8px', color: '#0f172a' }}>
-      <div className="tabular" style={{ fontWeight: 700, fontSize: 11.5 }}>{data.metric}</div>
-      <div className="tabular" style={{ fontSize: 10, color: '#475569', marginTop: 2 }}>{data.sub}</div>
+    <div style={{ padding: '9px 10px', color: '#0f172a' }}>
+      <div className="tabular" style={{ fontWeight: 700, fontSize: 12.5 }}>{data.metric}</div>
+      <div className="tabular" style={{ fontSize: 11, color: '#475569', marginTop: 4 }}>{data.sub}</div>
     </div>
     <Handle type="source" position={Position.Right} style={{ background: data.accent, width: 7, height: 7 }} />
   </div>
@@ -239,7 +239,7 @@ export const FunctionalDiagramPanel: React.FC = () => {
       {
         id: 'apc',
         type: 'simulinkBlock',
-        position: { x: 496, y: 152 },
+        position: { x: 496, y: 250 },
         data: {
           code: 'APC',
           title: 'Controlador discreto',

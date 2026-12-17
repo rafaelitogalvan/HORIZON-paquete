@@ -214,7 +214,7 @@ export const OptimizationPanel: React.FC = () => {
         </div>
 
         {advisorData && (
-          <div className="hz-table-wrap" style={{ maxHeight: '42%', overflowY: 'auto', borderTop: '1px solid var(--hz-border)' }}>
+          <div className="hz-table-wrap" style={{ flex: '0 0 auto', maxHeight: 220, overflowY: 'auto', borderTop: '1px solid var(--hz-border)' }}>
             {!advisorData.any_feasible && (
               <div style={{ padding: '6px 10px', color: '#a2142f', fontWeight: 600, fontSize: 12 }}>
                 {advisorData.mensaje_estado ?? 'Ninguna configuración cumple las restricciones'}

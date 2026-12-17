@@ -131,7 +131,7 @@ export const ExperimentsPage: React.FC = () => {
   }, [compared]);
 
   return (
-    <div className="hz-page-scroll">
+    <div className="hz-page-scroll hz-experiments-page">
       <div className="hz-panel-toolbar" style={{ borderRadius: 6, border: '1px solid var(--hz-border-strong)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <strong style={{ color: '#0d2b45' }}>Repositorio local de experimentos (IndexedDB · {experiments.length})</strong>
@@ -165,14 +165,18 @@ export const ExperimentsPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="hz-grid-2">
+      <div className="hz-grid-2 hz-experiments-workspace">
         <div className="hz-card" style={{ padding: 10 }}>
           <div style={{ fontWeight: 600, fontSize: 12.5, color: '#0d2b45', marginBottom: 8 }}>
             Corridas almacenadas (marque hasta 4 para superponer)
           </div>
           {experiments.length === 0 ? (
-            <div style={{ fontSize: 12, color: '#64748b', padding: 16 }}>
-              No hay experimentos guardados aún. Pulse <strong>Guardar corrida actual</strong> para registrar los parámetros y resultados de esta sesión.
+            <div className="hz-experiments-empty">
+              <strong>No hay experimentos guardados aún.</strong>
+              <p>Guarde la corrida calculada para conservar parámetros, métricas y la serie M(t) en este equipo.</p>
+              <button type="button" className="hz-btn hz-btn-primary" disabled={!simData} onClick={() => void handleSaveCurrent()}>
+                <Save size={13} /> Guardar corrida actual
+              </button>
             </div>
           ) : (
             <div className="hz-table-wrap">
@@ -276,7 +280,7 @@ export const ExperimentsPage: React.FC = () => {
           )}
         </div>
 
-        <div className="hz-card" style={{ height: 420 }}>
+        <div className="hz-card" style={{ minHeight: 420 }}>
           <PlotFrame
             title={`Superposición comparativa (${compared.length} seleccionadas)`}
             filename="HORIZON_experimentos_superpuestos"

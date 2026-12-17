@@ -146,7 +146,7 @@ const CameraRig: React.FC<{
       const hFov = 2 * Math.atan(Math.tan(fovRad / 2) * aspect);
       const fitDist = (dM * 0.64) / Math.max(Math.tan(hFov / 2), 0.28);
       camera.position.set(dM * 0.24, hVis + Math.max(16, fitDist * 0.24), Math.max(fitDist * 0.92, dM * 0.74));
-      ctrl.target.set(0, hVis * 0.58, 0);
+      ctrl.target.set(0, hVis * 0.58 - dM * 0.055, 0);
     }
     ctrl.update();
   }, [preset, dM, halfD, hVis, obsX, equipScale, f1Mid, scaleEy, resetCounter, camera, size.width, size.height]);

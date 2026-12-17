@@ -25,7 +25,7 @@ export const LaboratoryPage: React.FC = () => {
           </button>
         </div>
       </div>
-      <div style={{ flex: 1, minHeight: 0 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
         {tab === 'escenarios' ? <ExperimentalLabPanel /> : <ScientificValidationPanel />}
       </div>
     </div>

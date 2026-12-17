@@ -55,7 +55,7 @@ export const AtlasCodim2Panel: React.FC<{ only2D?: boolean }> = ({ only2D = fals
 
   const [mode, setMode] = useState<AtlasMode>('codim2_v1');
   const [palette, setPalette] = useState<ScientificPalette>('Viridis');
-  const [showSlice, setShowSlice] = useState<boolean>(false);
+  const [showSlice, setShowSlice] = useState<boolean>(true);
 
   useEffect(() => {
     if (!atlasData) void runAtlas();
@@ -444,7 +444,7 @@ export const AtlasCodim2Panel: React.FC<{ only2D?: boolean }> = ({ only2D = fals
           flex: 1,
           minHeight: 0,
           display: 'grid',
-          gridTemplateColumns: showSlice ? '1.35fr 1fr' : '1fr',
+          gridTemplateColumns: showSlice ? 'minmax(0, 1.8fr) minmax(0, 1fr)' : 'minmax(0, 1fr)',
           gap: 6,
         }}
       >

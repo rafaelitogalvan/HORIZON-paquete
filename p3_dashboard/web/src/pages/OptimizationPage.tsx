@@ -25,7 +25,7 @@ export const OptimizationPage: React.FC = () => {
           </button>
         </div>
       </div>
-      <div style={{ flex: 1, minHeight: 0 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
         {mode === 'pareto' ? <OptimizationPanel /> : <AdvancedMsPanel initialTab="optimizacion_robusta" singleTabMode />}
       </div>
     </div>

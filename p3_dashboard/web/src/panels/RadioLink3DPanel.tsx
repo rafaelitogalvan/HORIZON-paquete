@@ -4,6 +4,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Box, ChevronDown, Crosshair, Eye, FolderTree, Layers, RotateCcw, Ruler, Sliders, X } from 'lucide-react';
 import { MathFormula } from '../components/MathFormula';
 import { ObstructionDetailPanel } from './ObstructionDetailPanel';
+import { StationCadPreview } from '../three/StationCadPreview';
 import {
   RfScene3D,
   type CameraPreset,
@@ -359,6 +360,9 @@ export const RadioLink3DPanel: React.FC = () => {
           <span ref={statusDomRef} className="tabular" style={{ fontSize: 11, fontWeight: 600, color: '#38bdf8' }}>
             Trayectoria directa libre
           </span>
+          <div className="tabular" style={{ marginTop: 4, color: '#b7c9dd', fontSize: 10, letterSpacing: '0.03em' }}>
+            ESCALA VISUAL · equipos ×{equipScale} · altura ×{scaleEy}
+          </div>
         </div>
 
         {treeOpen && (
@@ -546,7 +550,14 @@ export const RadioLink3DPanel: React.FC = () => {
           </div>
         </div>
       </div>
-      {showDetailPane && <ObstructionDetailPanel />}
+      <aside className="hz-cad-inspector" aria-label="Inspección CAD del radioenlace">
+        <div className="hz-cad-inspector-title">INSPECCIÓN DE EQUIPOS · Tx / Rx</div>
+        <div className="hz-cad-preview-stack">
+          <StationCadPreview role="tx" scale={equipScale} onSelect={() => { setSelectedObject('tx'); setCameraPreset('tx'); }} />
+          <StationCadPreview role="rx" scale={equipScale} onSelect={() => { setSelectedObject('rx'); setCameraPreset('rx'); }} />
+        </div>
+        {showDetailPane && <ObstructionDetailPanel />}
+      </aside>
       </div>
     </div>
   );
