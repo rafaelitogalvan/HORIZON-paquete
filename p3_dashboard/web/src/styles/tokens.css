@@ -1,20 +1,20 @@
-/* HORIZON v3.0 · CST / HFSS Carbon-Slate RF Workstation Design System
- * Marco de estación de trabajo oscuro técnico + Visor CAD de estudio + Hojas de figuras MATLAB blancas */
+/* HORIZON v3.1 · Graphite / Slate Scientific Engineering Design System
+ * Marco de estación de trabajo científico + Visor CAD de estudio + Hojas de figuras MATLAB blancas */
 :root {
-  /* Superficies del marco de aplicación (Carbon-Slate RF Chrome) */
-  --hz-chrome-deep: #0d141e;
-  --hz-chrome-base: #131c29;
-  --hz-chrome-elev: #192434;
-  --hz-chrome-hover: #223044;
-  --hz-chrome-input: #0b1119;
-  --hz-chrome-border: #263447;
-  --hz-chrome-border-hi: #34475f;
-  --hz-chrome-text: #e6edf6;
-  --hz-chrome-muted: #93a4ba;
-  --hz-chrome-dim: #647891;
+  /* Superficies del marco de aplicación (Graphite / Slate Scientific Engineering) */
+  --hz-chrome-deep: #0b1119;
+  --hz-chrome-base: #111c28;
+  --hz-chrome-elev: #172433;
+  --hz-chrome-hover: #1d2e40;
+  --hz-chrome-input: #0a1017;
+  --hz-chrome-border: #2c4155;
+  --hz-chrome-border-hi: #3a546d;
+  --hz-chrome-text: #e7eff7;
+  --hz-chrome-muted: #a5b6c8;
+  --hz-chrome-dim: #7389a1;
 
   /* Lienzo de ingeniería y hojas científicas MATLAB */
-  --hz-bg-canvas: #d6dfe9;
+  --hz-bg-canvas: #d9e2ec;
   --hz-bg-surface: #ffffff;
   --hz-bg-subtle: #f4f7fa;
   --hz-bg-hover: #e7eef6;
@@ -26,13 +26,17 @@
   --hz-text-secondary: #334155;
   --hz-text-muted: #526378;
 
-  /* Identidad RF HORIZON */
+  /* Identidad RF HORIZON y señales operativas */
   --hz-brand: #0d2b45;
   --hz-brand-hover: #143d61;
   --hz-brand-soft: #e1effa;
-  --hz-accent: #0ea5e9;
-  --hz-accent-soft: rgba(14, 165, 233, 0.16);
-  --hz-amber: #f59e0b;
+  --hz-accent: #18b9ef;
+  --hz-accent-sel: #087eaf;
+  --hz-accent-soft: rgba(24, 185, 239, 0.16);
+  --hz-sig-teal: #56d8c1;
+  --hz-amber: #f4b544;
+  --hz-crit: #ef525e;
+  --hz-ok: #28c889;
 
   /* Paleta científica MATLAB */
   --hz-sci-blue: #0072bd;
@@ -88,7 +92,7 @@ html, body, #root {
   color: inherit;
 }
 
-/* Shell de estación de trabajo Carbon-Slate */
+/* Shell de estación de trabajo Graphite / Steel-Blue (HFSS / CST / COMSOL) */
 .hz-shell {
   display: flex;
   flex-direction: column;
@@ -104,12 +108,30 @@ html, body, #root {
   justify-content: space-between;
   height: 38px;
   padding: 0 10px;
-  background: linear-gradient(180deg, #162232 0%, #0f1824 100%);
-  border-bottom: 1px solid var(--hz-chrome-border);
+  background: linear-gradient(180deg, #19283a 0%, #111c29 100%);
+  border-bottom: 1px solid #2b4056;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 3px rgba(0, 0, 0, 0.28);
   gap: 8px;
   flex-shrink: 0;
   z-index: 30;
   color: var(--hz-chrome-text);
+}
+
+.hz-tb-sep {
+  width: 1px;
+  height: 18px;
+  background: #2c4155;
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
+.hz-btn:focus-visible,
+.hz-select:focus-visible,
+.hz-rail-link:focus-visible,
+.hz-cad-tab:focus-visible,
+.hz-icon-btn:focus-visible {
+  outline: 2px solid var(--hz-accent);
+  outline-offset: 1px;
 }
 
 .hz-topbar-left {
@@ -247,8 +269,9 @@ html, body, #root {
 .hz-metrics-bar .hz-btn,
 .hz-timeline-bar .hz-btn,
 .hz-sidebar .hz-btn {
-  background: var(--hz-chrome-elev);
-  border-color: var(--hz-chrome-border-hi);
+  background: linear-gradient(180deg, #1d2e42 0%, #152333 100%);
+  border-color: #354e68;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   color: var(--hz-chrome-text);
 }
 
@@ -257,8 +280,8 @@ html, body, #root {
 .hz-metrics-bar .hz-btn:hover:not(:disabled),
 .hz-timeline-bar .hz-btn:hover:not(:disabled),
 .hz-sidebar .hz-btn:hover:not(:disabled) {
-  background: var(--hz-chrome-hover);
-  border-color: #4c6482;
+  background: linear-gradient(180deg, #253a52 0%, #1c2d41 100%);
+  border-color: #4f7296;
   color: #ffffff;
 }
 
@@ -267,10 +290,11 @@ html, body, #root {
 .hz-metrics-bar .hz-btn-primary,
 .hz-timeline-bar .hz-btn-primary,
 .hz-sidebar .hz-btn-primary {
-  background: var(--hz-accent);
-  border-color: #38bdf8;
-  color: #062134;
-  font-weight: 600;
+  background: linear-gradient(180deg, #22bff2 0%, #0d9bd0 100%);
+  border-color: #56d4fa;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 1px rgba(24, 185, 239, 0.22);
+  color: #041b2b;
+  font-weight: 700;
 }
 
 .hz-topbar .hz-btn-primary:hover:not(:disabled),
@@ -278,9 +302,9 @@ html, body, #root {
 .hz-metrics-bar .hz-btn-primary:hover:not(:disabled),
 .hz-timeline-bar .hz-btn-primary:hover:not(:disabled),
 .hz-sidebar .hz-btn-primary:hover:not(:disabled) {
-  background: #38bdf8;
-  border-color: #7dd3fc;
-  color: #041928;
+  background: linear-gradient(180deg, #3ccaf7 0%, #14addf 100%);
+  border-color: #8ce3fc;
+  color: #031522;
 }
 
 /* Área central: Rail oscuro izquierdo + Contenido principal + Inspector oscuro derecho */
@@ -293,18 +317,34 @@ html, body, #root {
   overflow: hidden;
 }
 
-/* Barra lateral de navegación jerárquica RF (Dark Carbon Activity Rail) */
+/* Barra lateral de navegación jerárquica RF (Estilo árbol HFSS / COMSOL) */
 .hz-rail {
-  width: 222px;
+  width: 224px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: var(--hz-chrome-base);
-  border-right: 1px solid var(--hz-chrome-border);
+  background: linear-gradient(180deg, #121d2b 0%, #0d1520 100%);
+  border-right: 1px solid #2b4056;
   overflow-y: auto;
   overflow-x: hidden;
   transition: width 0.14s ease;
   z-index: 40;
+}
+
+.hz-rail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 10px;
+  background: #0b1119;
+  border-bottom: 1px solid #24364a;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #82a4c7;
+  flex-shrink: 0;
 }
 
 .hz-rail.collapsed {
@@ -423,16 +463,16 @@ html, body, #root {
   gap: 12px;
 }
 
-/* Hojas técnicas y paneles científicos enmarcados */
+/* Hojas técnicas y paneles científicos enmarcados (COMSOL / MATLAB) */
 .hz-card {
   background: var(--hz-bg-surface);
-  border: 1px solid var(--hz-border-strong);
-  border-radius: var(--hz-radius-md);
+  border: 1px solid #8fa3b8;
+  border-radius: 3px;
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 3px rgba(11, 17, 25, 0.12);
 }
 
 .hz-card-header {
@@ -441,13 +481,14 @@ html, body, #root {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 6px 12px;
-  background: #1b2838;
-  border-bottom: 1px solid #0f1824;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  color: #e2e8f0;
+  padding: 6px 11px;
+  background: linear-gradient(180deg, #1d2d40 0%, #152231 100%);
+  border-bottom: 1px solid #0b1119;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #e7eff7;
 }
 
 .hz-card-header .tabular {
@@ -459,6 +500,24 @@ html, body, #root {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+
+.hz-experiments-workspace { flex: 1; min-height: 420px; }
+.hz-experiments-workspace > .hz-card { min-height: 0; }
+.hz-experiments-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 390px;
+  margin: auto;
+  padding: 24px;
+  border-left: 3px solid #0ea5e9;
+  background: #f4f8fc;
+  color: #334155;
+  font-size: 13px;
+}
+.hz-experiments-empty strong { color: #102c46; font-size: 15px; }
+.hz-experiments-empty p { margin: 0; line-height: 1.5; }
 
 @container (max-width: 960px) {
   .hz-grid-2 {
@@ -491,10 +550,25 @@ html, body, #root {
   width: 6px;
   cursor: col-resize;
   z-index: 55;
+  transition: background-color 0.12s ease;
 }
 
 .hz-resize-handle:hover {
-  background: rgba(14, 165, 233, 0.35);
+  background: rgba(24, 185, 239, 0.48);
+}
+
+.hz-cad-splitter {
+  width: 5px;
+  flex: 0 0 5px;
+  cursor: col-resize;
+  background: #0d1622;
+  border-left: 1px solid #24364a;
+  border-right: 1px solid #24364a;
+  transition: background-color 0.12s ease;
+}
+
+.hz-cad-splitter:hover {
+  background: rgba(24, 185, 239, 0.45);
 }
 
 .hz-sidebar-header {
@@ -610,8 +684,10 @@ html, body, #root {
 }
 
 .hz-param-group {
-  border-bottom: 1px solid var(--hz-chrome-border);
-  padding-bottom: 6px;
+  border: 1px solid #223449;
+  border-radius: 3px;
+  background: #0f1925;
+  padding: 0 8px 6px;
   margin-bottom: 8px;
 }
 
@@ -619,11 +695,14 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 5px 2px;
-  font-size: 10px;
+  margin: 0 -8px 4px;
+  padding: 5px 8px;
+  background: linear-gradient(180deg, #182738 0%, #121e2c 100%);
+  border-bottom: 1px solid #223449;
+  font-size: 9.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.55px;
+  letter-spacing: 0.06em;
   color: #7dd3fc;
   cursor: pointer;
   list-style: none;
@@ -649,11 +728,155 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   width: 100%;
+  height: 100%;
   flex: 1;
   min-height: 0;
   min-width: 0;
   background: var(--hz-bg-canvas);
   overflow: hidden;
+}
+
+.hz-cad-inspector {
+  width: 316px;
+  flex: 0 0 316px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--hz-chrome-base);
+  border-left: 1px solid var(--hz-chrome-border);
+  color: var(--hz-chrome-text);
+}
+.hz-cad-inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  background: var(--hz-chrome-deep);
+  border-bottom: 1px solid var(--hz-chrome-border);
+  flex-shrink: 0;
+}
+.hz-cad-inspector-title {
+  color: #9bdcf6;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hz-cad-tabs {
+  display: inline-flex;
+  gap: 3px;
+}
+.hz-cad-tab {
+  height: 21px;
+  padding: 0 7px;
+  border: 1px solid var(--hz-chrome-border);
+  border-radius: 3px;
+  background: var(--hz-chrome-elev);
+  color: var(--hz-chrome-muted);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hz-cad-tab.active {
+  background: var(--hz-accent-sel);
+  border-color: var(--hz-accent);
+  color: #ffffff;
+}
+.hz-cad-preview-stack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  border-bottom: 1px solid var(--hz-chrome-border);
+  flex-shrink: 0;
+}
+
+.hz-cad-preview {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--hz-chrome-border-hi);
+  border-radius: 4px;
+  background: #142232;
+  color: var(--hz-chrome-text);
+}
+
+.hz-cad-preview-head,
+.hz-cad-preview-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 6px;
+  font-size: 9.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.hz-cad-preview-head {
+  background: #0d1724;
+  border-bottom: 1px solid var(--hz-chrome-border);
+}
+.hz-cad-preview-head strong {
+  color: #e7eff7;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.hz-cad-preview-head button {
+  border: 1px solid rgba(24, 185, 239, 0.35);
+  border-radius: 2px;
+  padding: 1px 5px;
+  background: rgba(24, 185, 239, 0.12);
+  color: #67d6fa;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.hz-cad-preview-head button:hover {
+  background: var(--hz-accent-sel);
+  color: #ffffff;
+}
+.hz-cad-preview-head button:focus-visible { outline: 2px solid var(--hz-accent); }
+.hz-cad-preview-scene { height: 102px; }
+.hz-cad-preview-foot {
+  color: var(--hz-chrome-muted);
+  border-top: 1px solid var(--hz-chrome-border);
+  font-family: var(--hz-font-mono);
+  font-size: 9px;
+}
+
+/* Estado explícito de cálculo en hojas científicas */
+.hz-plot-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12.5px;
+}
+.hz-plot-loading-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: #e1effa;
+  border: 1px solid #93c5fd;
+  color: #0d2b45;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+@media (max-width: 1120px), (max-height: 680px) {
+  .hz-cad-inspector { width: 276px; flex-basis: 276px; }
+  .hz-cad-preview-scene { height: 86px; }
 }
 
 .hz-panel-toolbar {
@@ -663,8 +886,9 @@ html, body, #root {
   justify-content: space-between;
   gap: 6px;
   padding: 5px 10px;
-  background: var(--hz-chrome-base) !important;
-  border-bottom: 1px solid var(--hz-chrome-border);
+  background: linear-gradient(180deg, #162434 0%, #101b28 100%) !important;
+  border-bottom: 1px solid #2b4056;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   color: var(--hz-chrome-text);
   font-size: 11.5px;
   flex-shrink: 0;
@@ -763,17 +987,18 @@ html, body, #root {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 28px;
-  padding: 3px 10px;
-  border-bottom: 1px solid #cbd5e1;
-  background: #eef3f8;
+  min-height: 29px;
+  padding: 3px 10px 3px 9px;
+  border-bottom: 1px solid #b5c5d6;
+  border-left: 3px solid #0d2b45;
+  background: linear-gradient(180deg, #f1f5f9 0%, #e4ecf4 100%);
   flex-shrink: 0;
 }
 
 .hz-plot-title {
   font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.15px;
+  letter-spacing: 0.015em;
   color: #0d2b45;
   white-space: nowrap;
   overflow: hidden;

@@ -202,13 +202,28 @@ export const Surfaces3DPage: React.FC = () => {
       >
         <div className="hz-card" style={{ height: '100%' }}>
           <PlotFrame title={surfTitle} filename="HORIZON_superficie_3d">
-            <ScientificPlot data={surfData} layout={surfLayout} />
+            {atlasData?.codim2 ? (
+              <ScientificPlot data={surfData} layout={surfLayout} />
+            ) : (
+              <div className="hz-plot-loading">
+                <div className="hz-plot-loading-badge">Calculando superficie paramétrica 3D…</div>
+                <span className="tabular" style={{ fontSize: 11.5, color: '#64748b' }}>
+                  {sweepStage ? `${sweepStage} (${sweepProgress} %)` : 'Generando malla codimensión 2 en HORIZON-Core'}
+                </span>
+              </div>
+            )}
           </PlotFrame>
         </div>
         {showSlice && (
           <div className="hz-card" style={{ height: '100%' }}>
             <PlotFrame title={sliceTitle} filename="HORIZON_corte_1d">
-              <ScientificPlot data={sliceData} layout={sliceLayout} />
+              {atlasData?.codim2 ? (
+                <ScientificPlot data={sliceData} layout={sliceLayout} />
+              ) : (
+                <div className="hz-plot-loading">
+                  <span className="tabular" style={{ fontSize: 11.5, color: '#64748b' }}>Esperando corte 1D…</span>
+                </div>
+              )}
             </PlotFrame>
           </div>
         )}

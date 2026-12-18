@@ -55,7 +55,7 @@ export const AtlasCodim2Panel: React.FC<{ only2D?: boolean }> = ({ only2D = fals
 
   const [mode, setMode] = useState<AtlasMode>('codim2_v1');
   const [palette, setPalette] = useState<ScientificPalette>('Viridis');
-  const [showSlice, setShowSlice] = useState<boolean>(false);
+  const [showSlice, setShowSlice] = useState<boolean>(true);
 
   useEffect(() => {
     if (!atlasData) void runAtlas();
@@ -114,7 +114,7 @@ export const AtlasCodim2Panel: React.FC<{ only2D?: boolean }> = ({ only2D = fals
             y: [2.0, 2.0],
             mode: 'lines',
             name: 'Frontera flip K/Eₛ = 2',
-            line: { color: '#ffffff', width: 1.5, dash: 'dash' },
+            line: { color: '#f4b544', width: 2.2, dash: 'dash' },
           },
           {
             x: [params.b],
@@ -387,17 +387,19 @@ export const AtlasCodim2Panel: React.FC<{ only2D?: boolean }> = ({ only2D = fals
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <select
-            className="hz-select"
-            value={palette}
-            onChange={(e) => setPalette(e.target.value as ScientificPalette)}
-            aria-label="Paleta científica"
-            title="Paleta perceptual uniforme para mapas continuos y superficies 3D"
-          >
-            <option value="Viridis">Viridis</option>
-            <option value="Cividis">Cividis</option>
-            <option value="Turbo">Turbo</option>
-          </select>
+          {mode !== 'codim2_v1' && mode !== 'feasible_v1' && mode !== 'continuation' && mode !== 'gallery' && (
+            <select
+              className="hz-select"
+              value={palette}
+              onChange={(e) => setPalette(e.target.value as ScientificPalette)}
+              aria-label="Paleta científica"
+              title="Paleta perceptual uniforme para mapas continuos y superficies 3D"
+            >
+              <option value="Viridis">Viridis</option>
+              <option value="Cividis">Cividis</option>
+              <option value="Turbo">Turbo</option>
+            </select>
+          )}
           <button
             type="button"
             className={`hz-btn ${showSlice ? 'hz-btn-primary' : ''}`}
@@ -444,30 +446,50 @@ export const AtlasCodim2Panel: React.FC<{ only2D?: boolean }> = ({ only2D = fals
           flex: 1,
           minHeight: 0,
           display: 'grid',
-          gridTemplateColumns: showSlice ? '1.35fr 1fr' : '1fr',
-          gap: 6,
+          gridTemplateColumns: showSlice ? 'minmax(0, 1.75fr) minmax(0, 1fr)' : 'minmax(0, 1fr)',
+          gap: 8,
+          padding: 8,
         }}
       >
-        <PlotFrame title={title} filename="HORIZON_atlas_regimenes">
-          <ScientificPlot
-            data={data}
-            layout={layout}
-            onPointClick={(x, y) => {
-              if (mode === 'codim2_v1' || mode === 'feasible_v1' || mode === 'surface_v1') {
-                const newK = Number((y * params.Es).toFixed(3));
-                patchParams({ b: Number(x.toFixed(3)), K: Math.min(7.0, Math.max(0.2, newK)) });
-              } else if (mode === 'codim2_v0' || mode === 'outage_ba' || mode === 'surface_ba') {
-                patchParams({ b: Number(x.toFixed(3)), a: Math.min(0.9, Math.max(0.05, Number(y.toFixed(3)))) });
-              } else if (mode === 'continuation') {
-                patchParams({ b: Number(x.toFixed(3)) });
-              }
-            }}
-          />
-        </PlotFrame>
-        {showSlice && (
-          <PlotFrame title={sliceTitle} filename="HORIZON_atlas_corte_1d">
-            <ScientificPlot data={sliceData} layout={sliceLayout} />
+        <div className="hz-card" style={{ height: '100%' }}>
+          <PlotFrame title={title} filename="HORIZON_atlas_regimenes">
+            {atlasData ? (
+              <ScientificPlot
+                data={data}
+                layout={layout}
+                onPointClick={(x, y) => {
+                  if (mode === 'codim2_v1' || mode === 'feasible_v1' || mode === 'surface_v1') {
+                    const newK = Number((y * params.Es).toFixed(3));
+                    patchParams({ b: Number(x.toFixed(3)), K: Math.min(7.0, Math.max(0.2, newK)) });
+                  } else if (mode === 'codim2_v0' || mode === 'outage_ba' || mode === 'surface_ba') {
+                    patchParams({ b: Number(x.toFixed(3)), a: Math.min(0.9, Math.max(0.05, Number(y.toFixed(3)))) });
+                  } else if (mode === 'continuation') {
+                    patchParams({ b: Number(x.toFixed(3)) });
+                  }
+                }}
+              />
+            ) : (
+              <div className="hz-plot-loading">
+                <div className="hz-plot-loading-badge">Calculando Atlas de regímenes codimensión 2…</div>
+                <span className="tabular" style={{ fontSize: 11.5, color: '#64748b' }}>
+                  {sweepStage ? `${sweepStage} (${sweepProgress} %)` : 'Ejecutando barrido paramétrico en HORIZON-Core'}
+                </span>
+              </div>
+            )}
           </PlotFrame>
+        </div>
+        {showSlice && (
+          <div className="hz-card" style={{ height: '100%' }}>
+            <PlotFrame title={sliceTitle} filename="HORIZON_atlas_corte_1d">
+              {atlasData ? (
+                <ScientificPlot data={sliceData} layout={sliceLayout} />
+              ) : (
+                <div className="hz-plot-loading">
+                  <span className="tabular" style={{ fontSize: 11.5, color: '#64748b' }}>Esperando corte paramétrico 1D…</span>
+                </div>
+              )}
+            </PlotFrame>
+          </div>
         )}
       </div>
     </div>

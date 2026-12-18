@@ -203,6 +203,24 @@ def get_models() -> Dict[str, Any]:
     return {"models": list_registered_models()}
 
 
+@app.get("/api/p3/ficha")
+def get_p3_ficha() -> Dict[str, Any]:
+    """Lee identidad.json, trl.json, metricas.json y literatura.json desde fuente única."""
+    def _load(name: str) -> Any:
+        fp = DATA_DIR / name
+        if not fp.exists():
+            return {}
+        return json.loads(fp.read_text(encoding="utf-8"))
+
+    return {
+        "identidad": _load("identidad.json"),
+        "trl": _load("trl.json"),
+        "metricas": _load("metricas.json"),
+        "literatura": _load("literatura.json"),
+        "models": list_registered_models(),
+    }
+
+
 @app.post("/api/simulate")
 def run_simulate(req: SimulationParams) -> Dict[str, Any]:
     t0 = time.perf_counter()

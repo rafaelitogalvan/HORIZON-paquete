@@ -1,9 +1,10 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Box, ChevronDown, Crosshair, Eye, FolderTree, Layers, RotateCcw, Ruler, Sliders, X } from 'lucide-react';
 import { MathFormula } from '../components/MathFormula';
 import { ObstructionDetailPanel } from './ObstructionDetailPanel';
+import { StationCadPreview } from '../three/StationCadPreview';
 import {
   RfScene3D,
   type CameraPreset,
@@ -52,8 +53,28 @@ export const RadioLink3DPanel: React.FC = () => {
   const [obstacleOpacity, setObstacleOpacity] = useState<number>(0.90);
   const [treeOpen, setTreeOpen] = useState<boolean>(false);
   const [showDetailPane, setShowDetailPane] = useState<boolean>(
-    () => !panelApi && typeof window !== 'undefined' && window.innerWidth >= 1180
+    () => !panelApi && typeof window !== 'undefined' && window.innerWidth >= 1120
   );
+  const [dockTab, setDockTab] = useState<'all' | 'equip' | 'detail'>('all');
+  const [cadDockWidth, setCadDockWidth] = useState<number>(316);
+  const cadDragRef = useRef<{ x: number; w: number } | null>(null);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!cadDragRef.current) return;
+      const dx = cadDragRef.current.x - e.clientX;
+      setCadDockWidth(Math.max(252, Math.min(440, cadDragRef.current.w + dx)));
+    };
+    const onUp = () => {
+      cadDragRef.current = null;
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
   const [visibility, setVisibility] = useState<SceneVisibility>({
     tx: true,
     rx: true,
@@ -101,6 +122,8 @@ export const RadioLink3DPanel: React.FC = () => {
   const clipWarnRef = useRef<HTMLSpanElement | null>(null);
   const statusDomRef = useRef<HTMLSpanElement | null>(null);
   const hLiveDomRef = useRef<HTMLSpanElement | null>(null);
+  const calloutDomRef = useRef<HTMLDivElement | null>(null);
+  const calloutHRef = useRef<HTMLSpanElement | null>(null);
 
   const lp = useHorizonStore((s) => s.simData?.link_profile);
   const params = useHorizonStore((s) => s.params);
@@ -177,7 +200,7 @@ export const RadioLink3DPanel: React.FC = () => {
           </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
           <button
             type="button"
             className={`hz-btn ${measureMode ? 'hz-btn-primary' : ''}`}
@@ -191,6 +214,7 @@ export const RadioLink3DPanel: React.FC = () => {
             <Ruler size={12} />
             Medir
           </button>
+          <span className="hz-tb-sep" aria-hidden="true" />
 
           <button
             type="button"
@@ -250,7 +274,7 @@ export const RadioLink3DPanel: React.FC = () => {
                     }
                   >
                     <span>{label}</span>
-                    <strong style={{ color: '#0d2b45' }}>{visibility[key] ? '✓' : ''}</strong>
+                    <strong style={{ color: '#18b9ef' }}>{visibility[key] ? '✓' : ''}</strong>
                   </DropdownMenu.CheckboxItem>
                 ))}
               </DropdownMenu.Content>
@@ -341,24 +365,46 @@ export const RadioLink3DPanel: React.FC = () => {
           clipWarnRef={clipWarnRef}
           statusDomRef={statusDomRef}
           hLiveDomRef={hLiveDomRef}
+          calloutDomRef={calloutDomRef}
+          calloutHRef={calloutHRef}
         />
 
+        {/* Callout técnico proyectado en 2D junto a la cota vertical de obstrucción */}
         <div
+          ref={calloutDomRef}
+          className="hz-3d-callout"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            zIndex: 12,
+            opacity: 0,
+            transition: 'opacity 0.12s ease',
+          }}
+        >
+          <div className="hz-3d-callout-title">Obstrucción:</div>
+          <div>
+            <strong ref={calloutHRef}>h(t) = +{fmt(params.b, 3)} m</strong>
+          </div>
+          <div style={{ opacity: 0.88 }}>0,6 F₁ = {lp ? fmt(lp.clearance_60_m, 3) : '0,456'} m</div>
+        </div>
+
+        <div
+          className="hz-3d-hud"
           style={{
             position: 'absolute',
             top: 10,
             left: 10,
-            background: 'rgba(13, 20, 30, 0.88)',
-            border: '1px solid #334a66',
-            borderRadius: 3,
-            padding: '4px 9px',
+            padding: '5px 9px',
             pointerEvents: 'none',
-            backdropFilter: 'blur(4px)',
           }}
         >
-          <span ref={statusDomRef} className="tabular" style={{ fontSize: 11, fontWeight: 600, color: '#38bdf8' }}>
+          <span ref={statusDomRef} className="tabular" style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent-primary)' }}>
             Trayectoria directa libre
           </span>
+          <div className="tabular" style={{ marginTop: 3, color: 'var(--text-secondary)', fontSize: 10, letterSpacing: '0.03em' }}>
+            ESCALA VISUAL · equipos ×{equipScale} · altura ×{scaleEy}
+          </div>
         </div>
 
         {treeOpen && (
@@ -455,23 +501,24 @@ export const RadioLink3DPanel: React.FC = () => {
               position: 'absolute',
               top: 10,
               right: 10,
-              maxWidth: 270,
-              background: 'rgba(255,255,255,0.95)',
-              border: '1px solid #cbd5e1',
-              borderRadius: 5,
-              padding: '7px 10px',
+              maxWidth: 274,
+              background: 'rgba(13, 20, 30, 0.94)',
+              border: '1px solid #3a546d',
+              borderRadius: 4,
+              padding: '8px 10px',
               fontSize: 11,
-              color: '#0f172a',
-              boxShadow: '0 4px 14px rgba(15,23,42,0.10)',
+              color: '#e7eff7',
+              boxShadow: '0 8px 22px rgba(0, 0, 0, 0.42)',
+              zIndex: 20,
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-              <strong style={{ color: '#0d2b45' }}>
+              <strong style={{ color: '#67d6fa' }}>
                 {measureMode ? 'Medición CAD' : 'Inspector de objeto 3D'}
               </strong>
               <button
                 type="button"
-                className="hz-icon-btn"
+                className="hz-btn hz-btn-icon"
                 style={{ height: 18, width: 18 }}
                 onClick={() => {
                   setSelectedObject(null);
@@ -483,7 +530,7 @@ export const RadioLink3DPanel: React.FC = () => {
               </button>
             </div>
             {measureMode && !measureDelta && (
-              <div style={{ color: '#475569' }}>
+              <div style={{ color: '#a5b6c8' }}>
                 {measurePoints.p1 ? 'Seleccione el 2.º punto en la escena…' : 'Haga clic en dos puntos para medir distancias físicas.'}
               </div>
             )}
@@ -516,37 +563,83 @@ export const RadioLink3DPanel: React.FC = () => {
                 </div>
               </div>
             )}
+            {!measureMode && (
+              <div style={{ marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="hz-btn"
+                  style={{ height: 21, fontSize: 10.5, padding: '0 7px' }}
+                  onClick={() => setSelectedObject(null)}
+                >
+                  Cerrar inspector
+                </button>
+              </div>
+            )}
           </div>
         )}
 
         <div
-          className="tabular"
+          className="tabular hz-3d-hud"
           style={{
             position: 'absolute',
             left: 10,
             bottom: 10,
             maxWidth: 'calc(100% - 140px)',
-            background: 'rgba(13, 20, 30, 0.88)',
-            border: '1px solid #334a66',
-            borderRadius: 3,
             padding: '5px 9px',
             fontSize: 10.5,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             pointerEvents: 'none',
             lineHeight: 1.4,
           }}
         >
           <div>
             d = {lp ? fmt(lp.d_m, 0) : '—'} m · F₁ = {lp ? fmt(lp.F1_mid_m, 3) : '—'} m · 0,6 F₁ ={' '}
-            {lp ? fmt(lp.clearance_60_m, 3) : '—'} m · <span ref={hLiveDomRef} style={{ color: '#38bdf8', fontWeight: 700 }}>h(t) = —</span> · Ey={scaleEy}× · <span ref={fpsElRef}>En espera</span>
-            <span ref={clipWarnRef} style={{ marginLeft: 8, color: '#f87171', fontWeight: 600 }} />
+            {lp ? fmt(lp.clearance_60_m, 3) : '—'} m · <span ref={hLiveDomRef} style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>h(t) = —</span> · Ey={scaleEy}× · <span ref={fpsElRef}>En espera</span>
+            <span ref={clipWarnRef} style={{ marginLeft: 8, color: 'var(--series-threshold)', fontWeight: 600 }} />
           </div>
-          <div style={{ fontSize: 9.5, color: '#93a4ba' }}>
+          <div style={{ fontSize: 9.5, color: 'var(--text-secondary)' }}>
             Geometría RF física (100 % y 60 % de Fresnel, sin campos EM ni Ray Tracing) · Clic en objeto para inspeccionar
           </div>
         </div>
       </div>
-      {showDetailPane && <ObstructionDetailPanel />}
+      {showDetailPane && (
+        <>
+          <div
+            className="hz-cad-splitter"
+            title="Arrastrar para ajustar el ancho del panel CAD"
+            onMouseDown={(e) => {
+              cadDragRef.current = { x: e.clientX, w: cadDockWidth };
+            }}
+          />
+          <aside
+            className="hz-cad-inspector"
+            style={{ width: cadDockWidth, flexBasis: cadDockWidth }}
+            aria-label="Inspección CAD del radioenlace"
+          >
+          <div className="hz-cad-inspector-head">
+            <span className="hz-cad-inspector-title">Inspección CAD · Tx / Rx</span>
+            <div className="hz-cad-tabs" role="tablist" aria-label="Vista de inspección CAD">
+              <button type="button" className={`hz-cad-tab ${dockTab === 'all' ? 'active' : ''}`} onClick={() => setDockTab('all')}>
+                Todo
+              </button>
+              <button type="button" className={`hz-cad-tab ${dockTab === 'equip' ? 'active' : ''}`} onClick={() => setDockTab('equip')}>
+                Tx/Rx
+              </button>
+              <button type="button" className={`hz-cad-tab ${dockTab === 'detail' ? 'active' : ''}`} onClick={() => setDockTab('detail')}>
+                Corte
+              </button>
+            </div>
+          </div>
+          {(dockTab === 'all' || dockTab === 'equip') && (
+            <div className="hz-cad-preview-stack">
+              <StationCadPreview role="tx" scale={equipScale} onSelect={() => { setSelectedObject('tx'); setCameraPreset('tx'); }} />
+              <StationCadPreview role="rx" scale={equipScale} onSelect={() => { setSelectedObject('rx'); setCameraPreset('rx'); }} />
+            </div>
+          )}
+          {(dockTab === 'all' || dockTab === 'detail') && <ObstructionDetailPanel compact={dockTab === 'all'} />}
+          </aside>
+        </>
+      )}
       </div>
     </div>
   );

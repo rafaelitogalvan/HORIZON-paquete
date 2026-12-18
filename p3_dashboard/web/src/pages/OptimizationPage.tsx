@@ -7,7 +7,7 @@ export const OptimizationPage: React.FC = () => {
 
   return (
     <div className="hz-page-fill">
-      <div className="hz-panel-toolbar" style={{ background: '#f8fafc' }}>
+      <div className="hz-panel-toolbar">
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <button
             type="button"
@@ -25,7 +25,7 @@ export const OptimizationPage: React.FC = () => {
           </button>
         </div>
       </div>
-      <div style={{ flex: 1, minHeight: 0 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
         {mode === 'pareto' ? <OptimizationPanel /> : <AdvancedMsPanel initialTab="optimizacion_robusta" singleTabMode />}
       </div>
     </div>

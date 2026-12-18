@@ -226,7 +226,7 @@ export const ParameterDrawer: React.FC = () => {
               Presupuesto RF (M₀ opcional)
             </summary>
             <div style={{ paddingTop: 6, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11.5 }}>
-              <div style={{ fontSize: 10.8, color: '#475569', lineHeight: 1.4 }}>
+              <div style={{ fontSize: 10.8, color: '#a5b6c8', lineHeight: 1.4 }}>
                 Calcula M₀ con Friis para f = {fmt(params.f_ghz, 1)} GHz y d = {fmt(params.d_m, 0)} m.
               </div>
               {(
@@ -272,18 +272,19 @@ export const ParameterDrawer: React.FC = () => {
                 <div
                   className="tabular"
                   style={{
-                    background: '#f8fafc',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: 4,
-                    padding: 7,
+                    background: '#0b1119',
+                    border: '1px solid #2c4155',
+                    borderRadius: 3,
+                    padding: 8,
                     fontSize: 11,
+                    color: '#e7eff7',
                     lineHeight: 1.5,
                   }}
                 >
-                  <div>FSPL: <strong>{fmt(lbResult.results.fspl_db, 2)} dB</strong> · Pᵣₓ: <strong>{fmt(lbResult.results.p_rx_dbm, 2)} dBm</strong></div>
-                  <div>M₀ calculado: <strong>{fmt(lbResult.results.M0_calc_db, 2)} dB</strong></div>
+                  <div>FSPL: <strong style={{ color: '#67d6fa' }}>{fmt(lbResult.results.fspl_db, 2)} dB</strong> · Pᵣₓ: <strong style={{ color: '#67d6fa' }}>{fmt(lbResult.results.p_rx_dbm, 2)} dBm</strong></div>
+                  <div>M₀ calculado: <strong style={{ color: '#28c889' }}>{fmt(lbResult.results.M0_calc_db, 2)} dB</strong></div>
                   {lbResult.warnings.map((w, i) => (
-                    <div key={i} style={{ color: '#92400e', marginTop: 3, fontSize: 10.5 }}>
+                    <div key={i} style={{ color: '#f4b544', marginTop: 3, fontSize: 10.5 }}>
                       {w}
                     </div>
                   ))}

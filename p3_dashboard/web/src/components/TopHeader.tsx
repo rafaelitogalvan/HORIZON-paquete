@@ -2,20 +2,25 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
+  BookOpen,
   ChevronRight,
   Download,
   HelpCircle,
   Maximize,
   Minimize,
+  Moon,
   MoreHorizontal,
   PanelLeft,
   Save,
   SlidersHorizontal,
+  Sun,
 } from 'lucide-react';
 import { findRouteDef } from '../config/routes';
 import { saveExperiment } from '../lib/experimentDb';
 import { fmt } from '../lib/format';
 import { useHorizonStore } from '../store/useHorizonStore';
+import { useThemeStore } from '../store/useThemeStore';
+import { P3RubricModal } from './P3RubricModal';
 
 interface TopHeaderProps {
   onExportCsv: () => void;
@@ -43,6 +48,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     activeExperimentName,
   } = useHorizonStore();
   const [savedFlag, setSavedFlag] = useState(false);
+  const [fichaOpen, setFichaOpen] = useState(false);
+  const theme = useThemeStore((s) => s.theme);
+  const toggleTheme = useThemeStore((s) => s.toggleTheme);
 
   const handleQuickSave = async () => {
     if (!simData) return;
@@ -175,7 +183,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   Exportar corrida completa (.mat)
                 </span>
               </DropdownMenu.Item>
-              <DropdownMenu.Separator style={{ height: 1, background: '#e2e8f0', margin: '4px 0' }} />
+              <DropdownMenu.Separator style={{ height: 1, background: '#2c4155', margin: '4px 0' }} />
+              <DropdownMenu.Item className="hz-dropdown-item" onSelect={() => setFichaOpen(true)}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <BookOpen size={13} />
+                  Ficha P3 · Roadmap TRL y Manual
+                </span>
+              </DropdownMenu.Item>
               <DropdownMenu.Item className="hz-dropdown-item" onSelect={onOpenShortcuts}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <HelpCircle size={13} />
@@ -188,6 +202,22 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
         <button
           type="button"
+          className="hz-theme-switch"
+          onClick={toggleTheme}
+          title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+          aria-label="Cambiar tema claro u oscuro"
+          aria-pressed={theme === 'light'}
+        >
+          <span className={`hz-theme-opt ${theme === 'light' ? 'active' : ''}`} aria-hidden="true">
+            <Sun size={12} />
+          </span>
+          <span className={`hz-theme-opt ${theme === 'dark' ? 'active' : ''}`} aria-hidden="true">
+            <Moon size={12} />
+          </span>
+        </button>
+
+        <button
+          type="button"
           className="hz-btn hz-btn-icon"
           onClick={onToggleFullscreen}
           title={isFullscreen ? 'Salir de pantalla completa (F)' : 'Pantalla completa (F)'}
@@ -196,6 +226,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
         </button>
       </div>
+      <P3RubricModal open={fichaOpen} onClose={() => setFichaOpen(false)} />
     </header>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { Data } from 'plotly.js-dist-min';
 import { FourStatesBar } from '../components/FourStatesBar';
 import { PlotFrame } from '../components/PlotFrame';
@@ -12,6 +12,7 @@ export const ApcLoopPanel: React.FC = () => {
   const simData = useHorizonStore((s) => s.simData);
   const params = useHorizonStore((s) => s.params);
   const v1 = simData?.v1;
+  const [focusOperation, setFocusOperation] = useState(false);
 
   const { data, layout } = useMemo(() => {
     if (!v1) return { data: [] as Data[], layout: matlabLayout('Ciclo discreto k', 'Nivel [dB]') };
@@ -41,17 +42,28 @@ export const ApcLoopPanel: React.FC = () => {
       },
       {
         x: [0, n - 1],
+        y: [params.mr, params.mr],
+        name: `Objetivo mᵣ (${fmt(params.mr, 1)} dB)`,
+        mode: 'lines',
+        line: { color: MATLAB_COLORS.blue, width: 1.2, dash: 'dashdot' },
+      },
+      {
+        x: [0, n - 1],
         y: [params.p_max, params.p_max],
         name: 'Techo pₘₐₓ',
         mode: 'lines',
         line: { color: MATLAB_COLORS.orange, width: 1.2, dash: 'dash' },
       },
     ];
+    const operatingValues = [...v1.p_tx.slice(0, n), ...v1.M_cycle.slice(0, n), ...v1.error_cycle.slice(0, n), params.mr];
+    const opMin = Math.min(...operatingValues);
+    const opMax = Math.max(...operatingValues);
+    const pad = Math.max(0.5, (opMax - opMin) * 0.15);
     return {
       data: traces,
-      layout: matlabLayout('Ciclo discreto k', 'Nivel [dB]'),
+      layout: matlabLayout('Ciclo discreto k', 'Nivel [dB]', undefined, focusOperation ? { yaxis: { range: [opMin - pad, opMax + pad] } } : undefined),
     };
-  }, [v1, params.p_max]);
+  }, [v1, params.p_max, params.mr, focusOperation]);
 
   const opState = v1 ? regimeLabel(v1.regime_code, v1.estado_operativo) : '—';
   const sinApc = v1 ? (v1.servicio_sin_apc ?? v1.M_base_v0 >= 0) : null;
@@ -84,6 +96,12 @@ export const ApcLoopPanel: React.FC = () => {
           <span className="hz-metric-label">K / Eₛ</span>
           <span className="hz-metric-val">{fmt(params.K / params.Es, 2)}</span>
         </span>
+      </div>
+      <div className="hz-panel-toolbar">
+        <span>Escala de análisis del controlador</span>
+        <button type="button" className={`hz-btn ${focusOperation ? 'hz-btn-primary' : ''}`} onClick={() => setFocusOperation((value) => !value)}>
+          {focusOperation ? 'Ver escala completa y techo' : 'Ampliar rango operativo'}
+        </button>
       </div>
       <div style={{ flex: 1, minHeight: 0 }}>
         <PlotFrame

@@ -131,11 +131,11 @@ export const ExperimentsPage: React.FC = () => {
   }, [compared]);
 
   return (
-    <div className="hz-page-scroll">
-      <div className="hz-panel-toolbar" style={{ borderRadius: 6, border: '1px solid var(--hz-border-strong)' }}>
+    <div className="hz-page-scroll hz-experiments-page">
+      <div className="hz-panel-toolbar" style={{ borderRadius: 4, border: '1px solid var(--hz-chrome-border)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-          <strong style={{ color: '#0d2b45' }}>Repositorio local de experimentos (IndexedDB · {experiments.length})</strong>
-          {notice && <span style={{ color: '#065f46', fontWeight: 600 }}>{notice}</span>}
+          <strong>Repositorio local de experimentos (IndexedDB · {experiments.length})</strong>
+          {notice && <span style={{ color: '#28c889', fontWeight: 600 }}>{notice}</span>}
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button type="button" className="hz-btn hz-btn-primary" disabled={!simData} onClick={() => void handleSaveCurrent()}>
@@ -165,14 +165,25 @@ export const ExperimentsPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="hz-grid-2">
-        <div className="hz-card" style={{ padding: 10 }}>
-          <div style={{ fontWeight: 600, fontSize: 12.5, color: '#0d2b45', marginBottom: 8 }}>
-            Corridas almacenadas (marque hasta 4 para superponer)
+      <div className="hz-grid-2 hz-experiments-workspace">
+        <div className="hz-card">
+          <div className="hz-card-header">
+            <span>Corridas almacenadas (marque hasta 4 para superponer)</span>
+            <span className="tabular">{experiments.length} registro(s)</span>
           </div>
+          <div style={{ padding: 12, flex: 1, display: 'flex', flexDirection: 'column' }}>
           {experiments.length === 0 ? (
-            <div style={{ fontSize: 12, color: '#64748b', padding: 16 }}>
-              No hay experimentos guardados aún. Pulse <strong>Guardar corrida actual</strong> para registrar los parámetros y resultados de esta sesión.
+            <div className="hz-experiments-empty">
+              <strong>No hay experimentos guardados aún.</strong>
+              <p>Guarde la corrida calculada para conservar parámetros, métricas y la serie M(t) en IndexedDB local y superponer curvas.</p>
+              {simData && (
+                <div className="tabular" style={{ fontSize: 11.5, color: '#0d2b45', background: '#e1effa', padding: '5px 8px', borderRadius: 3, width: '100%' }}>
+                  Sesión activa: b = {fmt(params.b, 3)} m · Mₘᵢₙ v0 = {fmt(simData.v0_lenses.piecewise.M_min, 2)} dB · p* = {fmt(simData.v1.p_final, 2)} dB
+                </div>
+              )}
+              <button type="button" className="hz-btn hz-btn-primary" disabled={!simData} onClick={() => void handleSaveCurrent()}>
+                <Save size={13} /> Guardar corrida actual
+              </button>
             </div>
           ) : (
             <div className="hz-table-wrap">
@@ -181,6 +192,7 @@ export const ExperimentsPage: React.FC = () => {
                   <tr>
                     <th style={{ width: 28 }}>Comp.</th>
                     <th>Nombre</th>
+                    <th>Estado</th>
                     <th>b [m]</th>
                     <th>Mₘᵢₙ v0</th>
                     <th>p apl.</th>
@@ -188,8 +200,12 @@ export const ExperimentsPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {experiments.map((exp) => (
-                    <tr key={exp.id} style={{ background: activeExperimentId === exp.id ? '#eef6fc' : undefined }}>
+                  {experiments.map((exp) => {
+                    const mMin = exp.metricas.M_min_v0_dB;
+                    const badgeClass = mMin < 0 ? 'hz-badge-crit' : mMin < 3 ? 'hz-badge-warn' : 'hz-badge-ok';
+                    const badgeLabel = mMin < 0 ? 'Obstruido' : mMin < 3 ? 'Crítico' : 'Libre';
+                    return (
+                    <tr key={exp.id} style={{ background: activeExperimentId === exp.id ? 'var(--hz-bg-active)' : undefined }}>
                       <td>
                         <input
                           type="checkbox"
@@ -203,7 +219,7 @@ export const ExperimentsPage: React.FC = () => {
                             type="text"
                             value={editingName}
                             autoFocus
-                            style={{ width: '100%', fontSize: 11.5, padding: '2px 4px', border: '1px solid #0d2b45', borderRadius: 3 }}
+                            style={{ width: '100%', fontSize: 11.5, padding: '2px 4px', border: '1px solid var(--accent-primary)', borderRadius: 3 }}
                             onChange={(e) => setEditingName(e.target.value)}
                             onBlur={() => {
                               void renameExperiment(exp.id, editingName).then(reload);
@@ -220,6 +236,7 @@ export const ExperimentsPage: React.FC = () => {
                           <strong>{exp.nombre}</strong>
                         )}
                       </td>
+                      <td><span className={`hz-badge ${badgeClass}`}>{badgeLabel}</span></td>
                       <td>{fmt(exp.params.b, 3)}</td>
                       <td>{fmt(exp.metricas.M_min_v0_dB, 2)} dB</td>
                       <td>{fmt(exp.metricas.p_final_dB, 2)} dB</td>
@@ -269,14 +286,16 @@ export const ExperimentsPage: React.FC = () => {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           )}
+          </div>
         </div>
 
-        <div className="hz-card" style={{ height: 420 }}>
+        <div className="hz-card" style={{ minHeight: 420 }}>
           <PlotFrame
             title={`Superposición comparativa (${compared.length} seleccionadas)`}
             filename="HORIZON_experimentos_superpuestos"

@@ -74,7 +74,7 @@ export const MultipanelPage: React.FC = () => {
   return (
     <div className="hz-page-fill">
       <div className="hz-panel-toolbar">
-        <span style={{ fontWeight: 600, color: '#0d2b45' }}>Estación multipanel avanzada (Dockview)</span>
+        <span style={{ fontWeight: 600 }}>Estación multipanel avanzada (Dockview)</span>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           <button type="button" className="hz-btn" onClick={() => addTab('functional_diagram', 'Arquitectura')}>+ Arquitectura</button>
           <button type="button" className="hz-btn" onClick={() => addTab('apc_loop', 'Controlador APC')}>+ APC</button>
