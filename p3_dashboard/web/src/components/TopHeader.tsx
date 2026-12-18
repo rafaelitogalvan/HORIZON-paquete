@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
+  BookOpen,
   ChevronRight,
   Download,
   HelpCircle,
@@ -19,6 +20,7 @@ import { saveExperiment } from '../lib/experimentDb';
 import { fmt } from '../lib/format';
 import { useHorizonStore } from '../store/useHorizonStore';
 import { useThemeStore } from '../store/useThemeStore';
+import { P3RubricModal } from './P3RubricModal';
 
 interface TopHeaderProps {
   onExportCsv: () => void;
@@ -46,6 +48,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     activeExperimentName,
   } = useHorizonStore();
   const [savedFlag, setSavedFlag] = useState(false);
+  const [fichaOpen, setFichaOpen] = useState(false);
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
 
@@ -181,6 +184,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 </span>
               </DropdownMenu.Item>
               <DropdownMenu.Separator style={{ height: 1, background: '#2c4155', margin: '4px 0' }} />
+              <DropdownMenu.Item className="hz-dropdown-item" onSelect={() => setFichaOpen(true)}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <BookOpen size={13} />
+                  Ficha P3 · Roadmap TRL y Manual
+                </span>
+              </DropdownMenu.Item>
               <DropdownMenu.Item className="hz-dropdown-item" onSelect={onOpenShortcuts}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <HelpCircle size={13} />
@@ -217,6 +226,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
         </button>
       </div>
+      <P3RubricModal open={fichaOpen} onClose={() => setFichaOpen(false)} />
     </header>
   );
 };
