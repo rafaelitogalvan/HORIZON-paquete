@@ -1,6 +1,6 @@
 # Preparación para el LLM Council y Demonios (E18 · Rafael Galván)
 
-Cada respuesta está calibrada para **40 segundos (~90 palabras)**: evidencia exacta del paquete `v1.2.0`, límite honesto y cómo obtener lo que falta.
+Cada respuesta está calibrada para **40 segundos (~90 palabras)**: evidencia exacta del paquete `v2.5.0`, límite honesto y cómo obtener lo que falta.
 
 ---
 
@@ -19,12 +19,12 @@ Cada respuesta está calibrada para **40 segundos (~90 palabras)**: evidencia ex
 ### Shark Capital · Inversionista en conectividad rural y costera
 - **Pregunta literal:** *«Tu dashboard promete “Mantener o cambiar la geometría (altura y ubicación) de las antenas”. ¿En qué TRL está hoy, qué métrica de desempeño lo prueba y qué hito lo sube un nivel antes del 22 de diciembre?»*
 - **Respuesta (40 s):**
-  «Hoy estamos en TRL 4 verificado, no en intención. Lo prueban cuatro métricas en `metricas.json`: error fuera de muestra `1,78 dB` frente a KU Leuven 26 GHz, latencia mediana `9,2 ms` en `v0` y `0,17 ms` en `v1`, robustez numérica `R = 1,00` en 200 muestras y `16,13 cm` de holgura útil, con Pareto no dominado y conversión estructural según posición del obstáculo. Para avanzar hacia TRL 5 antes del 22 integramos el módulo experimental de lluvia ITU-R P.838; el TRL 5 pleno requiere mediciones en torre costera.»
+  «Hoy estamos en TRL 4 verificado, no en intención. Lo prueban cuatro métricas en `metricas.json`: error fuera de muestra `1,78 dB` frente a KU Leuven 26 GHz, latencia mediana `21,83 ms` en `v0` y `0,49 ms` en `v1`, robustez numérica `R = 1,00` en 200 muestras y `16,13 cm` de holgura útil, con Pareto no dominado y conversión estructural según posición del obstáculo. Para avanzar hacia TRL 5 antes del 22 integramos el módulo experimental de lluvia ITU-R P.838; el TRL 5 pleno requiere mediciones en torre costera.»
 
 ### Shark Ágora · Editor de revista de radiociencia y congreso nacional de comunicaciones
 - **Pregunta literal:** *«¿Cuál es tu figura publicable, en qué revista, evento o blog la defiendes, y dónde están el código y los datos abiertos (licencia, DOI)? Piensa en “Umbral de servicio filtrado (margen cruza 0 dB)”.»*
 - **Respuesta (40 s):**
-  «Nuestra figura publicable principal combina la frontera del umbral de servicio filtrado `Mₘᵢₙ = 0 dB` frente al contacto `b = a` con el mapa codimensión dos `(b, K/Eₛ)` que delimita flip y saturación. La defendemos en ponencia para `IEEE COLCOM`, artículo corto IMRyD en `IEEE AWPL` y post divulgativo en `p4_ciencia_abierta/`. Todo está abierto en GitHub (`v1.2.0`) bajo licencia MIT, con `CITATION.cff`, DOI permanente en Zenodo y aviso explícito CC BY-NC 4.0 para las trazas de KU Leuven.»
+  «Nuestra figura publicable principal combina la frontera del umbral de servicio filtrado `Mₘᵢₙ = 0 dB` frente al contacto `b = a` con el mapa codimensión dos `(b, K/Eₛ)` que delimita flip y saturación. La defendemos en ponencia para `IEEE COLCOM`, artículo corto IMRyD en `IEEE AWPL` y post divulgativo en `p4_ciencia_abierta/`. Todo está abierto en GitHub (`v2.5.0`) bajo licencia MIT, con `CITATION.cff`, DOI permanente en Zenodo (`10.5281/zenodo.25129604`) y aviso explícito CC BY-NC 4.0 para las trazas de KU Leuven.»
 
 ### Shark Faro · Jefe de infraestructura de un proveedor de internet costero (simulado)
 - **Pregunta literal:** *«Me pongo en los zapatos de: Quien decide si conservar la ubicación de las antenas o cambiar la geometría. Con lo que tienes hoy, ¿qué decisión me recomiendas, qué riesgo asumo si te equivocas y cómo me lo explicas sin ecuaciones?»*
