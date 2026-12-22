@@ -3,8 +3,8 @@
   "verified_x2": true,
   "total_tests": 6,
   "passed": 6,
-  "median_compute_ms": 0.3375,
-  "elapsed_s": 0.411,
+  "median_compute_ms": 0.1608,
+  "elapsed_s": 0.173,
   "results": [
     {
       "test": "1. Registro modular M0 (v0, v1, lit-ITUR-P526)",

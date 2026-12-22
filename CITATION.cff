@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "Si utilizas el paquete HORIZON, sus modelos o HORIZON RF Dynamics Studio en investigación o docencia, por favor cítalo así."
 title: "HORIZON: simulador de dinámica de radioenlaces fijos ante bloqueo intermitente de la línea de vista (26 GHz)"
-version: "1.2.0"
-date-released: "2026-12-16"
+version: "2.6.0"
+date-released: "2026-12-22"
 doi: "10.5281/zenodo.25129604"
 identifiers:
   - type: doi
@@ -10,7 +10,7 @@ identifiers:
     description: "DOI concepto de HORIZON (todas las versiones)"
   - type: doi
     value: "10.5281/zenodo.25298176"
-    description: "DOI de versión exacta HORIZON v1.2.0"
+    description: "DOI histórico de versión exacta HORIZON v1.2.0"
 repository-code: "https://github.com/rafaelitogalvan/HORIZON-paquete"
 url: "https://horizon-rf-studio.onrender.com/"
 authors:
@@ -24,6 +24,7 @@ keywords:
   - "zonas de Fresnel"
   - "sistemas no suaves"
   - "control adaptativo de potencia"
+  - "FPIC"
   - "bifurcación flip"
   - "ITU-R P.526-15"
-abstract: "Paquete técnico-científico y plataforma web de simulación (HORIZON-Core v1.1.0 y HORIZON RF Dynamics Studio) que cuantifica la holgura operativa segura de un radioenlace fijo a 26 GHz ante obstrucción intermitente, comparando el criterio estático ITU-R P.526-15 frente al filtro dinámico del receptor (v0), control adaptativo de potencia con saturación (v1) y contraste experimental a 26 GHz."
+abstract: "Paquete técnico-científico final (HORIZON-Core v1.1.0, HORIZON RF Dynamics Studio v2.6.0 y cierre de due diligence W3-3) que cuantifica la holgura operativa segura de un radioenlace fijo a 26 GHz ante obstrucción intermitente y estocástica, integrando filtro dinámico lineal en potencia (v0), controlador adaptativo discreto APC con saturación, retardo S4 y estabilización FPIC (v1), frente de Pareto y contraste experimental a 26 GHz."

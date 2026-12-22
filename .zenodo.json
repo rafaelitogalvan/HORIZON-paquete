@@ -1,27 +1,34 @@
 {
   "title": "HORIZON: simulador de dinámica de radioenlaces fijos ante bloqueo intermitente de la línea de vista (26 GHz)",
   "upload_type": "software",
-  "version": "2.5.0",
+  "version": "2.6.0",
+  "publication_date": "2026-12-22",
   "language": "spa",
   "license": "MIT",
   "creators": [
     {
       "name": "Galván Rodríguez, Rafael Andrés",
-      "affiliation": "Universidad del Magdalena · Grupo GIDEAM"
+      "affiliation": "Universidad del Magdalena · Maestría en Ingeniería · Grupo GIDEAM"
     }
   ],
-  "description": "HORIZON es un paquete técnico-científico y plataforma web interactiva (HORIZON RF Dynamics Studio) para analizar la holgura operativa de radioenlaces fijos a 26 GHz ante bloqueo intermitente de la línea de vista. Integra el modelo semilla no suave por tramos v0 (solución exponencial exacta con guarda h = 0), el controlador adaptativo discreto APC con saturación y bifurcación flip v1 (HORIZON-Core v1.1.0), contraste con ITU-R P.526-15, reproducción experimental sobre trazas KU Leuven a 26 GHz (DOI 10.48804/UBHZKF, bajo CC BY-NC 4.0), visor 3D físico de Fresnel, Laboratorio experimental, validación matemática de 12 pruebas y análisis de sensibilidad global.",
+  "description": "HORIZON v2.6.0 (cierre W3-3 · due diligence LLM Council). Paquete técnico-científico y plataforma web interactiva (HORIZON RF Dynamics Studio) para analizar la holgura operativa de radioenlaces fijos a 26 GHz ante bloqueo intermitente y estocástico de la línea de vista. Integra el modelo semilla no suave por tramos v0 (solución exponencial exacta en potencia lineal), el controlador adaptativo discreto APC con saturación, retardo S4, bifurcación flip y estabilización FPIC (v1, HORIZON-Core v1.1.0), barrido de duraciones aleatorias (Monte Carlo N=500, seed=2026), contraste con ITU-R P.526-15, reproducción experimental KU Leuven a 26 GHz (DOI 10.48804/UBHZKF, bajo CC BY-NC 4.0), declaración explícita de IA/autoría y protocolo de campaña GIDEAM para TRL 5.",
   "keywords": [
     "radioenlaces",
     "26 GHz",
     "zonas de Fresnel",
     "sistemas no suaves",
     "control adaptativo de potencia",
+    "FPIC",
     "bifurcación flip",
     "modelado y simulación",
     "ITU-R P.526-15"
   ],
   "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.25129604",
+      "relation": "isVersionOf",
+      "scheme": "doi"
+    },
     {
       "identifier": "10.48804/UBHZKF",
       "relation": "references",
